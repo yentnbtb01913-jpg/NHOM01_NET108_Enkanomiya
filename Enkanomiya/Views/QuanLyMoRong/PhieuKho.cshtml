@@ -1,0 +1,135 @@
+@model List<PhieuKho>
+@{
+    ViewData["Title"] = "Nhập - xuất - tồn kho";
+    var dsNguyenLieu = (List<NguyenVatLieu>)ViewBag.NguyenVatLieu;
+    var tonKho = (Dictionary<int,decimal>)ViewBag.TonKho;
+    var tim = (string?)ViewBag.Tim ?? "";
+    var loai = (string?)ViewBag.Loai ?? "";
+}
+<div class="enka-quan-ly">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <h1 class="enka-muc-tieu">Kho</h1>
+            <div class="tabs enka-the-dieu-huong" aria-label="Nghiệp vụ kho">
+                <a asp-action="PhieuKho" asp-route-loai="Nhập">Nhập kho</a>
+                <a asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
+                <a asp-action="PhieuKho">Phiếu kho</a>
+                <a asp-action="PhieuKho">Kiểm kê kho</a>
+                <a asp-action="PhieuKho">Tổng hợp tồn kho</a>
+                <a asp-action="PhieuKho">Tổng hợp xuất kho bán hàng</a>
+            </div>
+            <div class="enka-thanh-cong-cu">
+                <button type="button" class="enka-nut enka-nut-chinh" data-tao-phieu="Nhập">Thêm phiếu nhập</button>
+                <button type="button" class="enka-nut" data-tao-phieu="Xuất">Thêm phiếu xuất</button>
+                <a class="enka-nut" asp-action="NguyenLieu">Danh mục nguyên liệu</a>
+                <form method="get" id="loc-phieu-kho"><input name="tim" value="@tim" placeholder="Mã phiếu hoặc nội dung" aria-label="Tìm phiếu kho" /><select name="loai" aria-label="Lọc loại phiếu"><option value="">Tất cả</option><option value="Nhập" selected="@(loai == "Nhập")">Nhập</option><option value="Xuất" selected="@(loai == "Xuất")">Xuất</option></select><label>Từ ngày <input name="tuNgay" type="date" aria-label="Từ ngày" /></label><label>Đến ngày <input name="denNgay" type="date" aria-label="Đến ngày" /></label><button type="submit">Lấy dữ liệu</button></form>
+            </div>
+            <div class="panel enka-du-lieu">
+                <div id="luoi-phieu-kho" class="ag-theme-quartz enka-luoi-kho" data-url="@Url.Action("DuLieuPhieuKho")"></div>
+                <div class="enka-phan-trang" aria-label="Phân trang phiếu kho">
+                    <button type="button" class="enka-nut" id="trang-truoc-phieu-kho">Trang trước</button>
+                    <span id="trang-hien-tai-phieu-kho">Trang 1</span>
+                    <button type="button" class="enka-nut" id="trang-sau-phieu-kho">Trang sau</button>
+                    <label for="kich-thuoc-trang-phieu-kho">Số dòng mỗi trang</label>
+                    <select id="kich-thuoc-trang-phieu-kho"><option value="30">30</option><option value="50">50</option><option value="100">100</option></select>
+                    <span id="tong-dong-phieu-kho" class="enka-ghi-chu">Đang tải dữ liệu.</span>
+                </div>
+            </div>
+            <section class="enka-vung-chi-tiet">
+            <h2>Chi tiết phiếu đang chọn</h2>
+            <div class="enka-du-lieu">
+                <table class="enka-bang" id="chi-tiet-phieu-kho">
+                    <thead><tr><th>Mã nguyên liệu</th><th>Nguyên liệu</th><th>Đơn vị</th><th>Số lượng</th><th>Đơn giá</th></tr></thead>
+                    <tbody><tr><td colspan="5" class="enka-trong">Chọn một phiếu trong danh sách để xem chi tiết.</td></tr></tbody>
+                </table>
+            </div>
+            </section>
+            <section class="enka-vung-chi-tiet">
+            <h2>Tồn kho hiện tại</h2>
+            <div class="panel enka-du-lieu">
+                <table class="enka-bang">
+                    <thead><tr><th>Mã nguyên liệu</th><th>Tên nguyên liệu</th><th>Đơn vị</th><th>Số lượng tồn</th></tr></thead>
+                    <tbody>
+                        @foreach (var nguyenLieu in dsNguyenLieu)
+                        {
+                            <tr><td>@nguyenLieu.Ma</td><td>@nguyenLieu.Ten</td><td>@nguyenLieu.DonVi</td><td>@tonKho.GetValueOrDefault(nguyenLieu.Id).ToString("N3")</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            </section>
+            <p class="enka-ghi-chu">Phiếu đã lưu được giữ để truy vết. Không thể tự ý thay đổi lịch sử bằng cách sửa trực tiếp số tồn.</p>
+        </div>
+    </div>
+</div>
+
+<div class="enka-modal" id="hop-phieu-kho" hidden>
+    <div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-phieu">
+        <div class="enka-dau-modal"><h2 id="tieu-de-phieu">Thêm phiếu nhập kho</h2><button type="button" class="enka-dong" data-dong-modal="hop-phieu-kho">×</button></div>
+        <form asp-action="LuuPhieuKho" method="post" id="form-phieu-kho">
+            @Html.AntiForgeryToken()
+            <div class="enka-than-modal">
+                <div class="enka-form-grid">
+                    <label>Loại phiếu <select name="loai" id="loai-phieu-kho"><option>Nhập</option><option>Xuất</option></select></label>
+                    <label>Ngày phiếu <input name="ngay" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+                    <label class="rong">Nội dung / lý do <input name="ghiChu" maxlength="500" placeholder="Ví dụ: Nhập bổ sung nguyên liệu" /></label>
+                </div>
+                <h3>Chi tiết nguyên vật liệu</h3>
+                <div class="enka-kho-hang enka-ghi-chu"><strong>Nguyên liệu</strong><strong>Số lượng</strong><strong>Đơn giá</strong><span></span></div>
+                <div id="danh-sach-phieu-kho"></div>
+                <button type="button" class="enka-nut" data-them-dong="dong-phieu-kho-mau" data-vao="danh-sach-phieu-kho">Thêm dòng</button>
+                <p class="enka-ghi-chu">Nhập số lượng theo đơn vị chính. Dùng phím Enter để thêm dòng mới tại bảng nguyên vật liệu.</p>
+                <template id="dong-phieu-kho-mau">
+                    <div class="enka-kho-hang">
+                        <div class="enka-o-chon-nguyen-lieu">
+                            <input type="text" class="enka-ma-nguyen-lieu" placeholder="Nhập mã nguyên liệu" autocomplete="off" required aria-label="Mã nguyên liệu" />
+                            <input type="hidden" name="nguyenLieuId" value="" />
+                            <button type="button" class="enka-nut" data-mo-chon-nguyen-lieu>Chọn</button>
+                        </div>
+                        <input name="soLuong" type="number" min="0.000001" step="0.000001" value="1" required aria-label="Số lượng" />
+                        <input name="donGia" type="number" min="0" step="0.01" value="0" required aria-label="Đơn giá" />
+                        <button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button>
+                    </div>
+                </template>
+            </div>
+            <div class="enka-chan-modal"><button type="submit" class="enka-nut enka-nut-chinh">Cất</button><button type="button" class="enka-nut" data-dong-modal="hop-phieu-kho">Hủy bỏ</button></div>
+        </form>
+    </div>
+</div>
+<!-- Hộp chọn nguyên liệu tương ứng với biểu tượng tìm kiếm trong giao diện mẫu. -->
+<div class="enka-modal" id="hop-chon-nguyen-lieu" hidden>
+    <div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-chon-nguyen-lieu">
+        <div class="enka-dau-modal">
+            <h2 id="tieu-de-chon-nguyen-lieu">Chọn nguyên vật liệu</h2>
+            <button type="button" class="enka-dong" data-dong-modal="hop-chon-nguyen-lieu" aria-label="Đóng">×</button>
+        </div>
+        <div class="enka-than-modal">
+            <label for="tim-chon-nguyen-lieu">Tìm kiếm theo mã hoặc tên nguyên liệu</label>
+            <input id="tim-chon-nguyen-lieu" type="search" placeholder="Nhập mã hoặc tên nguyên liệu" autocomplete="off" class="enka-tim-cho" />
+            <div class="enka-bang-cuon">
+                <table class="enka-bang" id="bang-chon-nguyen-lieu">
+                    <thead><tr><th>Mã nguyên liệu</th><th>Tên nguyên liệu</th><th>Đơn vị</th><th>Tồn hiện tại</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var nl in dsNguyenLieu)
+                    {
+                        <tr data-tim="@nl.Ma @nl.Ten">
+                            <td>@nl.Ma</td><td>@nl.Ten</td><td>@nl.DonVi</td>
+                            <td>@tonKho.GetValueOrDefault(nl.Id).ToString("N3")</td>
+                            <td><button type="button" class="enka-nut" data-chon-nguyen-lieu="@nl.Id" data-ma-nguyen-lieu="@nl.Ma" data-ten-nguyen-lieu="@nl.Ten">Chọn nguyên liệu</button></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="enka-ghi-chu">Chọn đúng mã nguyên liệu trước khi nhập số lượng. Nếu danh sách trống, hãy khai báo nguyên liệu trong danh mục.</p>
+        </div>
+        <div class="enka-chan-modal">
+            <button type="button" class="enka-nut" data-dong-modal="hop-chon-nguyen-lieu">Đóng</button>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/quan-ly.js" asp-append-version="true"></script>
+    <script src="~/js/phieu-kho-grid.js" asp-append-version="true"></script>
+}
+

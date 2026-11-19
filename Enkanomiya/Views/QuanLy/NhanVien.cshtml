@@ -1,0 +1,59 @@
+@using System.Text.Json
+@model List<NhanVien>
+@{
+    ViewData["Title"] = "Quản lý nhân viên";
+    var danhSachQuyen = (List<NhanVienVaiTro>)ViewBag.PhanQuyen;
+    string[] dsVaiTro = { "LeTan", "PhucVu", "Bep", "ChayBan", "ThuNgan", "QuanLy" };
+    string[] tenVaiTro = { "Lễ tân", "Phục vụ", "Bếp/Bar", "Chạy bàn", "Thu ngân", "Quản lý" };
+}
+<div class="enka-quan-ly"><div class="manager-layout">
+    <div class="manager-content">
+        <h1 class="enka-muc-tieu">Danh mục / Nhân viên và phân quyền</h1>
+        <div class="enka-thanh-cong-cu"><button class="enka-nut enka-nut-chinh" type="button" data-tao-nhan-vien>Thêm nhân viên</button><input type="search" placeholder="Tìm tài khoản, họ tên hoặc quyền" oninput="EnkaUtil.locBang('bang-nhan-vien',this.value)" /><span data-dem-dong="bang-nhan-vien">@Model.Count nhân viên</span></div>
+        <div class="panel enka-du-lieu"><table class="enka-bang" id="bang-nhan-vien"><thead><tr><th>Mã nhân viên</th><th>Tài khoản</th><th>Họ tên</th><th>Số điện thoại</th><th>Vai trò được cấp</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody>@foreach (var nv in Model)
+            {
+                var quyen = danhSachQuyen.Where(x => x.NhanVienId == nv.Id).Select(x => x.VaiTro).DefaultIfEmpty(nv.VaiTro).Distinct().ToList();
+                <tr data-nv-json="@JsonSerializer.Serialize(nv)" data-vai-tros="@string.Join(',', quyen)" data-tim="@nv.HoTen @nv.TenDangNhap @string.Join(' ', quyen)">
+                    <td>NV-@nv.Id.ToString("000")</td><td>@nv.TenDangNhap</td><td>@nv.HoTen</td><td>@nv.DienThoai</td>
+                    <td>@string.Join(", ", quyen)</td><td><span class="enka-nhan @(nv.DangLamViec ? "" : "enka-nhan-xam")">@(nv.DangLamViec ? "Đang làm việc" : "Ngừng làm việc")</span></td>
+                    <td><button class="enka-nut" type="button" data-sua-nhan-vien>Sửa</button>
+                        <form asp-action="TrangThaiNhanVien" method="post" style="display:inline" data-confirm="Bạn chắc chắn muốn thay đổi trạng thái nhân viên này?">
+                            @Html.AntiForgeryToken()
+                            <input name="id" type="hidden" value="@nv.Id" />
+                            <button class="enka-nut" type="submit">@(nv.DangLamViec ? "Khóa truy cập" : "Mở truy cập")</button>
+                        </form>
+                    </td>
+                </tr>
+            }</tbody>
+        </table></div>
+    </div>
+</div></div>
+@* Phân quyền nhiều vai trò nhưng một tài khoản nhân viên duy nhất. *@
+<div class="enka-modal" id="hop-nhan-vien" hidden>
+    <div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-nhan-vien">
+        <div class="enka-dau-modal"><h2 id="tieu-de-nhan-vien">Thêm nhân viên</h2><button type="button" class="enka-dong" data-dong-modal="hop-nhan-vien">×</button></div>
+        <form asp-controller="QuanLyMoRong" asp-action="LuuNhanVien" method="post" id="form-nhan-vien">@Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="0" />
+            <div class="enka-than-modal">
+                <div class="enka-form-grid">
+                    <label>Tài khoản <span class="enka-bat-buoc">*</span><input name="tenDangNhap" maxlength="60" required autocomplete="off" /></label>
+                    <label>Họ và tên <span class="enka-bat-buoc">*</span><input name="hoTen" maxlength="100" required /></label>
+                    <label>Số điện thoại<input name="dienThoai" maxlength="30" /></label>
+                    <label>Email<input name="email" type="email" maxlength="100" /></label>
+                    <label>Mật khẩu (tối thiểu 10 ký tự)<input name="matKhau" type="password" minlength="10" autocomplete="new-password" /></label>
+                </div>
+                <h3>Vai trò và quyền truy cập</h3>
+                <div class="enka-lua-chon">
+                    @for (var i = 0; i < dsVaiTro.Length; i++)
+                    {
+                        <label><input type="checkbox" name="vaiTros" value="@dsVaiTro[i]" /> @tenVaiTro[i]</label>
+                    }
+                </div>
+                <p class="enka-ghi-chu">Nhân viên có thể đảm nhiệm nhiều vai trò. Các màn hình được kiểm tra quyền phía máy chủ. Bỏ trống mật khẩu khi sửa để giữ mật khẩu cũ.</p>
+            </div>
+            <div class="enka-chan-modal"><button class="enka-nut enka-nut-chinh" type="submit">Cất</button><button class="enka-nut" type="button" data-dong-modal="hop-nhan-vien">Hủy bỏ</button></div>
+        </form>
+    </div>
+</div>
+@section Scripts { <script src="~/js/quan-ly.js" asp-append-version="true"></script> }

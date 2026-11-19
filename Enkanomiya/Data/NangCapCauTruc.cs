@@ -1,0 +1,153 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace QuanLyNhaHangMVC.Data;
+
+// Nâng cấp cấu trúc bảng DonHangs cho luồng liên kết Phục vụ ↔ Thu ngân.
+// Dự án dùng EnsureCreated nên không có migration; lớp này thêm cột còn thiếu
+// theo cách idempotent: chạy nhiều lần vẫn an toàn.
+public static class NangCapCauTruc
+{
+    public static async Task ThucHien(NhaHangDbContext db)
+    {
+        // Chỉ chạy khi bảng DonHangs đã tồn tại; nếu chưa có thì EnsureCreated
+        // sẽ tạo đủ cột theo model hiện tại.
+        var daCoBang = await db.Database
+            .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.tables WHERE name = 'DonHangs'")
+            .FirstOrDefaultAsync();
+        if (daCoBang == 0) return;
+
+        // Mỗi dòng là một cột cần có, kèm câu lệnh thêm nếu thiếu.
+        var danhSachCot = new (string Ten, string Lenh)[]
+        {
+            ("YeuCauThanhToanLuc", "ALTER TABLE dbo.DonHangs ADD YeuCauThanhToanLuc DATETIME2(7) NULL;"),
+            ("NguoiYeuCauId",      "ALTER TABLE dbo.DonHangs ADD NguoiYeuCauId INT NULL;"),
+            ("DaTiepNhan",         "ALTER TABLE dbo.DonHangs ADD DaTiepNhan BIT NOT NULL CONSTRAINT DF_DonHangs_DaTiepNhan DEFAULT (0);"),
+            ("ThuNganDongLuc",     "ALTER TABLE dbo.DonHangs ADD ThuNganDongLuc DATETIME2(7) NULL;")
+        };
+
+        foreach (var cot in danhSachCot)
+        {
+            // Kiểm tra cột đã tồn tại chưa để tránh lỗi khi chạy lại.
+            var daCo = await db.Database
+                .SqlQueryRaw<int>(
+                    "SELECT COUNT(*) AS Value FROM sys.columns WHERE object_id = OBJECT_ID('dbo.DonHangs') AND name = {0}",
+                    cot.Ten)
+                .FirstOrDefaultAsync();
+            if (daCo == 0)
+            {
+                await db.Database.ExecuteSqlRawAsync(cot.Lenh);
+            }
+        }
+
+        // Khóa ngoại tới NhanViens cho cột người yêu cầu, chỉ thêm khi chưa có.
+        var daCoKhoaNgoai = await db.Database
+            .SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM sys.foreign_keys WHERE name = 'FK_DonHangs_NhanViens_NguoiYeuCauId'")
+            .FirstOrDefaultAsync();
+        if (daCoKhoaNgoai == 0)
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "IF COL_LENGTH('dbo.DonHangs','NguoiYeuCauId') IS NOT NULL " +
+                "ALTER TABLE dbo.DonHangs ADD CONSTRAINT FK_DonHangs_NhanViens_NguoiYeuCauId " +
+                "FOREIGN KEY (NguoiYeuCauId) REFERENCES dbo.NhanViens(Id);");
+        }
+
+        // Chỉ mục tra cứu hàng chờ thanh toán.
+        // Cột TrangThai đang là nvarchar(max) nên không dùng được làm khóa chỉ mục;
+        // vì vậy chỉ đánh chỉ mục trên mốc yêu cầu để việc sắp xếp hàng chờ đỡ quét bảng.
+        var daCoChiMuc = await db.Database
+            .SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM sys.indexes WHERE name = 'IX_DonHangs_YeuCauThanhToanLuc'")
+            .FirstOrDefaultAsync();
+        if (daCoChiMuc == 0)
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "IF COL_LENGTH('dbo.DonHangs','YeuCauThanhToanLuc') IS NOT NULL " +
+                "CREATE INDEX IX_DonHangs_YeuCauThanhToanLuc " +
+                "ON dbo.DonHangs (YeuCauThanhToanLuc);");
+        }
+
+        // Bổ sung các trường của popup Thêm món. Dự án dùng EnsureCreated nên các
+        // CSDL cũ phải được nâng cấp có kiểm soát thay vì xóa dữ liệu đang có.
+        var cotMon = new (string Ten, string Lenh)[]
+        {
+            ("TenNgonNguKhac", "ALTER TABLE dbo.MonAns ADD TenNgonNguKhac NVARCHAR(120) NULL;"),
+            ("MaVach", "ALTER TABLE dbo.MonAns ADD MaVach NVARCHAR(50) NULL;"),
+            ("ThuTuHienThi", "ALTER TABLE dbo.MonAns ADD ThuTuHienThi INT NOT NULL CONSTRAINT DF_MonAns_ThuTuHienThi DEFAULT (0);"),
+            ("LaMonDacTrung", "ALTER TABLE dbo.MonAns ADD LaMonDacTrung BIT NOT NULL CONSTRAINT DF_MonAns_LaMonDacTrung DEFAULT (0);"),
+            ("GiaVon", "ALTER TABLE dbo.MonAns ADD GiaVon DECIMAL(18,2) NOT NULL CONSTRAINT DF_MonAns_GiaVon DEFAULT (0);"),
+            ("ThayDoiTheoThoiGia", "ALTER TABLE dbo.MonAns ADD ThayDoiTheoThoiGia BIT NOT NULL CONSTRAINT DF_MonAns_ThayDoiTheoThoiGia DEFAULT (0);"),
+            ("DieuChinhGiaTuDo", "ALTER TABLE dbo.MonAns ADD DieuChinhGiaTuDo BIT NOT NULL CONSTRAINT DF_MonAns_DieuChinhGiaTuDo DEFAULT (0);"),
+            ("NhomNganhNghe", "ALTER TABLE dbo.MonAns ADD NhomNganhNghe NVARCHAR(100) NULL;"),
+            ("KhongHienThiTrenThucDon", "ALTER TABLE dbo.MonAns ADD KhongHienThiTrenThucDon BIT NOT NULL CONSTRAINT DF_MonAns_KhongHienThi DEFAULT (0);"),
+            ("LaBanThanhPham", "ALTER TABLE dbo.MonAns ADD LaBanThanhPham BIT NOT NULL CONSTRAINT DF_MonAns_LaBanThanhPham DEFAULT (0);")
+        };
+        foreach (var cot in cotMon)
+        {
+            var daCo = await db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM sys.columns WHERE object_id = OBJECT_ID('dbo.MonAns') AND name = {0}", cot.Ten)
+                .FirstOrDefaultAsync();
+            if (daCo == 0) await db.Database.ExecuteSqlRawAsync(cot.Lenh);
+        }
+        var daCoChiMucMaVach = await db.Database.SqlQueryRaw<int>(
+            "SELECT COUNT(*) AS Value FROM sys.indexes WHERE name = 'IX_MonAns_MaVach'").FirstOrDefaultAsync();
+        if (daCoChiMucMaVach == 0)
+            await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX IX_MonAns_MaVach ON dbo.MonAns (MaVach) WHERE MaVach IS NOT NULL;");
+
+        // Email được dùng cho yêu cầu đặt chỗ trực tuyến; cột để trống với khách cũ
+        // nhằm không làm mất hay bắt buộc bổ sung ngay dữ liệu đã có.
+        var daCoEmailKhach = await db.Database.SqlQueryRaw<int>(
+            "SELECT COUNT(*) AS Value FROM sys.columns WHERE object_id = OBJECT_ID('dbo.KhachHangs') AND name = 'Email'")
+            .FirstOrDefaultAsync();
+        if (daCoEmailKhach == 0)
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.KhachHangs ADD Email NVARCHAR(100) NULL;");
+
+        // Các bảng con chỉ lưu cấu hình món. Định lượng vẫn là tham chiếu công thức,
+        // tuyệt đối không tạo phiếu nhập/xuất hoặc trừ tồn khi người dùng lưu ở đây.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.DonViChuyenDoiMons', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.DonViChuyenDoiMons (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    MonAnId INT NOT NULL,
+                    DonVi NVARCHAR(30) NOT NULL,
+                    TyLeQuyDoi DECIMAL(18,6) NOT NULL,
+                    CONSTRAINT CK_DonViChuyenDoiMon_TyLe CHECK (TyLeQuyDoi > 0),
+                    CONSTRAINT FK_DonViChuyenDoiMons_MonAns FOREIGN KEY (MonAnId) REFERENCES dbo.MonAns(Id) ON DELETE CASCADE,
+                    CONSTRAINT UX_DonViChuyenDoiMons_MonAnId_DonVi UNIQUE (MonAnId, DonVi)
+                );
+            END
+            """);
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.SoThichPhucVuMons', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.SoThichPhucVuMons (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    MonAnId INT NOT NULL,
+                    Ten NVARCHAR(120) NOT NULL,
+                    GiaDieuChinh DECIMAL(18,2) NOT NULL,
+                    CONSTRAINT CK_SoThichPhucVuMon_Gia CHECK (GiaDieuChinh >= 0),
+                    CONSTRAINT FK_SoThichPhucVuMons_MonAns FOREIGN KEY (MonAnId) REFERENCES dbo.MonAns(Id) ON DELETE CASCADE,
+                    CONSTRAINT UX_SoThichPhucVuMons_MonAnId_Ten UNIQUE (MonAnId, Ten)
+                );
+            END
+            """);
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.GiaTheoKhungGios', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.GiaTheoKhungGios (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    MonAnId INT NOT NULL,
+                    TenKhungGio NVARCHAR(80) NOT NULL,
+                    TuGio TIME NOT NULL,
+                    DenGio TIME NOT NULL,
+                    GiaBan DECIMAL(18,2) NOT NULL,
+                    CONSTRAINT CK_GiaTheoKhungGio_Gia CHECK (GiaBan >= 0),
+                    CONSTRAINT CK_GiaTheoKhungGio_ThoiGian CHECK (TuGio < DenGio),
+                    CONSTRAINT FK_GiaTheoKhungGios_MonAns FOREIGN KEY (MonAnId) REFERENCES dbo.MonAns(Id) ON DELETE CASCADE,
+                    CONSTRAINT UX_GiaTheoKhungGios_MonAnId_TenKhungGio UNIQUE (MonAnId, TenKhungGio)
+                );
+            END
+            """);
+    }
+}

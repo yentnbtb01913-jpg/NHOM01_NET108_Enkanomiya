@@ -1,0 +1,68 @@
+@model QuanLyNhaHangMVC.Util.BangDuLieu.BangDuLieuCauHinh
+@* Lưới chuẩn: lọc từng cột, cuộn ngang nội bộ và phân trang cố định 100 dòng. *@
+<section class="panel enka-du-lieu enka-vung-bang-dung-chung" data-bang-du-lieu data-kich-thuoc-trang="100">
+    <div class="enka-bang-cuon-dung-chung">
+        <table class="enka-bang" id="@Model.Id">
+            <thead>
+                <tr>
+                    @foreach (var cot in Model.CacCot)
+                    {
+                        <th class="enka-canh-@cot.Canh">@cot.TieuDe</th>
+                    }
+                </tr>
+                <tr class="enka-hang-loc">
+                    @for (var chiSo = 0; chiSo < Model.CacCot.Count; chiSo++)
+                    {
+                        var cot = Model.CacCot[chiSo];
+                        <th>
+                            @if (cot.LuaChonLoc.Count > 0)
+                            {
+                                <select aria-label="Lọc @cot.TieuDe" data-loc-cot="@chiSo">
+                                    <option value="">Tất cả</option>
+                                    @foreach (var luaChon in cot.LuaChonLoc)
+                                    {
+                                        <option value="@luaChon">@luaChon</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <input type="search" aria-label="Lọc @cot.TieuDe" data-loc-cot="@chiSo" />
+                            }
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var dong in Model.CacDong)
+                {
+                    <tr>
+                        @for (var chiSo = 0; chiSo < Model.CacCot.Count; chiSo++)
+                        {
+                            var giaTri = chiSo < dong.GiaTri.Count ? dong.GiaTri[chiSo] : "";
+                            <td class="enka-canh-@Model.CacCot[chiSo].Canh">@giaTri</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.CacDong.Count == 0)
+        {
+            <p class="enka-trong">@Model.NoiDungTrong</p>
+        }
+    </div>
+    <footer class="enka-phan-trang enka-phan-trang-dung-chung" aria-label="Phân trang dữ liệu">
+        <button type="button" data-chuyen-trang="dau" aria-label="Trang đầu" title="Trang đầu"><svg class="enka-bieu-tuong-trang" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 2 8l4 5M13 3 9 8l4 5M2 3v10" /></svg></button>
+        <button type="button" data-chuyen-trang="truoc" aria-label="Trang trước" title="Trang trước"><svg class="enka-bieu-tuong-trang" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5" /></svg></button>
+        <span>Trang</span>
+        <strong class="enka-so-trang-hien-tai" data-trang-hien-tai>1</strong>
+        <span>trên <strong data-tong-trang>1</strong></span>
+        <button type="button" data-chuyen-trang="sau" aria-label="Trang sau" title="Trang sau"><svg class="enka-bieu-tuong-trang" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+        <button type="button" data-chuyen-trang="cuoi" aria-label="Trang cuối" title="Trang cuối"><svg class="enka-bieu-tuong-trang" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 4 5-4 5M10 3l4 5-4 5M14 3v10" /></svg></button>
+        <output class="enka-ket-qua-dung-chung" data-ket-qua-bang>Không có dữ liệu</output>
+    </footer>
+    @if (!string.IsNullOrWhiteSpace(Model.ChuThich))
+    {
+        <p class="enka-chu-thich enka-chu-thich-bang">@Model.ChuThich</p>
+    }
+</section>

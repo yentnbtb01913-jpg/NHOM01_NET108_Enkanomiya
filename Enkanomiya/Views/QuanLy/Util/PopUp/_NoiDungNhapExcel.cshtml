@@ -1,0 +1,10 @@
+@* Nội dung nghiệp vụ nhập Excel, dùng chung vỏ popup chuẩn. *@
+<form asp-controller="QuanLyMoRong" asp-action="NhapThucDonExcel" method="post" enctype="multipart/form-data" data-tai-du-lieu>
+    @Html.AntiForgeryToken()
+    <div class="enka-popup-than">
+        <p>Tải file mẫu, nhập dữ liệu theo cột và chọn file Excel để hệ thống kiểm tra.</p>
+        <p><a asp-controller="QuanLyMoRong" asp-action="XuatMauThucDon">Tải mẫu Excel .xlsx</a></p>
+        <label>Chọn file Excel <span class="enka-bat-buoc">*</span><input type="file" name="tepExcel" accept=".xlsx" required /></label>
+    </div>
+    <div class="enka-popup-chan"><button type="submit" class="enka-nut enka-nut-chinh">Nhập dữ liệu</button><button type="button" class="enka-nut" data-dong-popup="hop-nhap-excel">Hủy bỏ</button></div>
+</form>

@@ -1,0 +1,14 @@
+@model List<NhatKyThaoTac>
+@{
+    ViewData["Title"] = "Nhật ký quản trị";
+}
+<div class="enka-quan-ly"><div class="manager-layout">
+    <div class="manager-content">
+        <h1 class="enka-muc-tieu">Thiết lập hệ thống / Nhật ký thao tác</h1>
+        <div class="enka-thanh-cong-cu"><input type="search" placeholder="Tìm theo chức năng, nội dung" oninput="EnkaUtil.locBang('bang-nhat-ky',this.value)" /><span data-dem-dong="bang-nhat-ky">@Model.Count bản ghi</span></div>
+        <div class="panel enka-du-lieu"><table id="bang-nhat-ky" class="enka-bang">
+            <thead><tr><th>Thời gian</th><th>Chức năng</th><th>Nội dung thao tác</th><th>Mã nhân viên</th></tr></thead>
+            <tbody>@foreach (var dong in Model) { <tr data-tim="@dong.ChucNang @dong.NoiDung"><td>@dong.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@dong.ChucNang</td><td>@dong.NoiDung</td><td>@dong.NhanVienId</td></tr> }</tbody>
+        </table></div>
+    </div>
+</div></div>

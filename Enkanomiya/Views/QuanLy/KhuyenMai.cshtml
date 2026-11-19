@@ -1,0 +1,35 @@
+@model List<KhuyenMai>
+@{ViewData["Title"]="Khuyến mại";}
+<div class="manager-layout">
+    <div class="manager-content">
+        <h1>Chương trình khuyến mại</h1>
+        <button data-toggle="taokm" class="primary">Tạo khuyến mại</button><section class="panel hidden" id="taokm">
+            <form asp-action="LuuKhuyenMai" method="post" class="form-grid">
+                <input name="id" type="hidden" value="0"><label>Tên khuyến mại<input name="ten" required></label><label>Giảm giá (%)<input name="tyLe" type="number" min="0" max="100" step="0.5" required></label><button class="primary">Lưu khuyến mại</button></form>
+        </section>
+        <section class="panel">
+            <table>
+                <tr>
+                    <th>Tên chương trình</th>
+                    <th>Tỷ lệ giảm</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>@foreach(var k in Model){
+                <tr>
+                    <td>@k.Ten</td>
+                    <td>@k.TyLe%</td>
+                    <td>@(k.DangApDung?"Đang áp dụng":"Tạm dừng")</td>
+                    <td>
+                        <form asp-action="DoiKhuyenMai" method="post">
+                            <input name="id" type="hidden" value="@k.Id"><button>@(k.DangApDung?"Tạm dừng":"Kích hoạt")</button></form>
+                        <details>
+                            <summary>Sửa</summary>
+                            <form asp-action="LuuKhuyenMai" method="post" class="inline-form">
+                                <input type="hidden" name="id" value="@k.Id"><input name="ten" value="@k.Ten"><input name="tyLe" type="number" min="0" max="100" step="0.5" value="@k.TyLe"><button>Lưu</button></form>
+                        </details>
+                    </td>
+                </tr>}
+            </table>
+        </section>
+    </div>
+</div>

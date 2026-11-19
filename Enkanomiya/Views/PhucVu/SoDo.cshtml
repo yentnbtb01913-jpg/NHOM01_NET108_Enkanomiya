@@ -1,0 +1,56 @@
+@{
+    ViewData["Title"] = "Sơ đồ bàn";
+    List<BanAn> bans = ViewBag.BanAns;
+    List<int> dangDung = ViewBag.BanDangDung;
+}
+@* Màn hình sơ đồ là điều hướng nghiệp vụ chính; tạo order vẫn mở trong hộp thoại. *@
+<section class="section-head">
+    <h1>Sơ đồ bàn</h1>
+    <div class="tabs"><a asp-action="Index">Danh sách Order</a><a asp-action="SoDo">Sơ đồ bàn</a><a asp-controller="ChayBan" asp-action="Index">Trả món</a></div>
+</section>
+<div class="toolbar">
+    <button class="primary" type="button" data-toggle="tao-order-so-do">Tạo Order</button>
+    <label>Khu vực <select id="loc-khu-vuc-so-do"><option value="">Tất cả khu vực</option>@foreach (var khu in bans.Select(x => x.KhuVuc).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct()) { <option value="@khu">@khu</option> }</select></label>
+    <span class="muted">Chọn bàn trống để phục vụ khách tại bàn.</span>
+</div>
+<div class="enka-chu-thich-ban"><span>Bàn trống</span><span class="phuc-vu">Bàn đang phục vụ</span><span class="dat-truoc">Bàn đặt trước</span></div>
+<section class="panel">
+    <div class="enka-so-do-canvas enka-so-do-phuc-vu">
+        @foreach (var ban in bans)
+        {
+            var trangThai = dangDung.Contains(ban.Id) ? "dang-dung" : "";
+            var hinhDang = ban.HinhDang == "Tròn" ? "tron" : ban.HinhDang == "Chữ nhật" ? "chunhat" : "";
+            var x = ban.ToaDoX > 0 ? ban.ToaDoX : 8 + (ban.Id * 13 % 74);
+            var y = ban.ToaDoY > 0 ? ban.ToaDoY : 7 + (ban.Id * 17 % 72);
+            <button type="button" class="enka-ban @trangThai @hinhDang" data-khu-vuc="@ban.KhuVuc" data-ban-id="@ban.Id" style="left:@x%;top:@y%" title="Bàn @ban.SoBan - @ban.SoCho chỗ">
+                <span>@ban.SoBan</span><small>@ban.SoCho chỗ</small>
+            </button>
+        }
+    </div>
+</section>
+<section class="panel hidden" id="tao-order-so-do">
+    <h2>Tạo Order tại bàn</h2>
+    <form asp-action="Tao" method="post" class="form-grid">
+        <label>Chọn bàn<select name="banId" id="ban-tao-order" required><option value="">Chọn bàn trống</option>@foreach (var ban in bans.Where(x => !dangDung.Contains(x.Id))) { <option value="@ban.Id">Bàn @ban.SoBan - @ban.SoCho chỗ - @ban.KhuVuc</option> }</select></label>
+        <label>Số người<input type="number" name="soNguoi" min="1" value="2" required /></label>
+        <label class="check"><input type="checkbox" name="mangVe" value="true" /> Mang về</label>
+        <button class="primary" type="submit">Cất và mở Order</button>
+    </form>
+</section>
+@section Scripts {
+    <script>
+        // Lọc sơ đồ tại chỗ để không làm mất trạng thái màn hình phục vụ.
+        document.getElementById('loc-khu-vuc-so-do')?.addEventListener('change', function () {
+            document.querySelectorAll('.enka-so-do-phuc-vu [data-khu-vuc]').forEach(function (ban) {
+                ban.hidden = this.value && ban.dataset.khuVuc !== this.value;
+            }, this);
+        });
+        // Chọn nhanh bàn trống khi người phục vụ nhấn trực tiếp trên sơ đồ.
+        document.querySelectorAll('.enka-so-do-phuc-vu .enka-ban:not(.dang-dung)').forEach(function (ban) {
+            ban.addEventListener('click', function () {
+                document.getElementById('ban-tao-order').value = ban.dataset.banId;
+                document.querySelector('[data-toggle="tao-order-so-do"]')?.click();
+            });
+        });
+    </script>
+}

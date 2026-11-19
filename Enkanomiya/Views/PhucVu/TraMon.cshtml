@@ -1,0 +1,26 @@
+@model List<DonHang>
+@{
+    ViewData["Title"] = "Trả món";
+}
+@* Hàng chờ trả món dành cho Phục vụ, chỉ hiển thị món Bếp/Bar đã hoàn thành. *@
+<section class="phuc-vu-tra-mon">
+    <header><div><h1>Trả món</h1><p>Món đã chế biến xong và chưa được mang ra đủ số lượng.</p></div><a asp-action="Index">Quay về POS</a></header>
+    <div class="phuc-vu-hang-tra-mon">
+        @foreach (var don in Model)
+        {
+            var dongDaXong = don.ChiTiets.Where(x => x.TrangThai == "Đã xong" && x.DaTra < x.SoLuong).ToList();
+            <article>
+                <h2>@(don.MangVe ? "Mang về" : don.BanAn == null ? "Chưa xếp bàn" : $"Bàn {don.BanAn.SoBan} - Tầng {don.BanAn.Tang}") <span>#@don.Ma</span></h2>
+                @foreach (var dong in dongDaXong)
+                {
+                    <form asp-action="TraMon" method="post" data-confirm="Xác nhận đã mang món ra bàn?"><input type="hidden" name="id" value="@don.Id"><input type="hidden" name="dongId" value="@dong.Id"><div><strong>@dong.MonAn.Ten</strong><small>Đã trả @dong.DaTra / @dong.SoLuong · Còn @(dong.SoLuong-dong.DaTra)</small></div><input name="soLuong" type="number" min="1" max="@(dong.SoLuong-dong.DaTra)" value="@(dong.SoLuong-dong.DaTra)"><button type="submit">Trả món</button></form>
+                }
+                <a asp-action="Index" asp-route-donId="@don.Id">Mở Order</a>
+            </article>
+        }
+        @if (!Model.Any())
+        {
+            <p class="phuc-vu-trong">Chưa có món nào ở trạng thái đã chế biến xong.</p>
+        }
+    </div>
+</section>

@@ -1,0 +1,22 @@
+@model HoaDon
+@{ViewData["Title"]="Hóa đơn";}
+<section class="print-actions">
+    <a asp-action="HoaDons">← Danh sách hóa đơn</a><button onclick="window.print()">In hóa đơn</button></section>
+<article class="receipt">
+    <h2>NHÀ HÀNG ENKANOMIYA</h2>
+    <p>HÓA ĐƠN · HD@(Model.Id.ToString("D6"))</p><p>@Model.LapLuc.ToString("dd/MM/yyyy HH:mm")</p><p>Order #@Model.DonHang.Ma</p><p>@(Model.DonHang.MangVe?"Mang về":$"Bàn {Model.DonHang.BanAn?.SoBan}")</p><table>
+        <tr>
+            <th>Món</th>
+            <th>SL</th>
+            <th>Đơn giá</th>
+            <th>Thành tiền</th>
+        </tr>@foreach(var d in Model.DonHang.ChiTiets.Where(x=>x.TrangThai!="Đã hủy")){
+        <tr>
+            <td>@d.MonAn.Ten</td>
+            <td>@d.SoLuongTinhTien</td>
+            <td>@d.DonGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+            <td>@d.ThanhTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+        </tr>}
+    </table>
+    <p>Tiền hàng: @Model.TienHang.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Giảm giá: @Model.GiamGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Phí dịch vụ: @Model.PhiDichVu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Thuế: @Model.Thue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Tiền đặt cọc: @Model.TienCoc.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><h3>Tổng thanh toán: @Model.PhaiThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</h3>
+    <p>Đã thu: @Model.DaThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Hình thức: @Model.PhuongThuc</p><p>Trạng thái: @Model.TrangThai</p><p>Trân trọng cảm ơn!</p></article>

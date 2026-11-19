@@ -1,0 +1,50 @@
+@model List<DinhLuongMon>
+@{
+    var mon = (MonAn)ViewBag.MonAn;
+    var nguyenLieu = (List<NguyenVatLieu>)ViewBag.NguyenVatLieu;
+}
+<form asp-controller="QuanLyMoRong" asp-action="LuuDinhLuong" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="monId" value="@mon.Id" />
+    <p><strong>@mon.Ten</strong> — Công thức định lượng cho một suất. Thay đổi này không sửa phiếu xuất cũ.</p>
+    @if (mon.LoaiMon == "Đồ uống" && mon.LoaiDoUong == "Đóng chai")
+    {
+        <p class="enka-ghi-chu">Đồ uống đóng chai không có công thức pha chế theo thiết kế hiện tại.</p>
+    }
+    else
+    {
+        <div class="enka-the" role="tablist"><button type="button" aria-selected="true">Định lượng nguyên vật liệu</button></div>
+        <div id="danh-sach-dinh-luong">
+            @foreach (var dong in Model)
+            {
+                <div class="enka-kho-hang">
+                    <select name="nguyenLieuId" required>
+                        @foreach (var nl in nguyenLieu)
+                        {
+                            <option value="@nl.Id" selected="@(dong.NguyenVatLieuId == nl.Id)">@nl.Ma - @nl.Ten (@nl.DonVi)</option>
+                        }
+                    </select>
+                    <input type="number" name="soLuong" value="@dong.SoLuong.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.000001" min="0.000001" required aria-label="Số lượng một suất" />
+                    <span>Định mức</span>
+                    <button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button>
+                </div>
+            }
+        </div>
+        <template id="dong-dinh-luong-mau">
+            <div class="enka-kho-hang">
+                <select name="nguyenLieuId" required>
+                    <option value="">Chọn nguyên vật liệu</option>
+                    @foreach (var nl in nguyenLieu)
+                    {
+                        <option value="@nl.Id">@nl.Ma - @nl.Ten (@nl.DonVi)</option>
+                    }
+                </select>
+                <input type="number" name="soLuong" step="0.000001" min="0.000001" value="1" required aria-label="Số lượng một suất" />
+                <span>Định mức</span>
+                <button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button>
+            </div>
+        </template>
+        <button type="button" class="enka-nut" data-them-dong="dong-dinh-luong-mau" data-vao="danh-sach-dinh-luong">Thêm nguyên liệu</button>
+        <button type="submit" class="enka-nut enka-nut-chinh">Cất công thức</button>
+    }
+</form>

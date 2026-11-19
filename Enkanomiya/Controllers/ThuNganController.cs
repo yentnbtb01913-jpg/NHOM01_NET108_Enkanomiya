@@ -1,0 +1,336 @@
+using System.Data;
+using Microsoft.AspNetCore.Authorization;
+using QuanLyNhaHangMVC.Util;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using QuanLyNhaHangMVC.Data;
+using QuanLyNhaHangMVC.Models;
+namespace QuanLyNhaHangMVC.Controllers;
+[Authorize(Roles="ThuNgan,QuanLy")]
+public class ThuNganController(NhaHangDbContext db):CoSoController
+{
+    private static decimal GioiHan(decimal n,decimal min=0)=>Math.Max(min,n);
+    // Hiển thị trang tổng quan hoặc danh sách theo vai trò đang đăng nhập.
+    public async Task<IActionResult> Index(string? tim,string? trangThai)
+    {
+        var q=db.DonHangs.Include(x=>x.BanAn).Include(x=>x.NguoiYeuCau).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn)
+        .Where(x=>x.TrangThai!="Đã hủy" && x.TrangThai!="Đã ghép" && x.TrangThai!="Đã thanh toán");
+        if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ma.Contains(tim)||(x.BanAn!=null && x.BanAn.SoBan.ToString()==tim));
+        if(!string.IsNullOrEmpty(trangThai))q=q.Where(x=>x.TrangThai==trangThai);
+        ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
+        return View(await q.OrderBy(x=>x.TrangThai=="Chờ thanh toán"?0:1).ThenBy(x=>x.TaoLuc).ToListAsync());
+    }
+    // Tính chi tiết tiền cần thanh toán từ Order hợp lệ.
+    public async Task<IActionResult> TinhTien(int id)
+    {
+        var don=await db.DonHangs.Include(x=>x.BanAn).Include(x=>x.KhachHang).Include(x=>x.DatCho).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
+        if(don==null)return NotFound();
+        if(don.TrangThai=="Đã hủy"||don.TrangThai=="Đã ghép")return BadRequest();
+        // Lap hoa don tam thoi khi mo man hinh tinh tien. Khong can bam mot nut phu de hien tong.
+        // Nếu du lieu kiem do thay doi truoc khi thu tien, cap nhat lai thanh tien tu SQL.
+        var hoaDonTuDong=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(don.TrangThai!="Đã thanh toán" && (hoaDonTuDong==null || hoaDonTuDong.DaThu==0m))
+        {
+            decimal tienHang=don.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien);
+            hoaDonTuDong ??= new HoaDon{DonHangId=id};
+            var giam=Math.Min(tienHang,hoaDonTuDong.GiamGia);
+            var conLai=tienHang-giam;
+            var phi=hoaDonTuDong.PhiDichVu>0?Math.Round(conLai*0.05m,0):0;
+            var thue=hoaDonTuDong.Thue>0?Math.Round((conLai+phi)*0.10m,0):0;
+            hoaDonTuDong.TienHang=tienHang;hoaDonTuDong.GiamGia=giam;
+            hoaDonTuDong.PhiDichVu=phi;hoaDonTuDong.Thue=thue;
+            hoaDonTuDong.TienCoc=don.DatCho?.TienCoc??0;
+            hoaDonTuDong.PhaiThu=Math.Max(0,conLai+phi+thue-hoaDonTuDong.TienCoc);
+            if(hoaDonTuDong.Id==0)db.HoaDons.Add(hoaDonTuDong);
+            await db.SaveChangesAsync();
+        }
+        ViewBag.KhuyenMais=await db.KhuyenMais.Where(x=>x.DangApDung).ToListAsync();
+        ViewBag.KhachHangs=await db.KhachHangs.OrderBy(x=>x.Ten).ToListAsync();
+        ViewBag.HoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
+        ViewBag.TienThucThu=await db.ThuTiens.Where(x=>x.HoaDon!=null&&x.HoaDon.DonHangId==id).SumAsync(x=>(decimal?)x.SoTien)??0;
+        // Đánh dấu đã tiếp nhận để Phục vụ thấy Thu ngân đã mở đơn này ra xử lý.
+        if(don.TrangThai=="Chờ thanh toán" && !don.DaTiepNhan)
+        {
+            don.DaTiepNhan=true;
+            await db.SaveChangesAsync();
+        }
+        return View(don);
+    }
+    // Tinh thanh tien tu so luong thuc dung sau kiem do, khuyen mai, dich vu, thue.
+    [HttpPost,ValidateAntiForgeryToken]
+    // Lập hóa đơn nội bộ trước khi ghi nhận thu tiền.
+    public async Task<IActionResult> LapHoaDon(int id,decimal giamGia=0,bool phiDichVu=false,bool thue=false)
+    {
+        var don=await db.DonHangs.Include(x=>x.DatCho).Include(x=>x.ChiTiets).FirstOrDefaultAsync(x=>x.Id==id);
+        if(don==null)return NotFound();if(don.TrangThai=="Đã thanh toán"||don.TrangThai=="Đã hủy")return BadRequest();
+        var subtotal=don.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien);
+        if(giamGia<0||giamGia>subtotal)return BadRequest("Giảm giá không hợp lệ.");
+        var sauGiam=subtotal-giamGia;
+        var phi=phiDichVu?Math.Round(sauGiam*0.05m,0):0;
+        var tienThue=thue?Math.Round((sauGiam+phi)*0.1m,0):0;
+        var coc=don.DatCho?.TienCoc??0;
+        var hoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(hoaDon==null){hoaDon=new HoaDon{DonHangId=id};db.HoaDons.Add(hoaDon);}
+        hoaDon.TienHang=subtotal;hoaDon.GiamGia=giamGia;hoaDon.PhiDichVu=phi;hoaDon.Thue=tienThue;hoaDon.TienCoc=coc;
+        hoaDon.PhaiThu=Math.Max(0,sauGiam+phi+tienThue-coc);
+        if(hoaDon.DaThu>hoaDon.PhaiThu)return BadRequest("Không thể giảm thấp hơn số tiền đã thu.");
+        if(hoaDon.PhaiThu==0 && don.ChiTiets.Any(x=>x.TrangThai!="Đã hủy" && x.SoLuongTinhTien>0))
+        {
+            hoaDon.TrangThai="Đã thanh toán";don.TrangThai="Đã thanh toán";don.ThanhToanLuc=DateTime.Now;
+            // Đơn không còn gì phải thu (ví dụ trừ hết bằng tiền cọc) cũng phải
+            // ghi mốc đóng để Phục vụ tự giải phóng bàn.
+            don.ThuNganDongLuc=DateTime.Now;don.DaTiepNhan=true;
+        }
+        await db.SaveChangesAsync();TempData["ThongBao"]="Đã cập nhật khách hàng của Order.";return RedirectToAction("TinhTien",new{id});
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Ghi nhận thanh toán và kiểm tra số tiền nhận từ khách.
+    public async Task<IActionResult> ThuTien(int id,decimal soTien,string phuongThuc,decimal tienKhachDua=0,bool khachKhongLayTienThua=false,decimal botTienLe=0,bool daKiemTraThanhToan=false)
+    {
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        if(ca==null){TempData["Loi"]="Phải mở ca trước khi thu tiền.";return RedirectToAction("Index");}
+        await using var giaoDich = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var hoaDon=await db.HoaDons.Include(x=>x.DonHang).FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(hoaDon==null)return BadRequest("Vui lòng lập hóa đơn trước khi thu tiền.");
+        if(hoaDon.TrangThai=="Đã thanh toán")return BadRequest("Hóa đơn đã đóng.");
+        var conLai=Math.Max(0,hoaDon.PhaiThu-hoaDon.DaThu);
+        var allowed=new[]{"Tiền mặt","QR/chuyển khoản"};
+        if (!allowed.Contains(phuongThuc)) return BadRequest("Phương thức không hợp lệ.");
+        if (botTienLe < 0 || botTienLe > conLai) return BadRequest("Khoản bớt tiền lẻ không hợp lệ.");
+        if (phuongThuc != "Tiền mặt" && !daKiemTraThanhToan)
+        {
+            TempData["Loi"] = "Vui lòng xác nhận đã kiểm tra giao dịch QR/chuyển khoản thực tế.";
+            return RedirectToAction("TinhTien", new { id });
+        }
+        // Bot tien le giam phai thu truoc khi doi chieu so tien nhan.
+        var canThu = conLai - botTienLe;
+        if(botTienLe<0||botTienLe>conLai||soTien!=canThu)return BadRequest("Số tiền thu phải đúng bằng số tiền cần thanh toán.");
+        if(phuongThuc=="Tiền mặt" && tienKhachDua<soTien)return BadRequest("Tiền khách đưa không đủ.");
+        var tienTra=phuongThuc=="Tiền mặt"?tienKhachDua-soTien:0;
+        // Tien thua khong lay duoc ghi nhan trong giao dich, khong ghi tang so tien hoa don.
+        db.ThuTiens.Add(new ThuTien
+        {
+            HoaDonId=hoaDon.Id,CaLamViecId=ca.Id,KhachHangId=hoaDon.DonHang.KhachHangId,
+            Loai=khachKhongLayTienThua?"Bán hàng (khách không lấy tiền thừa)":"Bán hàng",
+            PhuongThuc=phuongThuc,SoTien=soTien,TienKhachDua=phuongThuc=="Tiền mặt"?tienKhachDua:soTien,TienTraLai=khachKhongLayTienThua?0:tienTra
+        }
+        );
+        hoaDon.DaThu+=soTien;hoaDon.PhuongThuc=phuongThuc;
+        if(botTienLe>0){hoaDon.PhaiThu-=botTienLe;hoaDon.GiamGia+=botTienLe;}
+        if(hoaDon.DaThu>=hoaDon.PhaiThu)
+        {
+            hoaDon.TrangThai="Đã thanh toán";
+            hoaDon.DonHang.TrangThai="Đã thanh toán";
+            hoaDon.DonHang.ThanhToanLuc=DateTime.Now;
+            // Ghi mốc đóng để màn hình Phục vụ biết bàn đã trả xong.
+            // Nhờ mốc này, Phục vụ tự đóng bàn mà không cần tải lại trang.
+            hoaDon.DonHang.ThuNganDongLuc=DateTime.Now;
+            hoaDon.DonHang.DaTiepNhan=true;
+        }
+        else hoaDon.TrangThai="Thanh toán một phần";
+        // Ghi thu tiền và trạng thái hóa đơn trong cùng một giao dịch SQL.
+        try
+        {
+            KhoUtil.GhiNhatKy(db, NhanVienId, "ThuTien", "Thu " + soTien + " cho Order " + id);
+            await db.SaveChangesAsync();
+            await giaoDich.CommitAsync();
+        }
+        catch (InvalidOperationException ex)
+        {
+            await giaoDich.RollbackAsync();
+            TempData["Loi"] = ex.Message;
+            return RedirectToAction("TinhTien", new { id });
+        }
+        TempData["ThongBao"]="Đã ghi nhận thu tiền và cập nhật trạng thái giao dịch.";
+
+        return RedirectToAction(hoaDon.TrangThai=="Đã thanh toán"?"InHoaDon":"TinhTien",new
+        {
+            id
+        }
+        );
+    }
+    // Phieu hoa don chinh thuc chi hien thi sau khi thanh toan du.
+    public async Task<IActionResult> InHoaDon(int id)
+    {
+        var h=await db.HoaDons.Include(x=>x.DonHang).ThenInclude(x=>x.BanAn)
+        .Include(x=>x.DonHang).ThenInclude(x=>x.ChiTiets).ThenInclude(x=>x.MonAn)
+        .FirstOrDefaultAsync(x=>x.DonHangId==id);
+        return h==null?NotFound():View(h);
+    }
+    [HttpGet]
+    // Hàng chờ thanh toán cho Thu ngân.
+    // Trả về danh sách có định danh thay vì chỉ một con số, để trình duyệt tự so
+    // sánh và cập nhật tại chỗ, không phải tải lại cả trang.
+    public async Task<IActionResult> SoYeuCau()
+    {
+        var danhSach = await db.DonHangs
+            .Include(x=>x.BanAn)
+            .Include(x=>x.NguoiYeuCau)
+            .Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn)
+            .Where(x=>x.TrangThai=="Chờ thanh toán")
+            .OrderBy(x=>x.YeuCauThanhToanLuc ?? x.TaoLuc)
+            .Select(x=>new
+            {
+                id=x.Id,
+                ma=x.Ma,
+                ban=x.BanAn==null?(x.MangVe?"Mang về":"Chưa xếp bàn"):("Bàn "+x.BanAn.SoBan),
+                banAnId=x.BanAnId,
+                soNguoi=x.SoNguoi,
+                nguoiYeuCau=x.NguoiYeuCau==null?null:x.NguoiYeuCau.HoTen,
+                // Số giây đã chờ, để giao diện tô đậm đơn chờ lâu.
+                choGiay=x.YeuCauThanhToanLuc==null?0:(int)(DateTime.Now-(x.YeuCauThanhToanLuc.Value)).TotalSeconds,
+                daTiepNhan=x.DaTiepNhan,
+                // Tổng tiền tạm tính theo số lượng thực dùng sau kiểm đồ.
+                tamTinh=x.ChiTiets.Where(d=>d.TrangThai!="Đã hủy").Sum(d=>(decimal?)(d.DonGia*(d.SoLuong-d.SoLuongTraLai)))??0m
+            })
+            .ToListAsync();
+        return Json(new {count=danhSach.Count,danhSach});
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Đánh dấu Thu ngân đã mở xem yêu cầu. Dùng để làm mờ đơn đã đọc
+    // và cho Phục vụ biết yêu cầu đã được tiếp nhận.
+    public async Task<IActionResult> TiepNhan(int id)
+    {
+        var don=await db.DonHangs.FindAsync(id);
+        if(don==null)return NotFound();
+        if(don.TrangThai!="Chờ thanh toán")return BadRequest();
+        don.DaTiepNhan=true;
+        await db.SaveChangesAsync();
+        return Json(new {thanhCong=true,thongBao="Đã tiếp nhận yêu cầu thanh toán."});
+    }
+    // Tach hoa don: chuyen mot phan so luong mon sang order moi, khong xoa thong tin mon goc.
+    [HttpPost,ValidateAntiForgeryToken]
+    // Tách một phần món sang Order khác có điều kiện.
+    public async Task<IActionResult> TachHoaDon(int id,int dongId,int soLuong)
+    {
+        var don=await db.DonHangs.Include(x=>x.ChiTiets).FirstOrDefaultAsync(x=>x.Id==id);
+        if(don==null||don.TrangThai=="Đã thanh toán"||don.TrangThai=="Đã hủy")return BadRequest();
+        var dong=don.ChiTiets.FirstOrDefault(x=>x.Id==dongId);
+        if(dong==null||soLuong<1||soLuong>dong.SoLuong||dong.TrangThai=="Đã hủy")return BadRequest();
+        if(await db.HoaDons.AnyAsync(x=>x.DonHangId==id&&x.DaThu>0))return BadRequest("Không thể tách sau khi đã nhận một phần tiền.");
+        var moi=new DonHang
+        {
+            Ma="T"+DateTime.Now.ToString("MMddHHmmssfff"),SoNguoi=1,MangVe=don.MangVe,
+            BanAnId=null,KhachHangId=don.KhachHangId,NhanVienId=NhanVienId,TrangThai="Chờ thanh toán"};
+        db.DonHangs.Add(moi);
+        db.ChiTietDons.Add(new ChiTietDon
+        {
+            DonHang=moi,MonAnId=dong.MonAnId,SoLuong=soLuong,DaTra=Math.Min(dong.DaTra,soLuong),
+            DonGia=dong.DonGia,TrangThai=dong.TrangThai,GuiBepLuc=dong.GuiBepLuc,HoanThanhLuc=dong.HoanThanhLuc,GhiChu=dong.GhiChu});
+        dong.SoLuong-=soLuong;dong.DaTra=Math.Min(dong.DaTra,dong.SoLuong);
+        if(dong.SoLuong==0)db.ChiTietDons.Remove(dong);
+        var hoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(hoaDon!=null)db.HoaDons.Remove(hoaDon); // Tong tien phai duoc lap lai theo hai order sau tach.
+        await db.SaveChangesAsync();
+        TempData["ThongBao"]=$"Đã tách thành Order #{moi.Ma}, vui lòng lập lại hóa đơn cho mỗi order.";
+        return RedirectToAction("TinhTien",new{id=moi.Id});
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Gán khách hàng vào Order để hiển thị thông tin.
+    public async Task<IActionResult> ChonKhach(int id,int khachHangId)
+    {
+        var don=await db.DonHangs.FindAsync(id);var kh=await db.KhachHangs.FindAsync(khachHangId);
+        if(don==null||kh==null)return NotFound();if(don.TrangThai=="Đã thanh toán")return BadRequest();
+        don.KhachHangId=khachHangId;await db.SaveChangesAsync();TempData["ThongBao"]="Đã cập nhật khách hàng của Order.";return RedirectToAction("TinhTien",new{id});
+    }
+    // Hiển thị phiếu tạm tính trước khi hoàn tất giao dịch.
+    public async Task<IActionResult> PhieuTamTinh(int id)
+    {
+        var don=await db.DonHangs.Include(x=>x.BanAn).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
+        return don==null?NotFound():View(don);
+    }
+    // Liệt kê và tra cứu hóa đơn trong hệ thống.
+    public async Task<IActionResult> HoaDons()
+    {
+        return View(await db.HoaDons.Include(x=>x.DonHang).ThenInclude(x=>x.BanAn).OrderByDescending(x=>x.LapLuc).Take(100).ToListAsync());
+    }
+    // Hiển thị dữ liệu ca làm việc đang mở và lịch sử.
+    public async Task<IActionResult> CaLamViec()
+    {
+        ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
+        ViewBag.CaCu=await db.CaLamViecs.Where(x=>x.DongLuc!=null).OrderByDescending(x=>x.DongLuc).FirstOrDefaultAsync();
+        ViewBag.LichSu=await db.CaLamViecs.Include(x=>x.NhanVien).OrderByDescending(x=>x.MoLuc).Take(15).ToListAsync();
+        return View();
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Mở ca làm việc với tiền đầu ca và thời gian bắt đầu.
+    public async Task<IActionResult> MoCa(string tenCa,decimal tienDauCa,int soHoaDonNhan=0,int soCuongTheNhan=0,int soVoucherNhan=0,string? nguoiBanGiao=null)
+    {
+        if(await db.CaLamViecs.AnyAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null))return BadRequest("Bạn đã có ca đang mở.");
+        if(!new[]{"Sáng","Chiều","Tối"}.Contains(tenCa)||tienDauCa<0||soHoaDonNhan<0||soCuongTheNhan<0||soVoucherNhan<0)return BadRequest();
+        db.CaLamViecs.Add(new CaLamViec
+        {
+            NhanVienId=NhanVienId,TenCa=tenCa,TienDauCa=tienDauCa,SoHoaDonNhan=soHoaDonNhan,SoCuongTheNhan=soCuongTheNhan,SoVoucherNhan=soVoucherNhan,NguoiBanGiao=nguoiBanGiao
+        }
+        );
+        await db.SaveChangesAsync();TempData["ThongBao"]="Đã mở ca làm việc.";return RedirectToAction("CaLamViec");
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Kiểm đếm tiền theo mệnh giá và đóng ca.
+    public async Task<IActionResult> DongCa(int so500000,int so200000,int so100000,int so50000,int so20000,int so10000,int so5000,int so2000,int so1000)
+    {
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        var counts=new Dictionary<int,int>
+        {
+            {
+                500000,so500000
+            }
+            ,
+            {
+                200000,so200000
+            }
+            ,
+            {
+                100000,so100000
+            }
+            ,
+            {
+                50000,so50000
+            }
+            ,
+            {
+                20000,so20000
+            }
+            ,
+            {
+                10000,so10000
+            }
+            ,
+            {
+                5000,so5000
+            }
+            ,
+            {
+                2000,so2000
+            }
+            ,
+            {
+                1000,so1000
+            }
+        }
+        ;
+        if(ca==null||counts.Values.Any(v=>v<0))return BadRequest();
+        ca.TienThucDem=counts.Sum(x=>(decimal)x.Key*x.Value);
+        ca.ChiTietKiemDem=System.Text.Json.JsonSerializer.Serialize(counts);
+        ca.DongLuc=DateTime.Now;
+        await db.SaveChangesAsync();TempData["ThongBao"]="Đã kiểm đếm và đóng ca.";return RedirectToAction("BienBan",new{id=ca.Id});
+    }
+    // Lập báo cáo bàn giao từ giao dịch và kiểm đếm.
+    public async Task<IActionResult> BienBan(int id)
+    {
+        var ca=await db.CaLamViecs.Include(x=>x.NhanVien).FirstOrDefaultAsync(x=>x.Id==id);
+        if(ca==null)return NotFound();
+        if(User.IsInRole("ThuNgan")&&ca.NhanVienId!=NhanVienId)return Forbid();
+        ViewBag.GiaoDich=await db.ThuTiens.Where(x=>x.CaLamViecId==id).ToListAsync();
+        ViewBag.KiemDem=System.Text.Json.JsonSerializer.Deserialize<Dictionary<int,int>>(ca.ChiTietKiemDem)??new Dictionary<int,int>();
+        return View(ca);
+    }
+    // Tổng hợp hóa đơn và tiền đã thu trong ca.
+    public async Task<IActionResult> BaoCaoCa()
+    {
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        ViewBag.Ca=ca;
+        ViewBag.GiaoDich=ca==null?new List<ThuTien>():await db.ThuTiens.Include(x=>x.HoaDon).Where(x=>x.CaLamViecId==ca.Id).OrderByDescending(x=>x.TaoLuc).ToListAsync();
+        return View();
+    }
+}

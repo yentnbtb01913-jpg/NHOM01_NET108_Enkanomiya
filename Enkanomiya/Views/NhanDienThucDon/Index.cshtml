@@ -1,0 +1,54 @@
+@model List<PhienNhanDienThucDon>
+@{
+    ViewData["Title"] = "AI nhận diện thực đơn";
+    bool daCauHinh = ViewBag.AiDaCauHinh == true;
+}
+<div class="enka-quan-ly">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <h1 class="enka-muc-tieu">Danh mục / Nhận diện thực đơn bằng AI</h1>
+            <div class="enka-thanh-cong-cu">
+                <button type="button" class="enka-nut enka-nut-chinh" data-mo-modal="hop-ai-thuc-don"
+                        disabled="@(!daCauHinh)">Đọc ảnh thực đơn</button>
+                <a class="enka-nut" asp-controller="QuanLy" asp-action="ThucDon">Về danh mục món</a>
+            </div>
+            @if (!daCauHinh)
+            {
+                <p class="alert" role="status">AI đang tắt hoặc máy chủ chưa có API Key. Không thể gọi dịch vụ AI.</p>
+            }
+            <p class="enka-chu-thich">Chỉ Quản lý được sử dụng. Ảnh sẽ được gửi đến dịch vụ Gemini của Google khi bạn xác nhận; AI có thể nhận sai tên và giá. Món chưa được tạo trước khi duyệt.</p>
+            <div class="panel enka-du-lieu">
+                <table class="enka-bang"><thead><tr><th>Mã phiên</th><th>Thời gian</th><th>Ảnh nguồn</th><th>Gợi ý</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <tbody>
+                    @foreach (var phien in Model)
+                    {
+                        <tr><td>@phien.Id</td><td>@phien.TaoLuc.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@phien.TenTep</td><td>@phien.CacDong.Count dòng</td><td>@phien.TrangThai</td>
+                            <td><a class="enka-nut" asp-action="XemPhien" asp-route-id="@phien.Id">Kiểm tra</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+                @if (Model.Count == 0) { <p>Chưa có phiên nhận diện nào.</p> }
+            </div>
+        </div>
+    </div>
+</div>
+@* Tải ảnh dùng pop-up, thông báo kết quả chỉ hiển thị khi máy chủ phản hồi. *@
+<div class="enka-modal" id="hop-ai-thuc-don" hidden>
+    <div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-ai">
+        <div class="enka-dau-modal"><h2 id="tieu-de-ai">Đọc thực đơn từ ảnh</h2>
+            <button type="button" class="enka-dong" data-dong-modal="hop-ai-thuc-don" aria-label="Đóng">×</button></div>
+        <form asp-action="TaiAnh" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div class="enka-than-modal">
+                <label>Ảnh thực đơn (JPEG, PNG, WebP, tối đa 5 MB)
+                    <input type="file" name="tepAnh" accept="image/jpeg,image/png,image/webp" required />
+                </label>
+                <p>Ảnh sẽ được gửi tới Gemini của Google để nhận diện. Vui lòng che thông tin cá nhân trước khi tải lên.</p>
+                <p>Chỉ lưu các gợi ý sau khi Quản lý xem và xác nhận riêng từng dòng.</p>
+            </div>
+            <div class="enka-chan-modal"><button type="submit" class="enka-nut enka-nut-chinh">Nhận diện</button>
+                <button type="button" class="enka-nut" data-dong-modal="hop-ai-thuc-don">Hủy bỏ</button></div>
+        </form>
+    </div>
+</div>

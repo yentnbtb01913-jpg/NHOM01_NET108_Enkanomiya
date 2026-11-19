@@ -1,0 +1,39 @@
+@{ViewData["Title"]="Báo cáo ca";CaLamViec? ca=ViewBag.Ca;List<ThuTien> gd=ViewBag.GiaoDich;}
+<section class="section-head">
+    <h1>Báo cáo hoạt động trong ca</h1>
+    <a asp-action="CaLamViec">← Ca làm việc</a></section>
+@if(ca==null){
+<div class="alert">Chưa có ca đang mở.</div>}else{
+<section class="metric-grid">
+    <div class="metric">
+        <span>Bán hàng</span><strong>@gd.Where(x=>x.Loai.StartsWith("Bán hàng")).Sum(x=>x.SoTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
+    <div class="metric">
+        <span>Thu theo giao dịch bán hàng</span><strong>@gd.Where(x=>x.Loai.StartsWith("Bán hàng")).Sum(x=>x.SoTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
+    <div class="metric">
+        <span>Tiền mặt</span><strong>@gd.Where(x=>x.PhuongThuc=="Tiền mặt").Sum(x=>x.SoTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
+    <div class="metric">
+        <span>Tổng thu</span><strong>@gd.Sum(x=>x.SoTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
+</section>
+<section class="panel">
+    <h2>Chi tiết theo từng giao dịch</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Thời gian</th>
+                <th>Hóa đơn</th>
+                <th>Loại</th>
+                <th>Hình thức</th>
+                <th>Số tiền</th>
+            </tr>
+        </thead>
+        <tbody>@foreach(var t in gd){
+            <tr>
+                <td>@t.TaoLuc.ToString("HH:mm:ss")</td>
+                <td>@t.HoaDonId</td>
+                <td>@t.Loai</td>
+                <td>@t.PhuongThuc</td>
+                <td>@t.SoTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+            </tr>}
+        </tbody>
+    </table>
+</section>}

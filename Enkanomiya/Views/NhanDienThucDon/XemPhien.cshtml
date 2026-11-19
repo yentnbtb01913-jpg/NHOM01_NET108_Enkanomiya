@@ -1,0 +1,49 @@
+@model PhienNhanDienThucDon
+@{
+    ViewData["Title"] = "Duyệt thực đơn AI";
+    var cacDong = Model.CacDong.OrderBy(x => x.Id).ToList();
+    var choDuyet = Model.TrangThai == "ChoDuyet";
+}
+<div class="enka-quan-ly">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <h1 class="enka-muc-tieu">Duyệt kết quả AI / Phiên @Model.Id</h1>
+            <p class="enka-chu-thich">Nguồn: @Model.TenTep · Model: @Model.MoHinh · Trạng thái: @Model.TrangThai.</p>
+            <p class="enka-chu-thich">AI chỉ đề xuất dữ liệu. Phải kiểm tra giá, tên món, đơn vị tính và loại trước khi lưu. Những món không chọn sẽ không được tạo.</p>
+            <form asp-action="Duyet" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="PhienId" value="@Model.Id" />
+                <div class="panel enka-du-lieu">
+                    <table class="enka-bang enka-ai-bang">
+                        <thead><tr><th>Chọn</th><th>Tên món</th><th>Giá VND</th><th>Đơn vị</th><th>Loại</th><th>Nhóm</th><th>Loại đồ uống</th><th>Khu chế biến</th><th>Đã lưu</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < cacDong.Count; i++)
+                        {
+                            var dong = cacDong[i];
+                            <tr>
+                                <td><input type="hidden" name="CacDong[@i].Id" value="@dong.Id" />
+                                    <input type="checkbox" name="CacDong[@i].Chon" value="true" disabled="@(!choDuyet)" /></td>
+                                <td><input name="CacDong[@i].Ten" value="@dong.Ten" maxlength="120" disabled="@(!choDuyet)" /></td>
+                                <td><input name="CacDong[@i].Gia" type="number" step="0.01" min="0" max="999999999999" value="@(dong.GiaDuKien?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")" disabled="@(!choDuyet)" /></td>
+                                <td><input name="CacDong[@i].DonVi" value="@dong.DonVi" maxlength="30" disabled="@(!choDuyet)" /></td>
+                                <td><select name="CacDong[@i].LoaiMon" disabled="@(!choDuyet)">
+                                    @if (dong.LoaiMon == "Đồ uống") { <option>Đồ uống</option><option>Món ăn</option> }
+                                    else { <option>Món ăn</option><option>Đồ uống</option> }
+                                </select></td>
+                                <td><input name="CacDong[@i].Nhom" value="@(string.IsNullOrWhiteSpace(dong.Nhom) ? "Món ăn" : dong.Nhom)" maxlength="60" disabled="@(!choDuyet)" /></td>
+                                <td><select name="CacDong[@i].LoaiDoUong" disabled="@(!choDuyet)"><option>Pha chế</option><option>Đóng chai</option></select></td>
+                                <td><select name="CacDong[@i].KhuCheBien" disabled="@(!choDuyet)"><option>Bếp</option><option>Bar</option></select></td>
+                                <td>@(dong.MonAnId?.ToString() ?? "Chưa")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="enka-thanh-cong-cu">
+                    @if (choDuyet) { <button type="submit" class="enka-nut enka-nut-chinh" onclick="return confirm('Đã kiểm tra tên và giá? Lưu các món được chọn?')">Lưu các món đã chọn</button> }
+                    <a class="enka-nut" asp-action="Index">Quay lại danh sách AI</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

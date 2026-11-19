@@ -1,0 +1,77 @@
+@using QuanLyNhaHangMVC.Util.BangDuLieu
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Báo cáo";
+    var loai = ViewBag.Loai as string ?? "DoanhThuThoiGian";
+    var ky = ViewBag.Ky as string ?? "ThangNay";
+    DateTime tu = ViewBag.TuNgay;
+    DateTime den = ViewBag.DenNgay;
+    var bang = ViewBag.BangBaoCao as BangDuLieuCauHinh ?? new BangDuLieuCauHinh();
+    var cacBaoCao = new Dictionary<string, string>
+    {
+        ["DoanhThuThoiGian"] = "Doanh thu theo thời gian",
+        ["DoanhThuMatHang"] = "Doanh thu theo món ăn",
+        ["DoanhThuKhuVuc"] = "Doanh thu theo khu vực / bàn",
+        ["SoLuongKhach"] = "Lượt khách theo thời gian",
+        ["ThuTheoPhuongThuc"] = "Thu tiền theo phương thức thanh toán",
+        ["ThuChiThoiGian"] = "Tổng hợp thu - chi theo thời gian"
+    };
+    var cauHinhNhapExcel = new PopUpCauHinh
+    {
+        Id = "hop-nhap-excel-bao-cao",
+        TieuDe = "Nhập Excel chi phí",
+        DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungNhapExcelBaoCao.cshtml",
+        LopCuaSo = "nho"
+    };
+}
+<div class="enka-quan-ly enka-bao-cao">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <header class="enka-bao-cao-dau">
+                <details class="enka-chon-bao-cao">
+                    <summary>Chọn báo cáo</summary>
+                    <div class="enka-lua-chon-bao-cao">
+                        @foreach (var baoCao in cacBaoCao)
+                        {
+                            <a class="@(baoCao.Key == loai ? "dang-chon" : "")" asp-action="BaoCao" asp-route-loai="@baoCao.Key" asp-route-ky="@ky" asp-route-tuNgay="@tu.ToString("yyyy-MM-dd")" asp-route-denNgay="@den.ToString("yyyy-MM-dd")">@baoCao.Value</a>
+                        }
+                    </div>
+                </details>
+                <h1>@cacBaoCao[loai]</h1>
+                <span aria-hidden="true"></span>
+            </header>
+
+            <form method="get" asp-action="BaoCao" class="enka-thanh-cong-cu enka-thanh-cong-cu-bao-cao" data-form-bao-cao>
+                <input type="hidden" name="loai" value="@loai" />
+                <label>Tháng này
+                    <select name="ky" data-ky-bao-cao>
+                        <option value="ThangNay" selected="@(ky == "ThangNay")">Tháng này</option>
+                        <option value="TuChon" selected="@(ky == "TuChon")">Tùy chọn</option>
+                    </select>
+                </label>
+                <label>Từ ngày<input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" data-tu-ngay /></label>
+                <label>Đến ngày<input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" data-den-ngay /></label>
+                <button type="submit" class="enka-nut enka-nut-chinh">Lấy dữ liệu</button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <a class="enka-nut" asp-action="TaiMauNhapExcelBaoCao">Tải Excel mẫu</a>
+                <button type="button" class="enka-nut" data-mo-popup="hop-nhap-excel-bao-cao">Nhập Excel</button>
+            </form>
+
+            <section class="enka-khung-bao-cao" aria-label="Dữ liệu báo cáo">
+                <partial name="~/Views/Shared/Util/BangDuLieu/_BangDuLieu.cshtml" model="bang" />
+            </section>
+        </div>
+    </div>
+</div>
+
+@* Chặn thao tác khi chạy báo cáo hoặc đang gửi file Excel. *@
+<div id="lop-tai-bao-cao" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span>Đang lấy dữ liệu...</span></div>
+</div>
+
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhapExcel" />
+
+@section Scripts {
+    <script src="~/js/bang-du-lieu.js" asp-append-version="true"></script>
+    <script src="~/js/bao-cao.js" asp-append-version="true"></script>
+}

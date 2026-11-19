@@ -1,0 +1,90 @@
+@model DonHang
+@{
+    ViewData["Title"]="Chi tiết Order";
+    var mons=(List<MonAn>)ViewBag.MonAns;
+    var bans=(List<BanAn>)ViewBag.BanAns;
+    var active=Model.TrangThai is not ("Đã thanh toán" or "Đã hủy");
+}
+@* Trang POS dành cho phục vụ: chọn món bên trái, kiểm soát Order bên phải. *@
+<section class="section-head pos-dau-trang">
+    <h1>Order #@Model.Ma</h1>
+    <div>@Model.TrangThai · @(Model.MangVe?"Mang về":Model.BanAn==null?"Chưa có bàn":$"Bàn {Model.BanAn.SoBan} - Tầng {Model.BanAn.Tang}") · @Model.SoNguoi khách</div>
+    <a asp-action="Index">Danh sách Order</a></section>
+<div class="pos-layout pos-man-hinh">
+    <section class="panel">
+        <h2>Chọn món / Thực đơn</h2>
+        <div class="category-strip" role="group" aria-label="Nhóm thực đơn">
+            <button type="button" class="selected" data-food-category="all">Hay dùng</button>
+            <button type="button" data-food-category="food">Món ăn</button>
+            <button type="button" data-food-category="drinks">Đồ uống</button>
+            <button type="button" data-food-category="other">Khác</button>
+        </div>
+        <input class="filter-box" data-filter-target="foodcards" placeholder="Nhập mã / Tên món cần tìm..."><div class="food-grid" id="foodcards">@foreach(var m in mons){
+            <article class="food-card" data-filter-value="@m.Ten @m.Nhom" data-food-type="@((m.Nhom=="Đồ uống")?"drinks":m.Nhom=="Khác"?"other":"food")">
+                <div class="food-image">@if(!string.IsNullOrEmpty(m.Anh)){<img src="~/images/mon-an/@m.Anh" alt="@m.Ten">}else{<span>Món</span>}
+                </div>
+                <strong>@m.Ten</strong><span>@m.Nhom · @m.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</span><form asp-action="ThemMon" method="post">
+                    <input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="monId" value="@m.Id"><input type="number" name="soLuong" value="1" min="1" aria-label="Số lượng"><input name="ghiChu" placeholder="Ghi chú chế biến"><button class="primary" disabled="@(m.HetMon||!active)">@(m.HetMon?"Hết nguyên liệu":"Chọn món")</button></form>
+            </article>}
+        </div>
+    </section>
+    <section class="panel">
+        <h2>Danh sách món đã gọi</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên món</th>
+                    <th>SL</th>
+                    <th>Thành tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>@foreach(var d in Model.ChiTiets){
+                <tr class="@(d.TrangThai=="Đã hủy"?"faded":"")">
+                    <td>
+                        <strong>@d.MonAn.Ten</strong><div class="muted">@d.GhiChu</div>
+                    </td>
+                    <td>@d.SoLuong</td>
+                    <td>@d.ThanhTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                    <td>@d.TrangThai @if(d.DaTra>0){<small>(Đã trả @d.DaTra)</small>}
+                    </td>
+                    <td>
+                        <div class="actions">
+                            @if(d.TrangThai=="Chưa gửi"){
+                            <form asp-action="CapNhatMon" method="post">
+                                <input name="id" type="hidden" value="@Model.Id"><input name="dongId" type="hidden" value="@d.Id"><input name="soLuong" type="number" min="1" value="@d.SoLuong"><input name="ghiChu" value="@d.GhiChu" placeholder="Ghi chú"><button>Sửa món</button></form>
+                        }
+                            @if(d.TrangThai=="Đã xong"){
+                            <form asp-action="TraMon" method="post">
+                                <input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="dongId" value="@d.Id"><input type="number" min="1" max="@(d.SoLuong-d.DaTra)" name="soLuong" value="@(d.SoLuong-d.DaTra)"><button class="ok">Trả món</button></form>
+                        }
+                            @if(active&&d.TrangThai!="Đã hủy"){
+                            <form asp-action="KiemDo" method="post">
+                                <input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="dongId" value="@d.Id"><label>SL trả lại <input type="number" min="0" max="@d.SoLuong" name="soLuongTraLai" value="@d.SoLuongTraLai"></label><button>Kiểm đồ</button></form>
+                            @if(d.TrangThai is not ("Đã trả" or "Đã hủy")){
+                            <form asp-action="HuyMon" method="post" data-confirm="Hủy món đang chọn?">
+                                <input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="dongId" value="@d.Id"><select name="lyDo"><option>Khách đổi món</option><option>Hết nguyên vật liệu</option><option>Nhân viên ghi sai order</option><option>Khác</option></select><button class="danger">Hủy món</button></form>}}
+                        </div>
+                    </td>
+                </tr>}
+            </tbody>
+        </table>
+        <div class="total-line">Tổng tiền thực dùng: @Model.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</div>
+        <div class="actions large-actions">
+            <form asp-action="GuiBep" method="post">
+                <input type="hidden" name="id" value="@Model.Id"><button class="primary" disabled="@(!active)">Gửi Bếp / Bar</button></form>
+            <form asp-action="YeuCauThanhToan" method="post">
+                <input type="hidden" name="id" value="@Model.Id"><button class="ok" disabled="@(!active)">Yêu cầu thanh toán</button></form>
+        </div>
+        <h3>Chuyển bàn</h3>
+        <form asp-action="ChuyenBan" method="post" class="inline-form">
+            <input type="hidden" name="id" value="@Model.Id"><select name="banId" required>@foreach(var b in bans){<option value="@b.Id">Bàn @b.SoBan - Tầng @b.Tang</option>}</select><button>Chuyển bàn</button></form>
+        <h3>Ghép order</h3>
+        <form asp-action="GhepOrder" method="post" class="inline-form" data-confirm="Ghép hai order, chuyển toàn bộ món về order hiện tại?">
+            <input type="hidden" name="id" value="@Model.Id"><input type="number" name="donGhepId" min="1" placeholder="ID order cần ghép" required><button>Ghép order</button></form>
+        <h3>Hủy order</h3>
+        <form asp-action="HuyOrder" method="post" class="inline-form" data-confirm="Hủy toàn bộ order này?">
+            <input type="hidden" name="id" value="@Model.Id"><select name="lyDo"><option>Khách không đến</option><option>Khách về do đợi lâu</option><option>Khác</option></select><button class="danger" disabled="@(!active)">Hủy Order</button></form>
+    </section>
+</div>

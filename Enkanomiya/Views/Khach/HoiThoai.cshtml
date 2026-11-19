@@ -1,0 +1,27 @@
+@model HoiThoai
+@{
+    ViewData["Title"] = "Trao đổi với Lễ tân";
+}
+<div class="enka-khach-container">
+    <a asp-controller="Khach" asp-action="Index">Trang chủ Enkanomiya</a>
+    <h1>Trao đổi với Lễ tân</h1>
+    <p>Xin chào @Model.TenKhach. Trạng thái yêu cầu: <strong>@Model.TrangThai</strong>.</p>
+    <p class="enka-ghi-chu">Lưu lại đường dẫn của trang này để tiếp tục xem phản hồi. Không chia sẻ đường dẫn với người khác.</p>
+    <section class="enka-hoi-thoai" aria-label="Nội dung trao đổi">
+        @foreach (var tin in Model.TinNhans.OrderBy(x => x.TaoLuc).ThenBy(x => x.Id))
+        {
+            <div class="enka-tin-nhan @(tin.VaiTroNguoiGui == "KhachHang" ? "khach" : "")">
+                <strong>@(tin.VaiTroNguoiGui == "KhachHang" ? "Khách hàng" : "Lễ tân")</strong>
+                <p>@tin.NoiDung</p>
+                <small>@tin.TaoLuc.ToString("dd/MM/yyyy HH:mm")</small>
+            </div>
+        }
+    </section>
+    <form asp-controller="Khach" asp-action="GuiTinNhan" method="post" style="margin-top:14px">
+        @Html.AntiForgeryToken()
+        <input name="ma" type="hidden" value="@Model.MaTraCuu" />
+        <label>Nội dung tin nhắn mới<textarea name="noiDung" maxlength="2000" required rows="4" style="width:100%"></textarea></label>
+        <button class="enka-nut enka-nut-chinh" type="submit">Gửi tin nhắn</button>
+        <a class="enka-nut" asp-action="HoiThoai" asp-route-ma="@Model.MaTraCuu">Làm mới hội thoại</a>
+    </form>
+</div>

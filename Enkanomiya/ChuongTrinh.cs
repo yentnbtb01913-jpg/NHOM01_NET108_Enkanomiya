@@ -1,0 +1,85 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
+using QuanLyNhaHangMVC.Data;
+using QuanLyNhaHangMVC.DAL;
+using QuanLyNhaHangMVC.Services.Ai;
+
+// Khởi tạo website Enkanomiya theo mô hình ASP.NET Core MVC và SQL Server.
+var builder = WebApplication.CreateBuilder(args);
+
+// Đăng ký các dịch vụ và DbContext dùng chung cho tất cả vai trò.
+builder.Services.AddControllersWithViews();
+// Đăng ký DAL và dịch vụ AI theo Dependency Injection, không gọi HTTP trong Controller.
+builder.Services.AddScoped<PhienNhanDienDAL>();
+builder.Services.AddHttpClient<INhanDienThucDonService, NhanDienThucDonService>(http =>
+{
+    http.Timeout = TimeSpan.FromSeconds(65);
+})
+// Không tự chuyển hướng HTTP, tránh vô tình gửi khóa Gemini sang máy chủ khác.
+.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+{
+    AllowAutoRedirect = false
+});
+builder.Services.AddDbContext<NhaHangDbContext>(luaChon =>
+{
+    luaChon.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+// Xác thực bằng cookie; chỉ máy chủ được quyết định quyền truy cập thực tế.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(luaChon =>
+    {
+        luaChon.LoginPath = "/TaiKhoan/DangNhap";
+        luaChon.AccessDeniedPath = "/TaiKhoan/KhongCoQuyen";
+        luaChon.Cookie.HttpOnly = true;
+        luaChon.Cookie.SameSite = SameSiteMode.Lax;
+        luaChon.ExpireTimeSpan = TimeSpan.FromHours(8);
+    });
+
+builder.Services.AddAuthorization();
+var app = builder.Build();
+
+// Thứ tự middleware: định tuyến, xác thực, sau đó mới phân quyền.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/TaiKhoan/Loi");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Khach}/{action=Index}/{id?}");
+
+// Bổ sung cột theo dõi yêu cầu thanh toán cho cơ sở dữ liệu đã có sẵn.
+// Dự án dùng EnsureCreated nên không có migration; bước này chạy idempotent,
+// chỉ thêm cột còn thiếu và không xóa dữ liệu hiện có.
+try
+{
+    using var phamViNangCap = app.Services.CreateScope();
+    var csdl = phamViNangCap.ServiceProvider.GetRequiredService<NhaHangDbContext>();
+    await NangCapCauTruc.ThucHien(csdl);
+}
+catch (Exception loi)
+{
+    // Không chặn ứng dụng khởi động khi cơ sở dữ liệu chưa sẵn sàng;
+    // lỗi được ghi lại để người vận hành biết cần chạy script SQL thủ công.
+    app.Logger.LogWarning(loi, "Không nâng cấp được cấu trúc bảng DonHangs.");
+}
+
+// Chỉ nạp dữ liệu DEMO khi chủ dự án chủ động bật, tránh sửa dữ liệu thật.
+var choPhepKhoiTao = args.Contains("--khoi-tao") ||
+    (app.Environment.IsDevelopment() &&
+     builder.Configuration.GetValue<bool>("TuDongKhoiTaoDemo"));
+if (choPhepKhoiTao)
+{
+    using var phamVi = app.Services.CreateScope();
+    var duLieu = phamVi.ServiceProvider.GetRequiredService<NhaHangDbContext>();
+    await KhoiTaoDuLieu.ThucHien(duLieu);
+}
+
+app.Run();

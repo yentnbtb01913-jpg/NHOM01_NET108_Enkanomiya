@@ -1,0 +1,45 @@
+@{
+    var tieuDe = ViewData["Title"]?.ToString() ?? "Enkanomiya";
+    var laTrangChu = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
+    var soDienThoai = ViewData["DienThoaiNhaHang"]?.ToString();
+    var coSoDienThoai = !string.IsNullOrWhiteSpace(soDienThoai);
+    var soGoi = new string((soDienThoai ?? string.Empty).Where(char.IsDigit).ToArray());
+    var duongDanDienThoai = coSoDienThoai && soGoi.Length > 0 ? $"tel:{soGoi}" : "/Khach#lien-he";
+    var nhanDienThoai = coSoDienThoai ? soDienThoai : "Liên hệ";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@tieuDe</title>
+    <link rel="icon" type="image/png" href="~/favicon.png" />
+    <link rel="stylesheet" href="~/css/khach-hang.css" asp-append-version="true" />
+</head>
+<body class="khach-body @(laTrangChu ? "khach-trang-chu" : string.Empty)">
+    <header class="khach-thanh-dau" data-thanh-dau>
+        <a class="khach-logo" asp-controller="Khach" asp-action="Index"><img src="~/images/enka-ten.png" alt="Enkanomiya" /></a>
+        <button class="khach-mo-menu" type="button" data-mo-menu aria-expanded="false" aria-controls="khach-dieu-huong">Điều hướng</button>
+        <nav class="khach-dieu-huong" id="khach-dieu-huong" aria-label="Điều hướng website">
+            <a asp-controller="Khach" asp-action="Index" asp-fragment="ve-chung-toi">Về chúng tôi</a><a asp-controller="Khach" asp-action="ThucDon">Thực đơn</a><a asp-controller="Khach" asp-action="DatCho">Đặt chỗ</a><a asp-controller="Khach" asp-action="Index" asp-fragment="video-gioi-thieu">Giới thiệu</a><a asp-controller="Khach" asp-action="Index" asp-fragment="lien-he">Liên hệ</a>
+        </nav>
+    </header>
+    <main>
+        @if (TempData["ThongBao"] is string thongBao)
+        {
+            <div class="khach-thong-bao" role="status" data-thong-bao-tu-may-chu="@thongBao" data-loai-thong-bao="thanh-cong">@thongBao</div>
+        }
+        @if (TempData["Loi"] is string loi)
+        {
+            <div class="khach-thong-bao" role="alert" data-thong-bao-tu-may-chu="@loi" data-loai-thong-bao="loi">@loi</div>
+        }
+        @RenderBody()
+    </main>
+    <a class="khach-nut-lien-he" href="@duongDanDienThoai" aria-label="Gọi @nhanDienThoai">
+        <span class="khach-so-dien-thoai">@nhanDienThoai</span>
+        <svg class="khach-bieu-tuong-dien-thoai" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.7 5.1 6.5 6.5l2.2-2.2c.3-.3.8-.4 1.2-.3 1 .3 2 .5 3.1.5.7 0 1.2.5 1.2 1.2V20c0 .7-.5 1.2-1.2 1.2C10.5 21.2 2.8 13.5 2.8 4.4c0-.7.5-1.2 1.2-1.2h3.5c.7 0 1.2.5 1.2 1.2 0 1.1.2 2.1.5 3.1.1.4 0 .9-.3 1.2L6.6 10.8Z" /></svg>
+    </a>
+    <script src="~/js/khach-hang.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

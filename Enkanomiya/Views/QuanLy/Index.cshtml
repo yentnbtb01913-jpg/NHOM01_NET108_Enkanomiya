@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"]="Tổng quan quản lý";
+    List<DonHang> don=ViewBag.DonHangs;
+    List<HoaDon> hd=ViewBag.HoaDons;
+    List<ThuTien> thu=ViewBag.ThuTiens;
+    List<ChiPhi> cp=ViewBag.ChiPhis;
+    var tien=thu.Sum(x=>x.SoTien);
+    var doanhthu=hd.Where(x=>x.TrangThai=="Đã thanh toán").Sum(x=>x.PhaiThu);
+    var chips=cp.Sum(x=>x.SoTien);
+}
+<div class="manager-layout">
+    <div class="manager-content">
+        <section class="section-head">
+            <h1>Tổng quan</h1>
+            <span>Hoạt động trong ngày · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span></section>
+        <section class="metric-grid">
+            <div class="metric">
+                <span>TIỀN THU</span><strong>@tien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong><small>Tiền mặt và QR/chuyển khoản</small></div>
+            <div class="metric">
+                <span>ORDER</span><strong>@don.Count</strong><small>Đang phục vụ @don.Count(x=>x.TrangThai=="Đang phục vụ") · Đã thanh toán @don.Count(x=>x.TrangThai=="Đã thanh toán") · Hủy @don.Count(x=>x.TrangThai=="Đã hủy")</small></div>
+            <div class="metric">
+                <span>DOANH THU ƯỚC TÍNH</span><strong>@((doanhthu+don.Where(x=>x.TrangThai=="Đang phục vụ"||x.TrangThai=="Chờ thanh toán").Sum(x=>x.ChiTiets.Sum(c=>c.ThanhTien))).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong></div>
+            <div class="metric">
+                <span>KHÁCH HÀNG</span><strong>@don.Sum(x=>x.SoNguoi)</strong><small>Khách ghi nhận trong các order</small></div>
+        </section>
+        <section class="panel">
+            <h2>Doanh thu, chi phí, lợi nhuận</h2>
+            <div class="metric-grid">
+                <div class="metric">
+                    <span>Doanh thu</span><strong>@doanhthu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
+                <div class="metric">
+                    <span>Chi phí đã ghi nhận</span><strong>@chips.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
+                <div class="metric">
+                    <span>Lợi nhuận ước tính</span><strong>@((doanhthu-chips).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))</strong></div>
+            </div>
+            <p class="muted">Lợi nhuận minh họa dựa trên doanh thu và chi phí đã ghi nhận; không bao gồm chi phí nguyên vật liệu chưa nhập liệu.</p><a class="primary" asp-action="BaoCao" asp-route-loai="LoiNhuan">Xem kết quả kinh doanh</a></section>
+        <section class="dashboard-charts">
+            <div class="panel">
+                <h2>Doanh thu theo thời gian <small>— hóa đơn đã thanh toán</small></h2>
+                <div class="report-chart" data-chart-kind="line" data-chart-table="dashboardDailyTable" data-chart-value="1">
+                </div>
+                <table class="chart-source" id="dashboardDailyTable">
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Doanh thu</th>
+                    </tr>@foreach(var g in hd.Where(x=>x.TrangThai=="Đã thanh toán").GroupBy(x=>x.LapLuc.Date).OrderBy(x=>x.Key)){
+                    <tr>
+                        <td>@g.Key.ToString("dd/MM")</td>
+                        <td>@g.Sum(x=>x.PhaiThu).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                    </tr>}
+                </table>
+                <a asp-action="BaoCao" asp-route-loai="DoanhThuThoiGian">Xem báo cáo chi tiết</a>
+            </div>
+            <div class="panel">
+                <h2>Các mặt hàng bán chạy</h2>
+                <div class="report-chart" data-chart-kind="bar" data-chart-table="dashboardItemTable" data-chart-value="1">
+                </div>
+                <table class="chart-source" id="dashboardItemTable">
+                    <tr>
+                        <th>Món</th>
+                        <th>Số lượng</th>
+                    </tr>@foreach(var g in don.Where(x=>x.TrangThai=="Đã thanh toán").SelectMany(x=>x.ChiTiets).Where(x=>x.TrangThai!="Đã hủy").GroupBy(x=>x.MonAn.Ten).OrderByDescending(x=>x.Sum(m=>m.SoLuongTinhTien)).Take(8)){
+                    <tr>
+                        <td>@g.Key</td>
+                        <td>@g.Sum(x=>x.SoLuongTinhTien)</td>
+                    </tr>}
+                </table>
+                <a asp-action="BaoCao" asp-route-loai="DoanhThuMatHang">Xem doanh thu mặt hàng</a>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>Phân tích kinh doanh</h2>
+            <div class="cards">
+                <a class="link-card" asp-action="BaoCao" asp-route-loai="DoanhThuThoiGian">Doanh thu theo thời gian</a><a class="link-card" asp-action="BaoCao" asp-route-loai="DoanhThuMatHang">Doanh thu theo mặt hàng</a><a class="link-card" asp-action="BaoCao" asp-route-loai="SoLuongKhach">Lượng khách theo thời gian</a><a class="link-card" asp-action="BaoCao" asp-route-loai="HuyOrderMon">Hủy món / Order</a></div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {<script src="~/js/bieu-do.js" asp-append-version="true"></script>}

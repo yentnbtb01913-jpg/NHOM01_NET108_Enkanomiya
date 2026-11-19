@@ -1,0 +1,30 @@
+@model List<GiaoDichQuy>
+@{ViewData["Title"]="Quỹ tiền";}
+<div class="manager-layout">
+    <div class="manager-content">
+        <h1>Quỹ tiền mặt / Quỹ tiền gửi</h1>
+        <section class="panel">
+            <h2>Ghi nhận thu / chi quỹ</h2>
+            <form asp-action="ThemGiaoDich" method="post" class="form-grid">
+                <label>Loại<select name="loai"><option>Thu</option><option>Chi</option></select></label><label>Quỹ<select name="quy"><option>Tiền mặt</option><option>Tiền gửi</option></select></label><label>Nội dung<input name="noiDung" required></label><label>Số tiền<input type="number" min="1" name="soTien" required></label><button class="primary">Ghi nhận</button></form>
+        </section>
+        <section class="panel">
+            <table>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Loại</th>
+                    <th>Quỹ</th>
+                    <th>Nội dung</th>
+                    <th>Số tiền</th>
+                </tr>@foreach(var x in Model){
+                <tr>
+                    <td>@x.Ngay.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@x.Loai</td>
+                    <td>@x.Quy</td>
+                    <td>@x.NoiDung</td>
+                    <td>@x.SoTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                </tr>}
+            </table>
+        </section>
+        <p class="muted">Tiền trong két ca thu ngân và giao dịch quỹ quản lý là các nghiệp vụ khác nhau; không tự cộng trùng.</p></div>
+</div>

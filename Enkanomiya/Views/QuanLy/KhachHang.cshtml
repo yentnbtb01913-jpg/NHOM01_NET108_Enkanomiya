@@ -1,0 +1,32 @@
+@using System.Text.Json
+@model List<KhachHang>
+@{ ViewData["Title"] = "Danh mục khách hàng"; }
+<div class="enka-quan-ly"><div class="manager-layout">
+    <div class="manager-content">
+        <h1 class="enka-muc-tieu">Danh mục / Khách hàng</h1>
+        <div class="enka-thanh-cong-cu"><button class="enka-nut enka-nut-chinh" type="button" data-tao-khach>Thêm khách hàng</button><input type="search" placeholder="Tìm khách hàng theo tên hoặc SĐT" oninput="EnkaUtil.locBang('bang-khach',this.value)" /><span data-dem-dong="bang-khach">@Model.Count khách hàng</span></div>
+        <div class="panel enka-du-lieu"><table class="enka-bang" id="bang-khach"><thead><tr><th>Mã khách</th><th>Họ và tên</th><th>Điện thoại</th><th>Địa chỉ</th><th>Phân loại</th><th>Thao tác</th></tr></thead>
+            <tbody>@foreach(var k in Model)
+            { <tr data-khach-json="@JsonSerializer.Serialize(k)" data-tim="@k.Ten @k.DienThoai @k.DiaChi">
+                <td>KH-@k.Id.ToString("000")</td><td>@k.Ten</td><td>@k.DienThoai</td><td>@k.DiaChi</td><td>@(k.VIP ? "Khách VIP" : "Khách thường")</td>
+                <td><button type="button" class="enka-nut" data-sua-khach>Sửa</button></td>
+            </tr>}</tbody>
+        </table></div>
+    </div>
+</div></div>
+<div class="enka-modal" id="hop-khach" hidden>
+    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-khach">
+        <div class="enka-dau-modal"><h2 id="tieu-de-khach">Thêm khách hàng</h2><button type="button" class="enka-dong" data-dong-modal="hop-khach">×</button></div>
+        <form asp-action="LuuKhach" method="post" id="form-khach">@Html.AntiForgeryToken()
+            <input name="id" type="hidden" value="0" />
+            <div class="enka-than-modal enka-form-grid">
+                <label>Họ và tên <span class="enka-bat-buoc">*</span><input name="ten" maxlength="100" required /></label>
+                <label>Số điện thoại<input name="sdt" maxlength="30" /></label>
+                <label class="rong">Địa chỉ<input name="diaChi" maxlength="250" /></label>
+                <label>Khách VIP<input type="checkbox" name="vip" value="true" /></label>
+            </div>
+            <div class="enka-chan-modal"><button type="submit" class="enka-nut enka-nut-chinh">Cất</button><button type="button" class="enka-nut" data-dong-modal="hop-khach">Hủy bỏ</button></div>
+        </form>
+    </div>
+</div>
+@section Scripts { <script src="~/js/quan-ly.js" asp-append-version="true"></script> }

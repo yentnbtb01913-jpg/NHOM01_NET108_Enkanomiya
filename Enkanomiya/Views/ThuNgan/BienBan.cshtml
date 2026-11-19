@@ -1,0 +1,60 @@
+@model CaLamViec
+@{
+    ViewData["Title"]="Biên bản bàn giao ca";
+    List<ThuTien> gd=ViewBag.GiaoDich;
+    var thu=gd.Where(x=>x.PhuongThuc=="Tiền mặt").Sum(x=>x.SoTien);
+    var soDu=Model.TienDauCa+thu;
+    Dictionary<int,int> kiemDem=ViewBag.KiemDem;
+}
+<div class="print-actions">
+    <a asp-action="CaLamViec">← Ca làm việc</a><button onclick="window.print()">In biên bản bàn giao</button></div>
+<article class="receipt wide">
+    <h2>BIÊN BẢN BÀN GIAO CA</h2>
+    <p>Nhà hàng Enkanomiya · Ca @Model.TenCa</p><p>Nhân viên: @Model.NhanVien.HoTen</p><p>Bắt đầu: @Model.MoLuc.ToString("dd/MM/yyyy HH:mm")</p><p>Kết thúc: @Model.DongLuc?.ToString("dd/MM/yyyy HH:mm")</p><table>
+        <tr>
+            <th>Tiền quỹ đầu ca</th>
+            <td>@Model.TienDauCa.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+        </tr>
+        <tr>
+            <th>Tiền mặt phát sinh</th>
+            <td>@thu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+        </tr>
+        <tr>
+            <th>Tiền theo sổ</th>
+            <td>@soDu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+        </tr>
+        <tr>
+            <th>Tiền thực kiểm</th>
+            <td>@Model.TienThucDem.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+        </tr>
+        <tr>
+            <th>Chênh lệch</th>
+            <td>@((Model.TienThucDem-soDu).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))</td>
+        </tr>
+        <tr>
+            <th>Số hóa đơn nhận</th>
+            <td>@Model.SoHoaDonNhan</td>
+        </tr>
+        <tr>
+            
+            
+        </tr>
+        <tr>
+            <th>Cuống voucher</th>
+            
+        </tr>
+    </table>
+    <h3>Kiểm đếm theo mệnh giá</h3>
+    <table>
+        <tr>
+            <th>Mệnh giá</th>
+            <th>Số tờ</th>
+            <th>Thành tiền</th>
+        </tr>@foreach(var kv in kiemDem.OrderByDescending(x=>x.Key)){
+        <tr>
+            <td>@kv.Key.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+            <td>@kv.Value</td>
+            <td>@((kv.Key*kv.Value).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))</td>
+        </tr>}
+    </table>
+    <p>Người bàn giao: @Model.NguoiBanGiao</p><p>Người nhận: ..................................</p></article>

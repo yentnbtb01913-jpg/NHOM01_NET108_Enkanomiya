@@ -1,0 +1,46 @@
+@* Menu quản lý theo ảnh tham khảo: mỗi nhóm mở danh mục con, không hiển thị bên thứ ba. *@
+<aside class="manager-side" aria-label="Danh mục Quản lý Enkanomiya">
+    <a asp-controller="QuanLy" asp-action="Index" class="side-primary">Tổng quan</a>
+    <details open>
+        <summary>Danh mục</summary>
+        <a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a>
+        <a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Nguyên vật liệu</a>
+        <a asp-controller="NhanDienThucDon" asp-action="Index">AI nhận diện thực đơn</a>
+        <a asp-controller="QuanLy" asp-action="NhanVien">Nhân viên và phân quyền</a>
+        <a asp-controller="QuanLy" asp-action="KhachHang">Khách hàng</a>
+        <a asp-controller="QuanLyMoRong" asp-action="SoDo">Sơ đồ nhà hàng</a>
+    </details>
+    <details>
+        <summary>Quản lý bán hàng</summary>
+        <a asp-controller="QuanLy" asp-action="KhuyenMai">Khuyến mãi</a>
+        <a asp-controller="QuanLy" asp-action="BaoCao" asp-route-loai="DoanhThuThoiGian">Hóa đơn và doanh thu</a>
+        <a asp-controller="HoiThoai" asp-action="Index">Liên hệ khách hàng</a>
+    </details>
+    <details>
+        <summary>Kho</summary>
+        <a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Danh mục nguyên liệu</a>
+        <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Nhập">Nhập kho</a>
+        <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
+        <a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Nhập - xuất - tồn</a>
+    </details>
+    <details>
+        <summary>Quỹ tiền</summary>
+        <a asp-controller="QuanLy" asp-action="QuyTien">Quỹ tiền mặt / tiền gửi</a>
+        <a asp-controller="QuanLy" asp-action="ChiPhi">Chi phí</a>
+    </details>
+    <details>
+        <summary>Báo cáo</summary>
+        <a asp-controller="QuanLy" asp-action="BaoCao" asp-route-loai="DoanhThuThoiGian">Doanh thu</a>
+        <a asp-controller="QuanLy" asp-action="BaoCao" asp-route-loai="DoanhThuMatHang">Món bán chạy</a>
+        <a asp-controller="QuanLy" asp-action="BaoCao" asp-route-loai="QuyTien">Quỹ tiền</a>
+        <a asp-controller="QuanLy" asp-action="BaoCao" asp-route-loai="LoiNhuan">Lợi nhuận</a>
+    </details>
+    <details>
+        <summary>Thiết lập hệ thống</summary>
+        <a asp-controller="QuanLyMoRong" asp-action="CauHinh">Thông tin nhà hàng</a>
+        <a asp-controller="QuanLyMoRong" asp-action="SoDo">Khu vực và bàn</a>
+        <a asp-controller="QuanLyMoRong" asp-action="NhatKy">Nhật ký thao tác</a>
+    </details>
+    <span class="menu-separator"></span>
+    <a asp-controller="Khach" asp-action="Index">Xem website khách hàng</a>
+</aside>

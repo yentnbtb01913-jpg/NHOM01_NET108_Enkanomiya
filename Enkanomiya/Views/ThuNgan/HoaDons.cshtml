@@ -1,0 +1,32 @@
+@model List<HoaDon>
+@{ViewData["Title"]="Danh sách hóa đơn";}
+<section class="section-head">
+    <h1>Danh sách hóa đơn</h1>
+    <a asp-action="Index">← Thu ngân</a></section>
+<section class="panel">
+    <table>
+        <thead>
+            <tr>
+                <th>Ngày lập</th>
+                <th>Số hóa đơn</th>
+                <th>Order</th>
+                <th>Cần thu</th>
+                <th>Đã thu</th>
+                <th>Trạng thái</th>
+                <th>Chi tiết</th>
+            </tr>
+        </thead>
+        <tbody>@foreach(var h in Model){
+            <tr>
+                <td>@h.LapLuc.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>HD@(h.Id.ToString("D6"))</td>
+                <td>@h.DonHang.Ma</td>
+                <td>@h.PhaiThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td>@h.DaThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td>@h.TrangThai</td>
+                <td>
+                    <a asp-action="TinhTien" asp-route-id="@h.DonHangId">Mở hóa đơn</a></td>
+            </tr>}
+        </tbody>
+    </table>
+</section>

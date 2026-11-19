@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Http;
+
+namespace QuanLyNhaHangMVC.Util;
+
+// Tải ảnh nội bộ và đổi tên bằng chuỗi ngẫu nhiên để tránh ghi đè file.
+public static class TapTinUtil
+{
+    private const int GioiHanDungLuong = 3 * 1024 * 1024;
+    private static readonly HashSet<string> DinhDang = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".webp"
+    };
+
+    // Kiểm tra phần mở rộng và byte đầu ảnh trước khi lưu trong wwwroot/images/mon.
+    public static async Task<string> LuuAnhMonAsync(IFormFile file, string thuMucWwwroot)
+    {
+        if (file.Length <= 0 || file.Length > GioiHanDungLuong)
+            throw new ArgumentException("Ảnh phải nhỏ hơn 3 MB.");
+
+        var duoi = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!DinhDang.Contains(duoi)) throw new ArgumentException("Chỉ nhận PNG, JPG hoặc WEBP.");
+
+        // Sao chép vào MemoryStream để luôn có thể đọc lại từ byte đầu.
+        await using var luong = new MemoryStream();
+        await file.CopyToAsync(luong);
+        luong.Position = 0;
+        var dauFile = new byte[12];
+        var docDuoc = await luong.ReadAsync(dauFile);
+        var laPng = docDuoc >= 8 && dauFile.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 });
+        var laJpg = docDuoc >= 3 && dauFile[0] == 255 && dauFile[1] == 216 && dauFile[2] == 255;
+        var laWebp = docDuoc >= 12 && System.Text.Encoding.ASCII.GetString(dauFile.AsSpan(0, 4)) == "RIFF"
+            && System.Text.Encoding.ASCII.GetString(dauFile.AsSpan(8, 4)) == "WEBP";
+        if (!((duoi == ".png" && laPng) || ((duoi == ".jpg" || duoi == ".jpeg") && laJpg) || (duoi == ".webp" && laWebp)))
+            throw new ArgumentException("Nội dung file không đúng định dạng ảnh.");
+
+        var tenFile = Guid.NewGuid().ToString("N") + duoi;
+        var thuMucAnh = Path.Combine(thuMucWwwroot, "images", "mon");
+        Directory.CreateDirectory(thuMucAnh);
+        luong.Position = 0;
+        await using var dich = File.Create(Path.Combine(thuMucAnh, tenFile));
+        await luong.CopyToAsync(dich);
+        return "/images/mon/" + tenFile;
+    }
+}

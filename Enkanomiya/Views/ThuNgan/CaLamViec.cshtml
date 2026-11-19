@@ -1,0 +1,48 @@
+@{
+    ViewData["Title"]="Ca làm việc";
+    CaLamViec? ca=ViewBag.Ca;
+    CaLamViec? cu=ViewBag.CaCu;
+    List<CaLamViec> lich=ViewBag.LichSu;
+}
+<section class="section-head">
+    <h1>Mở / Đóng ca làm việc</h1>
+    <a asp-action="Index">← Thu ngân</a></section>
+@if(ca==null){
+<section class="panel">
+    <h2>Mở ca làm việc</h2>
+    <form asp-action="MoCa" method="post" class="form-grid">
+        <label>Ca làm việc<select name="tenCa"><option>Sáng</option><option>Chiều</option><option>Tối</option></select></label><label>Tiền quỹ đầu ca<input type="number" name="tienDauCa" min="0" value="@(cu?.TienThucDem??0)" required></label><label>Người bàn giao<input name="nguoiBanGiao" placeholder="Tên người bàn giao"></label><label>Số lượng hóa đơn<input type="number" name="soHoaDonNhan" min="0" value="0"></label><button class="primary">MỞ CA</button></form>
+    <p class="muted">Số dư đầu ca đề xuất là số tiền thực kiểm từ ca gần nhất; cần đối chiếu với bàn giao thực tế trước khi mở.</p></section>}
+else{
+<section class="panel">
+    <h2>Ca @ca.TenCa · Mở lúc @ca.MoLuc.ToString("dd/MM/yyyy HH:mm")</h2>
+    <p>Tiền đầu ca: @ca.TienDauCa.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><a asp-action="BaoCaoCa">Báo cáo hoạt động trong ca</a><form asp-action="DongCa" method="post" class="form-grid" data-confirm="Bạn đã kiểm đếm đủ tiền mặt và xác nhận đóng ca?">
+        @foreach(var menhGia in new[]{500000,200000,100000,50000,20000,10000,5000,2000,1000}){<label>Mệnh giá @menhGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ – số tờ<input type="number" name="so@menhGia" value="0" min="0" required></label>}
+        <button class="danger">Đóng ca & lập biên bản</button></form>
+</section>}
+<section class="panel">
+    <h2>Lịch sử ca</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Ca</th>
+                <th>Mở lúc</th>
+                <th>Đóng lúc</th>
+                <th>Tiền đầu ca</th>
+                <th>Tiền thực kiểm</th>
+                <th>Biên bản</th>
+            </tr>
+        </thead>
+        <tbody>@foreach(var c in lich){
+            <tr>
+                <td>@c.TenCa</td>
+                <td>@c.MoLuc.ToString("dd/MM HH:mm")</td>
+                <td>@c.DongLuc?.ToString("dd/MM HH:mm")</td>
+                <td>@c.TienDauCa.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td>@c.TienThucDem.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td>@if(c.DongLuc.HasValue){<a asp-action="BienBan" asp-route-id="@c.Id">Xem / In</a>}
+                </td>
+            </tr>}
+        </tbody>
+    </table>
+</section>

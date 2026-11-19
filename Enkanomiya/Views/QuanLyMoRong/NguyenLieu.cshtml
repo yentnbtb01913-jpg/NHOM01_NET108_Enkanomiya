@@ -1,0 +1,84 @@
+@using System.Text.Json
+@model List<NguyenVatLieu>
+@{ ViewData["Title"] = "Nguyên vật liệu"; }
+<div class="enka-quan-ly">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <h1 class="enka-muc-tieu">Danh mục / Nguyên vật liệu</h1>
+            <div class="enka-thanh-cong-cu">
+                <button class="enka-nut-chinh" type="button" data-mo-modal="hop-nguyen-lieu">Thêm</button>
+                <button class="enka-nut" type="button" data-mo-modal="hop-nhap-nguyen-lieu">Nhập Excel</button>
+                <a class="enka-nut" asp-action="XuatMauNguyenLieu">Tải mẫu Excel</a>
+                <a class="enka-nut" asp-action="PhieuKho" asp-route-loai="Nhập">Nhập kho</a>
+                <a class="enka-nut" asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
+                <input type="search" placeholder="Tìm mã hoặc tên nguyên liệu" aria-label="Tìm nguyên liệu"
+                       oninput="EnkaUtil.locBang('bang-nguyen-lieu',this.value)" />
+                <span class="enka-ghi-chu" data-dem-dong="bang-nguyen-lieu">@Model.Count nguyên liệu</span>
+            </div>
+            <div class="panel enka-du-lieu">
+                <table id="bang-nguyen-lieu" class="enka-bang">
+                    <thead><tr><th>Mã nguyên vật liệu</th><th>Tên nguyên vật liệu</th><th>Đơn vị tính</th><th>Đơn vị chuyển đổi</th><th>Tỷ lệ</th><th>Giá tham khảo</th><th>Tồn hiện tại</th><th>Tác vụ</th></tr></thead>
+                    <tbody>
+                        @foreach (var nl in Model)
+                        {
+                            <tr data-tim="@nl.Ma @nl.Ten @nl.DonVi" data-nl-json="@JsonSerializer.Serialize(nl)">
+                                <td>@nl.Ma</td><td>@nl.Ten</td><td>@nl.DonVi</td>
+                                <td>@nl.DonViQuyDoi</td><td>@nl.TyLeQuyDoi.ToString("N3")</td>
+                                <td>@nl.GiaDonVi.ToString("N0")</td><td><strong>@nl.TonHienTai.ToString("N3")</strong> @nl.DonVi</td>
+                                <td><button type="button" class="enka-nut" data-sua-nguyen-lieu>Sửa</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (!Model.Any()) { <p class="enka-trong">Chưa khai báo nguyên liệu. Hãy chọn Thêm để bắt đầu.</p> }
+            </div>
+            <p class="enka-ghi-chu">Kho đơn giản của một nhà hàng. Không có nhà cung cấp và không nhập điều chuyển giữa các chi nhánh.</p>
+        </div>
+    </div>
+</div>
+
+<div class="enka-modal" id="hop-nguyen-lieu" hidden>
+    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-nl">
+        <div class="enka-dau-modal"><h2 id="tieu-de-nl">Thêm nguyên vật liệu</h2><button class="enka-dong" data-dong-modal="hop-nguyen-lieu" type="button">×</button></div>
+        <form asp-action="LuuNguyenLieu" method="post" id="form-nguyen-lieu">
+            @Html.AntiForgeryToken()
+            <input name="id" type="hidden" value="0" />
+            <div class="enka-than-modal">
+                <div class="enka-form-grid">
+                    <label>Mã nguyên vật liệu <span class="enka-bat-buoc">*</span><input name="ma" required maxlength="50" /></label>
+                    <label>Tên nguyên vật liệu <span class="enka-bat-buoc">*</span><input name="ten" required maxlength="150" /></label>
+                    <label>Đơn vị tính <span class="enka-bat-buoc">*</span><input name="donVi" required value="kg" placeholder="kg, lít, cái" /></label>
+                    <label>Giá tham khảo / đơn vị<input name="giaDonVi" type="number" min="0" step="0.01" value="0" /></label>
+                    <label>Đơn vị chuyển đổi<input name="donViQuyDoi" placeholder="gram, ml, thùng..." /></label>
+                    <label>Tỷ lệ chuyển đổi<input name="tyLeQuyDoi" type="number" min="0.000001" step="0.000001" value="1" required /></label>
+                </div>
+                <p class="enka-chu-thich">Ví dụ: đơn vị chính kg, đơn vị chuyển đổi g, nhập tỷ lệ 1000 (1 kg = 1000 g). Tất cả phiếu kho lưu theo đơn vị chính.</p>
+            </div>
+            <div class="enka-chan-modal"><button type="submit" class="enka-nut enka-nut-chinh">Cất</button><button type="button" class="enka-nut" data-dong-modal="hop-nguyen-lieu">Hủy bỏ</button></div>
+        </form>
+    </div>
+</div>
+@* Hộp thoại nhập Excel có kiểm tra lỗi theo từng dòng; không cần nhập kho qua bên thứ ba. *@
+<div class="enka-modal" id="hop-nhap-nguyen-lieu" hidden>
+    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-nhap-nl">
+        <div class="enka-dau-modal">
+            <h2 id="tieu-de-nhap-nl">Nhập danh mục nguyên liệu từ Excel</h2>
+            <button class="enka-dong" type="button" data-dong-modal="hop-nhap-nguyen-lieu">×</button>
+        </div>
+        <form asp-action="NhapNguyenLieuExcel" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <div class="enka-than-modal">
+                <label>Chọn file .xlsx đã nhập theo mẫu
+                    <input type="file" name="tepExcel" accept=".xlsx" required />
+                </label>
+                <p class="enka-ghi-chu">Mã nguyên liệu không được trùng. Nếu một dòng sai, hệ thống không nhập bất kỳ dòng nào.</p>
+                <a class="enka-nut" asp-action="XuatMauNguyenLieu">Tải file mẫu</a>
+            </div>
+            <div class="enka-chan-modal">
+                <button type="submit" class="enka-nut enka-nut-chinh">Cất</button>
+                <button type="button" class="enka-nut" data-dong-modal="hop-nhap-nguyen-lieu">Hủy bỏ</button>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts { <script src="~/js/quan-ly.js" asp-append-version="true"></script> }

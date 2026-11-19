@@ -1,0 +1,25 @@
+@{ ViewData["Title"]="Đăng nhập"; }
+<section class="enka-dang-nhap" aria-labelledby="login-title">
+    <div class="enka-dang-nhap-anh">
+        <img src="~/images/nhan-vien-dang-nhap.jpg" alt="Nhân viên Enkanomiya sử dụng máy tính bảng trong nhà hàng" />
+    </div>
+    <div class="enka-dang-nhap-form">
+        <h1 id="login-title">Đăng nhập hệ thống</h1>
+        <p class="enka-dang-nhap-nha-hang">Nhà hàng Enkanomiya</p>
+        <form method="post" asp-action="DangNhap">
+            <input type="hidden" name="duongDanTroVe" value="@ViewData["DuongDanTroVe"]" />
+            <div asp-validation-summary="All" class="login-error" role="alert"></div>
+            <label for="ten-dang-nhap">Tên đăng nhập</label>
+            <input id="ten-dang-nhap" name="tenDangNhap" required autofocus autocomplete="username" placeholder="Nhập tài khoản nhân viên" />
+            <label for="mat-khau">Mật khẩu</label>
+            <div class="enka-o-mat-khau">
+                <input id="mat-khau" type="password" name="matKhau" required autocomplete="current-password" placeholder="Nhập mật khẩu" />
+                <button type="button" id="hienMatKhau" aria-label="Hiện mật khẩu">Hiện</button>
+            </div>
+            <label class="check enka-nho-mat-khau"><input type="checkbox" name="nhoDangNhap" value="true" /> Nhớ mật khẩu</label>
+            <button class="primary enka-nut-dang-nhap-chinh" type="submit">ĐĂNG NHẬP</button>
+        </form>
+    </div>
+</section>
+<p class="enka-dang-nhap-ho-tro">Sử dụng tài khoản nhân viên được Quản lý cấp để truy cập hệ thống.</p>
+<script>document.getElementById('hienMatKhau')?.addEventListener('click',function(){const o=document.querySelector('[name="matKhau"]');o.type=o.type==='password'?'text':'password';this.textContent=o.type==='password'?'Hiện':'Ẩn';});</script>

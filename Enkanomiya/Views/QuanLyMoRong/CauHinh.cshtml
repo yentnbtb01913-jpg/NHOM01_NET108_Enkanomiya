@@ -1,0 +1,33 @@
+@model CauHinhNhaHang
+@{
+    ViewData["Title"] = "Thiết lập nhà hàng";
+}
+<div class="enka-quan-ly"><div class="manager-layout">
+    <div class="manager-content">
+        <h1 class="enka-muc-tieu">Thiết lập hệ thống / Thông tin nhà hàng</h1>
+        <div class="enka-thanh-cong-cu"><button class="enka-nut enka-nut-chinh" type="button" data-mo-modal="hop-cau-hinh">Sửa thông tin chung</button><a class="enka-nut" asp-controller="Khach" asp-action="Index">Xem website khách hàng</a></div>
+        <div class="panel" style="padding:18px">
+            <h2>Enkanomiya - thông tin công khai</h2>
+            <dl class="enka-danh-sach"><dt>Tên nhà hàng</dt><dd>@Model.Ten</dd><dt>Địa chỉ</dt><dd>@Model.DiaChi</dd><dt>Điện thoại</dt><dd>@Model.DienThoai</dd><dt>Email</dt><dd>@Model.Email</dd><dt>Giờ hoạt động</dt><dd>@Model.GioMo - @Model.GioDong</dd><dt>Giới thiệu</dt><dd>@Model.GioiThieu</dd></dl>
+        </div>
+        <p class="enka-ghi-chu">Kho cơ bản chỉ trừ nguyên liệu khi được cấu hình. Không tích hợp mua hàng nhà cung cấp hoặc dịch vụ hóa đơn điện tử bên ngoài.</p>
+    </div>
+</div></div>
+@* Cài đặt hệ thống trong một cửa sổ, không thay đổi cấu trúc website còn lại. *@
+<div class="enka-modal" id="hop-cau-hinh" hidden>
+    <div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-cau-hinh">
+        <div class="enka-dau-modal"><h2 id="tieu-de-cau-hinh">Thiết lập thông tin nhà hàng</h2><button type="button" class="enka-dong" data-dong-modal="hop-cau-hinh">×</button></div>
+        <form asp-action="LuuCauHinh" method="post">@Html.AntiForgeryToken()
+            <div class="enka-than-modal enka-form-grid">
+                <label>Tên nhà hàng <span class="enka-bat-buoc">*</span><input name="ten" maxlength="120" value="@Model.Ten" required /></label>
+                <label>Điện thoại<input name="dienThoai" maxlength="25" value="@Model.DienThoai" /></label>
+                <label class="rong">Địa chỉ<input name="diaChi" maxlength="250" value="@Model.DiaChi" /></label>
+                <label>Email<input name="email" type="email" maxlength="150" value="@Model.Email" /></label>
+                <label>Giờ mở cửa<input name="gioMo" type="time" value="@Model.GioMo" /></label>
+                <label>Giờ đóng cửa<input name="gioDong" type="time" value="@Model.GioDong" /></label>
+                <label class="rong">Giới thiệu nhà hàng<textarea name="gioiThieu" maxlength="2000" rows="4">@Model.GioiThieu</textarea></label>
+            </div>
+            <div class="enka-chan-modal"><button class="enka-nut enka-nut-chinh" type="submit">Cất</button><button type="button" class="enka-nut" data-dong-modal="hop-cau-hinh">Hủy bỏ</button></div>
+        </form>
+    </div>
+</div>

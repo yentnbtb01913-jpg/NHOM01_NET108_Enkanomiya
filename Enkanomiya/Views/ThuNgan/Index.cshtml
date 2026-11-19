@@ -1,0 +1,81 @@
+@model List<DonHang>
+@{
+    ViewData["Title"] = "Thu ngân";
+    CaLamViec? ca = ViewBag.Ca;
+    // Đơn đang chờ thanh toán được đẩy lên đầu để Thu ngân thấy ngay.
+    var choThanhToan = Model.Where(x => x.TrangThai == "Chờ thanh toán").ToList();
+}
+@* Danh sách Order của Thu ngân. Chuông báo nhận yêu cầu do nhân viên phục vụ
+   gửi sang; danh sách được cập nhật tại chỗ, không tải lại toàn trang. *@
+<section class="section-head">
+    <h1>Danh sách Order</h1>
+    <div class="cum-chuong">
+        <button id="cashier-bell" type="button" data-cashier-bell aria-label="Yêu cầu thanh toán đang chờ">
+            Yêu cầu thanh toán: <strong id="pending-pay">@choThanhToan.Count</strong>
+        </button>
+        @* Bảng thông báo nổi: JavaScript đổ danh sách yêu cầu vào đây. *@
+        <div id="hop-thong-bao-thanh-toan" class="hop-thong-bao-thanh-toan" hidden>
+            <div class="dau-thong-bao">THÔNG BÁO THANH TOÁN</div>
+            <div id="bang-thong-bao-thanh-toan">
+                @if (!choThanhToan.Any())
+                {
+                    <div class="khong-co-yeu-cau">Không có yêu cầu thanh toán.</div>
+                }
+                else
+                {
+                    @foreach (var don in choThanhToan)
+                    {
+                        <a class="dong-thong-bao @(don.DaTiepNhan ? "yeu-cau-cu" : "yeu-cau-moi")" href="@Url.Action("TinhTien", new { id = don.Id })">
+                            <span class="bieu-tuong-yeu-cau">▣</span>
+                            <span class="noi-dung-thong-bao">
+                                <strong>@(don.BanAn == null ? (don.MangVe ? "Mang về" : "Chưa xếp bàn") : "Bàn " + don.BanAn.SoBan) · Order @don.Ma</strong>
+                                <small>@(don.NguoiYeuCau == null ? "" : "Phục vụ: " + don.NguoiYeuCau.HoTen + " · ")Yêu cầu thanh toán</small>
+                                <b>@don.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b>
+                            </span>
+                        </a>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    <span class="chip">Ca: @(ca == null ? "Chưa mở" : ca.TenCa + " · " + ca.MoLuc.ToString("HH:mm"))</span>
+</section>
+
+<div class="toolbar cashier-tools">
+    <a class="primary" asp-action="CaLamViec">@(ca == null ? "Mở ca làm việc" : "Kiểm tra ca")</a>
+    <a asp-action="HoaDons">Danh sách hóa đơn</a>
+    <form asp-action="Index" method="get">
+        <input name="tim" placeholder="Tìm bàn / Order"><button>Tìm kiếm</button>
+    </form>
+    <form asp-action="Index" method="get">
+        <select name="trangThai"><option value="">Tất cả</option><option>Chờ thanh toán</option><option>Đang phục vụ</option></select><button>Lọc</button>
+    </form>
+</div>
+
+@* Thẻ Order: data-order-card giúp JavaScript tìm đúng thẻ để cập nhật tại chỗ. *@
+<div class="order-grid">
+    @foreach (var d in Model)
+    {
+        var laCho = d.TrangThai == "Chờ thanh toán";
+        <article class="order-card @(laCho ? "pay-alert" : "")" data-order-card="@d.Id">
+            <div class="order-cap">
+                #@d.Ma <span>@d.SoNguoi khách</span>
+                @if (laCho && d.NguoiYeuCau != null)
+                {
+                    @* Hiển thị ai gửi yêu cầu để Thu ngân biết cần hỏi ai. *@
+                    <em class="nguoi-yeu-cau">@d.NguoiYeuCau.HoTen</em>
+                }
+            </div>
+            <div class="order-body">
+                <div class="table-number">@(d.MangVe ? "Mang về" : d.BanAn == null ? "Chưa có bàn" : d.BanAn.SoBan.ToString())</div>
+                <div class="money" data-tien-tam-tinh>@d.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</div>
+                <small data-nhan-trang-thai>@d.TaoLuc.ToString("HH:mm") · @d.TrangThai</small>
+            </div>
+            <a class="primary" asp-action="TinhTien" asp-route-id="@d.Id" data-mo-popup-trang data-tieu-de-popup="Tính tiền Order #@d.Ma">Tính tiền</a>
+        </article>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/thong-bao-thanh-toan.js" asp-append-version="true"></script>
+}

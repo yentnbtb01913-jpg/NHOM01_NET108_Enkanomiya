@@ -1,0 +1,35 @@
+@model List<MonAn>
+@{
+    Layout = "_BoCucKhach";
+    ViewData["Title"] = "Thực đơn | Enkanomiya";
+    var anhMon = new[] { "khach-am-thuc-1.jpg", "khach-am-thuc-2.jpg", "khach-am-thuc-3.jpg" };
+    var viTriAnh = 0;
+}
+@* Trang thực đơn công khai, tách riêng khỏi trang chủ. *@
+<section class="khach-thuc-don khach-khoi" aria-labelledby="tieu-de-thuc-don">
+    <div class="khach-tieu-de-giua khach-hien-dan">
+        <p class="khach-nhan-de">THỰC ĐƠN</p>
+        <h2 id="tieu-de-thuc-don">Những lựa chọn được yêu thích</h2>
+        <p>Món ăn hiển thị theo dữ liệu đang bán trong hệ thống.</p>
+    </div>
+    <div class="khach-luoi-mon">
+        @foreach (var mon in Model.Take(6))
+        {
+            var anhHienThi = anhMon[viTriAnh % anhMon.Length];
+            viTriAnh++;
+            <article class="khach-the-mon khach-hien-dan">
+                <img src="~/images/@anhHienThi" alt="@mon.Ten" />
+                <div class="khach-the-mon-noi-dung">
+                    <p>@mon.Nhom</p>
+                    <h3>@mon.Ten</h3>
+                    <span>@mon.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</span>
+                </div>
+            </article>
+        }
+        @if (!Model.Any())
+        {
+            <article class="khach-the-mon khach-hien-dan"><img src="~/images/khach-am-thuc-1.jpg" alt="Món ăn đang cập nhật" /><div class="khach-the-mon-noi-dung"><p>ĐANG CẬP NHẬT</p><h3>Thực đơn Enkanomiya</h3><span>Liên hệ để biết thêm</span></div></article>
+        }
+    </div>
+    <a class="khach-nut khach-nut-toi khach-can-giua" asp-controller="Khach" asp-action="DatCho">Đặt bàn ngay</a>
+</section>

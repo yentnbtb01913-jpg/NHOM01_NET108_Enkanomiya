@@ -1,0 +1,25 @@
+@model DonHang
+@{ViewData["Title"]="Phiếu tạm tính";var sum=Model.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien);}
+<section class="print-actions">
+    <a asp-action="TinhTien" asp-route-id="@Model.Id">← Quay lại tính tiền</a><button onclick="window.print()">In phiếu tạm tính</button></section>
+<article class="receipt">
+    <h2>NHÀ HÀNG ENKANOMIYA</h2>
+    <p>PHIẾU TẠM TÍNH</p><p>Order #@Model.Ma · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p><p>@(Model.MangVe?"Mang về":$"Bàn {Model.BanAn?.SoBan}")</p><table>
+        <thead>
+            <tr>
+                <th>Món</th>
+                <th>SL</th>
+                <th>Đơn giá</th>
+                <th>Tiền</th>
+            </tr>
+        </thead>
+        <tbody>@foreach(var d in Model.ChiTiets.Where(x=>x.TrangThai!="Đã hủy")){
+            <tr>
+                <td>@d.MonAn.Ten</td>
+                <td>@d.SoLuongTinhTien</td>
+                <td>@d.DonGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td>@d.ThanhTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+            </tr>}
+        </tbody>
+    </table>
+    <p><strong>Tổng tiền hàng: @sum.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong></p><p>Phiếu này chưa xác nhận đã thanh toán</p></article>

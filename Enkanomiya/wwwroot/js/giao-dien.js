@@ -126,6 +126,8 @@ document.addEventListener('submit', e =>{
     const form = e.target;
     const ask = form.dataset.confirm || e.submitter?.dataset.confirm;
     if (!ask || form.dataset.daXacNhan === '1') {
+        // Đánh dấu đã xác nhận bằng popup nội bộ để util.js không hỏi lại bằng hộp thoại trình duyệt.
+        if (form.dataset.daXacNhan === '1') form.dataset.daXacNhanNoiBo = '1';
         delete form.dataset.daXacNhan;
         return;
     }

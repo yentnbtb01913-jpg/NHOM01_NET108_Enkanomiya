@@ -10,7 +10,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
     // Hiển thị POS ngay khi nhân viên phục vụ đăng nhập, có thể mở một Order đang làm.
     public async Task<IActionResult> Index(int? donId,string? tim)
     {
-        var q=db.DonHangs.Include(x=>x.BanAn).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).Where(x=>x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy");
+        var q=db.DonHangs.Include(x=>x.BanAn).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).Where(x=>x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy" && x.TrangThai!="Đặt trước");
         if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ma.Contains(tim)||(x.BanAn!=null && x.BanAn.SoBan.ToString()==tim));
         var danhSachDon=await q.OrderByDescending(x=>x.TaoLuc).ToListAsync();
         var danhSachMon=await db.MonAns.Where(x=>x.DangBan&&!x.KhongHienThiTrenThucDon).OrderBy(x=>x.Nhom).ThenBy(x=>x.Ten).ToListAsync();
@@ -30,7 +30,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> SoDo()
     {
         ViewBag.BanAns=await db.BanAns.OrderBy(x=>x.Tang).ThenBy(x=>x.SoBan).ToListAsync();
-        ViewBag.BanDangDung=await db.DonHangs.Where(x=>x.BanAnId!=null && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy" && x.TrangThai!="Đã ghép").Select(x=>x.BanAnId!.Value).ToListAsync();
+        ViewBag.BanDangDung=await db.DonHangs.Where(x=>x.BanAnId!=null && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy" && x.TrangThai!="Đã ghép" && x.TrangThai!="Đặt trước").Select(x=>x.BanAnId!.Value).ToListAsync();
         return View();
     }
     // Hiển thị các món đã chế biến xong để nhân viên phục vụ xác nhận mang ra bàn.
@@ -53,7 +53,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> Tao(int? banId,int soNguoi,bool mangVe)
     {
         if(!mangVe && !banId.HasValue){TempData["Loi"]="Phải chọn bàn hoặc chọn mang về.";return RedirectToAction("Index");}
-        if(banId.HasValue && await db.DonHangs.AnyAsync(x=>x.BanAnId==banId && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy"))
+        if(banId.HasValue && await db.DonHangs.AnyAsync(x=>x.BanAnId==banId && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy" && x.TrangThai!="Đặt trước"))
         {
             TempData["Loi"]="Bàn đang có order. Hãy sửa order hiện tại.";
             return RedirectToAction("Index");
@@ -81,7 +81,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
             TempData["Loi"]="Phải chọn bàn hoặc chọn hình thức mang về.";
             return RedirectToAction(nameof(Index));
         }
-        if(banId.HasValue&&await db.DonHangs.AnyAsync(x=>x.BanAnId==banId&&x.TrangThai!="Đã thanh toán"&&x.TrangThai!="Đã hủy"))
+        if(banId.HasValue&&await db.DonHangs.AnyAsync(x=>x.BanAnId==banId&&x.TrangThai!="Đã thanh toán"&&x.TrangThai!="Đã hủy"&&x.TrangThai!="Đặt trước"))
         {
             TempData["Loi"]="Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món.";
             return RedirectToAction(nameof(Index));
@@ -202,7 +202,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
             TempData["Loi"]="Phải chọn bàn hoặc chọn hình thức mang về.";
             return RedirectToAction(nameof(Index),new{donId=id});
         }
-        if(banId.HasValue&&await db.DonHangs.AnyAsync(x=>x.Id!=id&&x.BanAnId==banId&&x.TrangThai!="Đã thanh toán"&&x.TrangThai!="Đã hủy"))
+        if(banId.HasValue&&await db.DonHangs.AnyAsync(x=>x.Id!=id&&x.BanAnId==banId&&x.TrangThai!="Đã thanh toán"&&x.TrangThai!="Đã hủy"&&x.TrangThai!="Đặt trước"))
         {
             TempData["Loi"]="Bàn đang có Order khác.";
             return RedirectToAction(nameof(Index),new{donId=id});
@@ -295,7 +295,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> ChuyenBan(int id,int banId)
     {
         var don=await db.DonHangs.FindAsync(id);if(don==null)return NotFound();
-        if(await db.DonHangs.AnyAsync(x=>x.Id!=id && x.BanAnId==banId && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy"))return BadRequest("Bàn đã có order. Dùng ghép order.");
+        if(await db.DonHangs.AnyAsync(x=>x.Id!=id && x.BanAnId==banId && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy" && x.TrangThai!="Đặt trước"))return BadRequest("Bàn đã có order. Dùng ghép order.");
         don.BanAnId=banId;don.MangVe=false;await db.SaveChangesAsync();TempData["ThongBao"]="Đã chuyển bàn cho Order.";return RedirectToAction(nameof(Index),new{donId=id});
     }
     [HttpPost,ValidateAntiForgeryToken]
@@ -390,7 +390,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         var danhSach = await db.DonHangs
             .Include(x=>x.BanAn)
             .Include(x=>x.ChiTiets)
-            .Where(x=>x.TrangThai!="Đã hủy")
+            .Where(x=>x.TrangThai!="Đã hủy"&&x.TrangThai!="Đặt trước")
             .Select(x=>new
             {
                 id=x.Id,

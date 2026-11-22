@@ -50,6 +50,25 @@
         @if(h!=null){
         <div class="summary">
             <p>Tiền hàng: <b>@h.TienHang.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Giảm giá: <b>@h.GiamGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Phí dịch vụ: <b>@h.PhiDichVu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Thuế: <b>@h.Thue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Trừ tiền cọc: <b>@h.TienCoc.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Cần thanh toán: <b>@h.PhaiThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Đã thu: <b>@h.DaThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p><strong>Còn cần thu: @((h.PhaiThu-h.DaThu).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong></p></div>
+        @* Tiền cọc lớn hơn tổng hóa đơn: Thu ngân chọn trả lại phần dư hoặc ghi nhận khách không lấy. *@
+        var cocDu = h.TienCoc - (h.TienHang - h.GiamGia + h.PhiDichVu + h.Thue);
+        var xuLyCocDu = ViewBag.XuLyCocDu as string;
+        if (cocDu > 0)
+        {
+            <div class="tc-coc-du">
+                Tiền cọc dư: <strong>@cocDu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong>
+                @if (xuLyCocDu != null)
+                {
+                    <span> · Đã xử lý: @xuLyCocDu</span>
+                }
+                else
+                {
+                    <br />
+                    <form asp-action="XuLyCocDu" method="post" data-confirm="Trả lại khách phần tiền cọc dư? Thao tác sinh phiếu chi trong ca."><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cach" value="TraLai" /><button type="submit">Trả lại khách</button></form>
+                    <form asp-action="XuLyCocDu" method="post" data-confirm="Ghi nhận khách không lấy lại phần tiền cọc dư?"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cach" value="KhachKhongLay" /><button type="submit">Khách không lấy</button></form>
+                }
+            </div>
+        }
         <div class="actions large-actions">
             <a class="primary" asp-action="PhieuTamTinh" asp-route-id="@Model.Id">Xem / In tạm tính</a>@if(h.TrangThai=="Đã thanh toán"){<a asp-action="InHoaDon" asp-route-id="@Model.Id">Xem / In hóa đơn</a>}<button data-mo-modal="thutien" class="ok" type="button" disabled="@(h.TrangThai=="Đã thanh toán")">Thu tiền</button></div>
         <div id="thutien" class="enka-modal" hidden><div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-thu-tien"><div class="enka-dau-modal"><h2 id="tieu-de-thu-tien">Thu tiền</h2><button type="button" class="enka-dong" data-dong-modal="thutien">×</button></div><div class="enka-than-modal">

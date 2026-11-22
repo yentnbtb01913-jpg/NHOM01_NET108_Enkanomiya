@@ -113,6 +113,8 @@ public class KhachController(NhaHangDbContext db) : Controller
             KhachHang = khachHang,
             GioDen = thoiGianDen,
             SoNguoi = soNguoi,
+            // Đánh dấu nguồn để tab "Chờ xếp bàn" của Lễ tân phân biệt đơn từ website.
+            NguonDat = "Web",
             YeuCau = yeuCau,
             TrangThai = "Chờ xếp bàn"
         });

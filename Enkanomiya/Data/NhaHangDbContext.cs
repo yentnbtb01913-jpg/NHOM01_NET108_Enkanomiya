@@ -141,5 +141,7 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         b.Entity<ThuTien>().HasOne(x=>x.HoaDon).WithMany().HasForeignKey(x=>x.HoaDonId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThuTien>().HasOne(x=>x.CaLamViec).WithMany().HasForeignKey(x=>x.CaLamViecId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThuTien>().HasOne(x=>x.KhachHang).WithMany().HasForeignKey(x=>x.KhachHangId).OnDelete(DeleteBehavior.Restrict);
+        // Phiếu cọc giữ lại khi phiếu đặt chỗ bị hủy, nên không xóa dây chuyền.
+        b.Entity<ThuTien>().HasOne(x=>x.DatCho).WithMany().HasForeignKey(x=>x.DatChoId).OnDelete(DeleteBehavior.Restrict);
     }
 }

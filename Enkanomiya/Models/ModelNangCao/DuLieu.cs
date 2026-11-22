@@ -82,6 +82,16 @@ public class DatCho
     [Column(TypeName="decimal(18,2)")] public decimal TienCoc { get; set; }
     public bool DaGuiBep { get; set; }
     public List<ChiTietDatCho> ChiTietMon { get; set; } = [];
+    // Nguồn tạo phiếu: "Web" (khách tự đặt) hoặc "Lễ tân" (nhập tại quầy/điện thoại).
+    [StringLength(20)] public string NguonDat { get; set; } = "Lễ tân";
+    // Lý do hủy, ví dụ "Khách báo hủy" hoặc "Khách không đến".
+    [StringLength(250)] public string? LyDoHuy { get; set; }
+    // Giờ khách thực tế nhận bàn; khác giờ hẹn GioDen.
+    public DateTime? NhanBanLuc { get; set; }
+    // Số tiền cọc Lễ tân yêu cầu; TienCoc là số Thu ngân đã thực thu (trừ phần đã hoàn).
+    [Column(TypeName="decimal(18,2)")] public decimal TienCocYeuCau { get; set; }
+    // Cách xử lý cọc khi hủy: "Giữ cọc", "Chờ hoàn cọc", "Đã hoàn cọc". Null khi chưa phát sinh.
+    [StringLength(20)] public string? XuLyCoc { get; set; }
 }
 public class ChiTietDatCho
 {
@@ -91,6 +101,8 @@ public class ChiTietDatCho
     public int MonAnId { get; set; }
     public MonAn MonAn { get; set; } = null!;
     public int SoLuong { get; set; } = 1;
+    // Ghi chú nhanh cho từng món đặt trước, ví dụ "ít cay", "mang ra sau".
+    [StringLength(250)] public string? GhiChu { get; set; }
 }
 public class DonHang
 {
@@ -191,6 +203,9 @@ public class ThuTien
     public KhachHang? KhachHang { get; set; }
     public int? CaLamViecId { get; set; }
     public CaLamViec? CaLamViec { get; set; }
+    // Phiếu cọc/hoàn cọc gắn với đặt chỗ nào. Phiếu chi (hoàn) lưu SoTien âm.
+    public int? DatChoId { get; set; }
+    public DatCho? DatCho { get; set; }
     public string Loai { get; set; } = "Bán hàng";
     public string PhuongThuc { get; set; } = "Tiền mặt";
     [Column(TypeName="decimal(18,2)")] public decimal SoTien { get; set; }

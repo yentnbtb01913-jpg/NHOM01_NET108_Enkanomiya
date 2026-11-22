@@ -131,8 +131,11 @@
         // Hộp xác nhận nghiệp vụ chuyên biệt đã chặn sự kiện thì không hỏi lại bằng hộp trình duyệt.
         if (e.defaultPrevented) return;
         if (!kiemTraForm(e.target)) { e.preventDefault(); return; }
+        // Bỏ qua nếu người dùng vừa xác nhận trong popup nội bộ (giao-dien.js), tránh hỏi hai lần.
+        const daXacNhanNoiBo = e.target.dataset.daXacNhanNoiBo === '1';
+        delete e.target.dataset.daXacNhanNoiBo;
         const canXacNhan = e.target.dataset.confirm || e.submitter?.dataset.confirm;
-        if (canXacNhan && !xacNhan(canXacNhan)) {
+        if (canXacNhan && !daXacNhanNoiBo && !xacNhan(canXacNhan)) {
             e.preventDefault();
             thongBao('Đã hủy thao tác theo lựa chọn của bạn.');
             return;

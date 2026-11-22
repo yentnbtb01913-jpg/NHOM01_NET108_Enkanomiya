@@ -2,22 +2,28 @@
 @{
     Layout = "_BoCucKhach";
     ViewData["Title"] = "Đặt chỗ | Enkanomiya";
+    var tenNhaHang = string.IsNullOrWhiteSpace(Model.Ten) ? "Enkanomiya" : Model.Ten;
     var dienThoai = string.IsNullOrWhiteSpace(Model.DienThoai) ? "0832 227 072" : Model.DienThoai;
+    var diaChi = string.IsNullOrWhiteSpace(Model.DiaChi) ? "Địa chỉ đang cập nhật" : Model.DiaChi;
+    var email = string.IsNullOrWhiteSpace(Model.Email) ? "Email đang cập nhật" : Model.Email;
     var ngayMacDinh = DateTime.Today.AddDays(1);
     var gioMacDinh = DateTime.Now.AddHours(2);
+    ViewData["DienThoaiNhaHang"] = Model.DienThoai;
 }
-@* Trang đặt chỗ công khai: gửi trực tiếp yêu cầu tới sổ đặt chỗ của Lễ tân. *@
+@* Trang đặt chỗ công khai: gửi trực tiếp yêu cầu tới sổ đặt chỗ của Lễ tân.
+   Khối đặt bàn gọn trong một màn hình (tiêu đề → biểu mẫu → hỗ trợ), chân trang nằm ngay bên dưới. *@
 <section class="khach-dat-cho" aria-labelledby="tieu-de-dat-cho-truc-tuyen">
     <div class="khach-dat-cho-nen" aria-hidden="true"></div>
     <div class="khach-dat-cho-lop-phu" aria-hidden="true"></div>
     <div class="khach-dat-cho-noi-dung">
-        <header class="khach-dat-cho-dau">
-            <p>ĐẶT BÀN ENKANOMIYA</p>
+        <header class="khach-dat-cho-dau" data-hieu-ung="len">
             <h1 id="tieu-de-dat-cho-truc-tuyen">Đặt lịch trực tuyến</h1>
-            <span>Trang chủ / Đặt lịch trực tuyến</span>
+            <nav class="khach-dat-cho-duong-dan" aria-label="Đường dẫn">
+                <a asp-controller="Khach" asp-action="Index">Trang chủ</a> / <span>Đặt lịch trực tuyến</span>
+            </nav>
         </header>
 
-        <form asp-controller="Khach" asp-action="DatBan" method="post" class="khach-dat-cho-form">
+        <form asp-controller="Khach" asp-action="DatBan" method="post" class="khach-dat-cho-form" data-hieu-ung="len" data-tre="150">
             @Html.AntiForgeryToken()
             <label><span>Họ và tên</span><input name="hoTen" maxlength="100" autocomplete="name" placeholder="Họ và tên" required /></label>
             <label><span>Email</span><input name="email" type="email" maxlength="100" autocomplete="email" placeholder="Email" required /></label>
@@ -25,13 +31,21 @@
             <label><span>Ngày</span><input name="ngayDen" type="date" value="@ngayMacDinh.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
             <label><span>Thời gian</span><input name="gioDen" type="time" value="@gioMacDinh.ToString("HH:mm")" required /></label>
             <label><span>Số người</span><input name="soNguoi" type="number" min="1" max="50" value="2" placeholder="Số người" required /></label>
-            <label class="khach-dat-cho-rong"><span>Yêu cầu đặc biệt</span><textarea name="yeuCau" maxlength="1000" rows="4" placeholder="Ví dụ: bàn gần cửa sổ, dị ứng thực phẩm..."></textarea></label>
+            <label class="khach-dat-cho-rong"><span>Yêu cầu đặc biệt</span><textarea name="yeuCau" maxlength="1000" rows="3" placeholder="Ví dụ: bàn gần cửa sổ, dị ứng thực phẩm..."></textarea></label>
             <button type="submit" class="khach-dat-cho-hoan-thanh">Hoàn thành</button>
         </form>
 
-        <aside class="khach-dat-cho-ho-tro" aria-label="Hỗ trợ đặt bàn">
+        <aside class="khach-dat-cho-ho-tro" aria-label="Hỗ trợ đặt bàn" data-hieu-ung="len" data-tre="300">
             <p>Hỗ trợ đặt bàn</p>
             <a href="tel:@dienThoai.Replace(" ", "").Replace(".", "")"><span>@dienThoai</span></a>
         </aside>
     </div>
 </section>
+
+@* Chân trang: dùng chung kiểu với trang chủ, Về chúng tôi và Thực đơn. *@
+<footer class="khach-vct-chan-trang" id="lien-he">
+    <div class="khach-vct-chan-trang-logo"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
+    <div><h2>Địa chỉ</h2><p>@diaChi</p></div>
+    <div><h2>Thời gian mở cửa</h2><p>@Model.GioMo – @Model.GioDong</p><p>Hàng ngày</p></div>
+    <div><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
+</footer>

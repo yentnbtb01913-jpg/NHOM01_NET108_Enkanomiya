@@ -14,7 +14,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> Index(string? tim,string? trangThai)
     {
         var q=db.DonHangs.Include(x=>x.BanAn).Include(x=>x.NguoiYeuCau).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn)
-        .Where(x=>x.TrangThai!="Đã hủy" && x.TrangThai!="Đã ghép" && x.TrangThai!="Đã thanh toán");
+        .Where(x=>x.TrangThai!="Đã hủy" && x.TrangThai!="Đã ghép" && x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đặt trước");
         if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ma.Contains(tim)||(x.BanAn!=null && x.BanAn.SoBan.ToString()==tim));
         if(!string.IsNullOrEmpty(trangThai))q=q.Where(x=>x.TrangThai==trangThai);
         ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
@@ -48,6 +48,8 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         ViewBag.KhachHangs=await db.KhachHangs.OrderBy(x=>x.Ten).ToListAsync();
         ViewBag.HoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
         ViewBag.TienThucThu=await db.ThuTiens.Where(x=>x.HoaDon!=null&&x.HoaDon.DonHangId==id).SumAsync(x=>(decimal?)x.SoTien)??0;
+        // Phiếu xử lý tiền cọc dư (trả khách hoặc khách không lấy), nếu đã có.
+        ViewBag.XuLyCocDu=await db.ThuTiens.Where(x=>x.HoaDon!=null&&x.HoaDon.DonHangId==id&&x.Loai.StartsWith("Cọc dư")).Select(x=>x.Loai).FirstOrDefaultAsync();
         // Đánh dấu đã tiếp nhận để Phục vụ thấy Thu ngân đã mở đơn này ra xử lý.
         if(don.TrangThai=="Chờ thanh toán" && !don.DaTiepNhan)
         {
@@ -324,6 +326,92 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         ViewBag.GiaoDich=await db.ThuTiens.Where(x=>x.CaLamViecId==id).ToListAsync();
         ViewBag.KiemDem=System.Text.Json.JsonSerializer.Deserialize<Dictionary<int,int>>(ca.ChiTietKiemDem)??new Dictionary<int,int>();
         return View(ca);
+    }
+    // ===== TIỀN CỌC ĐẶT CHỖ =====
+    // Lễ tân chỉ ghi "tiền cọc yêu cầu"; Thu ngân thu và hoàn tiền thực tế, mọi phiếu gắn với ca đang mở.
+    // Phiếu hoàn (chi) lưu SoTien âm để báo cáo ca tự trừ đúng.
+    public async Task<IActionResult> TienCoc()
+    {
+        ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        ViewBag.ChoThu=await db.DatChos.Include(x=>x.KhachHang).Include(x=>x.BanAn)
+            .Where(x=>x.TienCocYeuCau>x.TienCoc&&(x.TrangThai=="Chờ xếp bàn"||x.TrangThai=="Đã xếp bàn"))
+            .OrderBy(x=>x.GioDen).ToListAsync();
+        ViewBag.ChoHoan=await db.DatChos.Include(x=>x.KhachHang)
+            .Where(x=>x.XuLyCoc=="Chờ hoàn cọc").OrderBy(x=>x.GioDen).ToListAsync();
+        ViewBag.LichSu=await db.ThuTiens.Include(x=>x.DatCho).ThenInclude(x=>x!.KhachHang)
+            .Where(x=>x.DatChoId!=null).OrderByDescending(x=>x.TaoLuc).Take(30).ToListAsync();
+        return View();
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Thu tiền cọc cho một đặt chỗ; không thu vượt số Lễ tân yêu cầu.
+    public async Task<IActionResult> ThuCoc(int id,decimal soTien,string phuongThuc,bool daKiemTraThanhToan=false)
+    {
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        if(ca==null){TempData["Loi"]="Phải mở ca trước khi thu tiền cọc.";return RedirectToAction(nameof(TienCoc));}
+        var dat=await db.DatChos.Include(x=>x.KhachHang).FirstOrDefaultAsync(x=>x.Id==id);
+        if(dat==null)return NotFound();
+        if(dat.TrangThai is not ("Chờ xếp bàn" or "Đã xếp bàn")){TempData["Loi"]="Đặt chỗ đã đóng, không thể thu cọc.";return RedirectToAction(nameof(TienCoc));}
+        var conThieu=dat.TienCocYeuCau-dat.TienCoc;
+        if(soTien<=0||soTien>conThieu){TempData["Loi"]=$"Số tiền cọc phải lớn hơn 0 và không vượt {conThieu:N0} đ còn thiếu.";return RedirectToAction(nameof(TienCoc));}
+        if(phuongThuc is not ("Tiền mặt" or "QR/chuyển khoản"))return BadRequest("Phương thức không hợp lệ.");
+        if(phuongThuc!="Tiền mặt"&&!daKiemTraThanhToan){TempData["Loi"]="Vui lòng xác nhận đã kiểm tra giao dịch chuyển khoản thực tế.";return RedirectToAction(nameof(TienCoc));}
+        db.ThuTiens.Add(new ThuTien
+        {
+            DatChoId=dat.Id,CaLamViecId=ca.Id,KhachHangId=dat.KhachHangId,Loai="Đặt cọc",
+            PhuongThuc=phuongThuc,SoTien=soTien,TienKhachDua=soTien
+        });
+        dat.TienCoc+=soTien;
+        KhoUtil.GhiNhatKy(db,NhanVienId,"ThuCoc",$"Thu cọc {soTien:N0} đ cho đặt chỗ #{id}");
+        await db.SaveChangesAsync();
+        TempData["ThongBao"]=$"Đã thu {soTien:N0} đ tiền cọc của {dat.KhachHang?.Ten}.";
+        return RedirectToAction(nameof(TienCoc));
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Hoàn cọc cho đặt chỗ đã hủy mà Lễ tân chọn "Hoàn cọc". Cần Quản lý đồng ý.
+    public async Task<IActionResult> HoanCoc(int id,decimal soTien,string phuongThuc,bool quanLyDongY=false)
+    {
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        if(ca==null){TempData["Loi"]="Phải mở ca trước khi hoàn tiền cọc.";return RedirectToAction(nameof(TienCoc));}
+        var dat=await db.DatChos.Include(x=>x.KhachHang).FirstOrDefaultAsync(x=>x.Id==id);
+        if(dat==null)return NotFound();
+        if(dat.XuLyCoc!="Chờ hoàn cọc"){TempData["Loi"]="Đặt chỗ này không có yêu cầu hoàn cọc.";return RedirectToAction(nameof(TienCoc));}
+        if(!quanLyDongY&&!User.IsInRole("QuanLy")){TempData["Loi"]="Hoàn cọc cần Quản lý đồng ý.";return RedirectToAction(nameof(TienCoc));}
+        if(soTien<=0||soTien>dat.TienCoc){TempData["Loi"]=$"Số tiền hoàn phải lớn hơn 0 và không vượt {dat.TienCoc:N0} đ đã cọc.";return RedirectToAction(nameof(TienCoc));}
+        if(phuongThuc is not ("Tiền mặt" or "QR/chuyển khoản"))return BadRequest("Phương thức không hợp lệ.");
+        db.ThuTiens.Add(new ThuTien
+        {
+            DatChoId=dat.Id,CaLamViecId=ca.Id,KhachHangId=dat.KhachHangId,Loai="Hoàn cọc",
+            PhuongThuc=phuongThuc,SoTien=-soTien,TienKhachDua=0,TienTraLai=soTien
+        });
+        dat.TienCoc-=soTien;
+        dat.XuLyCoc="Đã hoàn cọc";
+        KhoUtil.GhiNhatKy(db,NhanVienId,"HoanCoc",$"Hoàn cọc {soTien:N0} đ cho đặt chỗ #{id}");
+        await db.SaveChangesAsync();
+        TempData["ThongBao"]=$"Đã hoàn {soTien:N0} đ tiền cọc cho {dat.KhachHang?.Ten}.";
+        return RedirectToAction(nameof(TienCoc));
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Tiền cọc lớn hơn tổng hóa đơn: trả lại phần dư cho khách hoặc ghi nhận khách không lấy.
+    public async Task<IActionResult> XuLyCocDu(int id,string cach)
+    {
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        if(ca==null){TempData["Loi"]="Phải mở ca trước khi xử lý tiền cọc dư.";return RedirectToAction(nameof(TinhTien),new{id});}
+        var hoaDon=await db.HoaDons.Include(x=>x.DonHang).FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(hoaDon==null)return NotFound();
+        var du=hoaDon.TienCoc-(hoaDon.TienHang-hoaDon.GiamGia+hoaDon.PhiDichVu+hoaDon.Thue);
+        if(du<=0){TempData["Loi"]="Hóa đơn không có tiền cọc dư.";return RedirectToAction(nameof(TinhTien),new{id});}
+        if(await db.ThuTiens.AnyAsync(x=>x.HoaDonId==hoaDon.Id&&x.Loai.StartsWith("Cọc dư"))){TempData["Loi"]="Tiền cọc dư đã được xử lý.";return RedirectToAction(nameof(TinhTien),new{id});}
+        var traLai=cach=="TraLai";
+        db.ThuTiens.Add(new ThuTien
+        {
+            HoaDonId=hoaDon.Id,DatChoId=hoaDon.DonHang.DatChoId,CaLamViecId=ca.Id,KhachHangId=hoaDon.DonHang.KhachHangId,
+            Loai=traLai?"Cọc dư trả khách":"Cọc dư khách không lấy",PhuongThuc="Tiền mặt",
+            SoTien=traLai?-du:0,TienKhachDua=traLai?0:du,TienTraLai=traLai?du:0
+        });
+        KhoUtil.GhiNhatKy(db,NhanVienId,"CocDu",$"Order {id}: {(traLai?"trả khách":"khách không lấy")} {du:N0} đ cọc dư");
+        await db.SaveChangesAsync();
+        TempData["ThongBao"]=traLai?$"Đã ghi nhận trả lại khách {du:N0} đ tiền cọc dư.":$"Đã ghi nhận khách không lấy {du:N0} đ tiền cọc dư.";
+        return RedirectToAction(nameof(TinhTien),new{id});
     }
     // Tổng hợp hóa đơn và tiền đã thu trong ca.
     public async Task<IActionResult> BaoCaoCa()

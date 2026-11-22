@@ -49,7 +49,7 @@
                 <strong>#@(donHienTai?.Ma ?? "S1.Mới")</strong>
                 <button type="button" class="phuc-vu-chon-ban" data-toggle="phuc-vu-thong-tin" id="phuc-vu-nhan-ban">@(donHienTai?.MangVe == true ? "Mang về" : donHienTai?.BanAn == null ? "Chọn bàn" : $"Bàn {donHienTai.BanAn.SoBan} - Tầng {donHienTai.BanAn.Tang}")</button>
                 <button type="button" class="phuc-vu-nut-nho" data-toggle="phuc-vu-thong-tin" id="phuc-vu-nut-khach">@(donHienTai?.SoNguoi ?? 0) khách</button>
-                <button type="button" class="phuc-vu-nut-nho" data-toggle="phuc-vu-dat-cho">Đặt chỗ</button>
+                <button type="button" class="phuc-vu-nut-nho" data-toggle="phuc-vu-dat-cho">Đặt chỗ</button><button type="button" class="phuc-vu-nut-nho" data-pv-so-do>Sơ đồ</button>
                 @if (donHienTai != null) { <button type="button" class="phuc-vu-nut-nho" data-toggle="phuc-vu-ghep-order">Ghép</button><button type="button" class="phuc-vu-nut-nho" data-toggle="phuc-vu-thanh-toan">Thu ngân</button> }
             </header>
             @* Dải trạng thái: cho nhân viên biết Thu ngân đã tiếp nhận chưa.
@@ -205,8 +205,26 @@
     }
 </section>
 
+@* Popup sơ đồ bàn dùng chung, chế độ "mo-order": nhấp đúp vào bàn để mở Order. *@
+<partial name="~/Views/Shared/Util/SoDo/_PopUpSoDo.cshtml" />
+
 @section Scripts {
     <script src="~/js/phuc-vu.js" asp-append-version="true"></script>
+    <script>
+        // Bàn đang phục vụ: mở Order của bàn. Bàn trống: chọn sẵn bàn trong hộp Thông tin phục vụ.
+        document.querySelector('[data-pv-so-do]')?.addEventListener('click', () => window.EnkaSoDo.mo({
+            cheDo: 'mo-order', tieuDe: 'Sơ đồ bàn · nhấp đúp vào bàn để mở Order',
+            khiMoOrder: ban => {
+                if (ban.donId) { window.location.href = `/PhucVu/Index?donId=${ban.donId}`; return; }
+                const chonBan = document.getElementById('phuc-vu-ban-chon');
+                if (!chonBan) { window.EnkaUtil?.thongBao(`Bàn ${ban.soBan} trống. Bấm "Tạo Order mới" rồi chọn bàn này.`); return; }
+                chonBan.value = ban.id;
+                chonBan.dispatchEvent(new Event('change', { bubbles: true }));
+                const hop = document.getElementById('phuc-vu-thong-tin');
+                if (hop?.classList.contains('hidden')) document.querySelector('[data-toggle="phuc-vu-thong-tin"]')?.click();
+            }
+        }));
+    </script>
     @* Đồng bộ ngược từ Thu ngân về Phục vụ: tự đóng bàn khi đã thu tiền xong. *@
     <script src="~/js/phuc-vu-dong-bo.js" asp-append-version="true"></script>
 }

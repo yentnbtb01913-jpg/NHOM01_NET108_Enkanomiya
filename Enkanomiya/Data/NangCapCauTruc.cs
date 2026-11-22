@@ -149,5 +149,39 @@ public static class NangCapCauTruc
                 );
             END
             """);
+    
+        // Luồng Lễ tân và tiền cọc: chỉ thêm cột còn thiếu, giữ nguyên dữ liệu đặt chỗ cũ.
+        // Phiếu cũ được xem là do Lễ tân tạo; tiền cọc yêu cầu mặc định 0.
+        var cotLeTan = new (string Bang, string Ten, string Lenh)[]
+        {
+            ("DatChos", "NguonDat", "ALTER TABLE dbo.DatChos ADD NguonDat NVARCHAR(20) NOT NULL CONSTRAINT DF_DatChos_NguonDat DEFAULT (N'Lễ tân');"),
+            ("DatChos", "LyDoHuy", "ALTER TABLE dbo.DatChos ADD LyDoHuy NVARCHAR(250) NULL;"),
+            ("DatChos", "NhanBanLuc", "ALTER TABLE dbo.DatChos ADD NhanBanLuc DATETIME2(7) NULL;"),
+            ("DatChos", "TienCocYeuCau", "ALTER TABLE dbo.DatChos ADD TienCocYeuCau DECIMAL(18,2) NOT NULL CONSTRAINT DF_DatChos_TienCocYeuCau DEFAULT (0);"),
+            ("DatChos", "XuLyCoc", "ALTER TABLE dbo.DatChos ADD XuLyCoc NVARCHAR(20) NULL;"),
+            ("ChiTietDatChos", "GhiChu", "ALTER TABLE dbo.ChiTietDatChos ADD GhiChu NVARCHAR(250) NULL;"),
+            ("ThuTiens", "DatChoId", "ALTER TABLE dbo.ThuTiens ADD DatChoId INT NULL;")
+        };
+        foreach (var cot in cotLeTan)
+        {
+            var daCo = await db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM sys.columns WHERE object_id = OBJECT_ID({0}) AND name = {1}", "dbo." + cot.Bang, cot.Ten)
+                .FirstOrDefaultAsync();
+            if (daCo == 0) await db.Database.ExecuteSqlRawAsync(cot.Lenh);
+        }
+        // Khóa ngoại phiếu cọc -> đặt chỗ; không xóa dây chuyền để giữ lịch sử tiền.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_ThuTiens_DatChos_DatChoId')
+                ALTER TABLE dbo.ThuTiens ADD CONSTRAINT FK_ThuTiens_DatChos_DatChoId
+                FOREIGN KEY (DatChoId) REFERENCES dbo.DatChos(Id);
+            """);
+        // Ràng buộc dữ liệu cho cột mới, tạo một lần.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_TienCocYeuCau')
+                ALTER TABLE dbo.DatChos ADD CONSTRAINT CK_DatChos_TienCocYeuCau CHECK (TienCocYeuCau >= 0);
+            IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_XuLyCoc')
+                ALTER TABLE dbo.DatChos ADD CONSTRAINT CK_DatChos_XuLyCoc
+                CHECK (XuLyCoc IS NULL OR XuLyCoc IN (N'Giữ cọc', N'Chờ hoàn cọc', N'Đã hoàn cọc'));
+            """);
     }
 }

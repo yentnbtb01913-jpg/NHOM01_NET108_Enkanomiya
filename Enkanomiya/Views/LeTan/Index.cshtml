@@ -1,176 +1,381 @@
-@model List<DatCho>
+@model LeTanTrang
+@using System.Text.Json
 @{
     ViewData["Title"] = "Lễ tân";
-    var danhSachBan = (List<BanAn>)ViewBag.BanAns;
-    var danhSachMon = (List<MonAn>)ViewBag.MonAns;
-    var trangThai = Context.Request.Query["trangThai"].ToString();
-    var tuKhoa = Context.Request.Query["tim"].ToString();
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var bayGio = DateTime.Now;
+    var tab = Model.Tab;
+
+    // Dữ liệu một phiếu cho JavaScript (mở popup Thay đổi, Hủy, Đặt món, In...).
+    string DuLieuDong(DatCho d) => JsonSerializer.Serialize(new
+    {
+        id = d.Id,
+        khach = d.KhachHang?.Ten ?? "",
+        sdt = d.KhachHang?.DienThoai ?? "",
+        ngay = d.GioDen.ToString("yyyy-MM-dd"),
+        gio = d.GioDen.ToString("HH:mm"),
+        gioDen = d.GioDen.ToString("yyyy-MM-ddTHH:mm"),
+        hienThiGio = d.GioDen.ToString("HH:mm dd/MM/yyyy"),
+        soNguoi = d.SoNguoi,
+        banId = d.BanAnId,
+        ban = d.BanAn == null ? "" : $"Bàn {d.BanAn.SoBan} · Tầng {d.BanAn.Tang} · {d.BanAn.SoCho} chỗ",
+        giuBan = d.BanAn == null ? "" : $"{d.GioDen.AddMinutes(-QuanLyNhaHangMVC.Util.SoDoUtil.PhutGiuBan):HH:mm} – {d.GioDen.AddMinutes(QuanLyNhaHangMVC.Util.SoDoUtil.PhutGiuBan):HH:mm}",
+        yeuCau = d.YeuCau,
+        tienCocYeuCau = d.TienCocYeuCau,
+        tienCoc = d.TienCoc,
+        trangThai = d.TrangThai,
+        daGuiBep = d.DaGuiBep,
+        lyDoHuy = d.LyDoHuy,
+        xuLyCoc = d.XuLyCoc,
+        monCu = d.ChiTietMon.Count == 0 ? d.MonDatTruoc : "",
+        mon = d.ChiTietMon.Select(m => new { monId = m.MonAnId, ten = m.MonAn?.Ten ?? "", gia = m.MonAn?.Gia ?? 0, soLuong = m.SoLuong, ghiChu = m.GhiChu ?? "" })
+    });
+
+    string Tien(decimal so) => so.ToString("N0", vn) + " đ";
+
+    // Mô tả giờ so với hiện tại cho tab Khách sắp đến.
+    string ConLai(DateTime gioDen)
+    {
+        var phut = (int)Math.Round((gioDen - bayGio).TotalMinutes);
+        if (phut < -5) return $"Trễ {-phut} phút";
+        if (phut <= 5) return "Đến giờ";
+        return phut < 60 ? $"Còn {phut} phút" : $"Còn {phut / 60} giờ {phut % 60} phút";
+    }
+
+    string LopTrangThai(string trangThai) => trangThai switch
+    {
+        "Chờ xếp bàn" => "cho-xep",
+        "Đã xếp bàn" => "da-xep",
+        "Đã nhận bàn" => "da-nhan",
+        "Đã hủy" => "da-huy",
+        _ => ""
+    };
 }
-@* Màn hình Lễ tân bám bố cục sổ đặt chỗ CUKCUK: tab, thanh công cụ, lưới và vùng chi tiết. *@
-<section class="le-tan-cukcuk">
+<link rel="stylesheet" href="~/css/le-tan.css" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+@* Màn hình Lễ tân gồm 3 tab; mọi thao tác thêm, sửa, xóa đều qua popup xác nhận. *@
+<section class="le-tan-cukcuk lt" data-tab="@tab">
     <nav class="le-tan-cukcuk-tab" aria-label="Chức năng Lễ tân">
-        <a class="@(string.IsNullOrEmpty(trangThai) ? "dang-chon" : "")" asp-action="Index">Sổ đặt chỗ</a>
-        <a class="@(trangThai == "Chờ xếp bàn" ? "dang-chon" : "")" asp-action="Index" asp-route-trangThai="Chờ xếp bàn">Chờ xếp bàn</a>
-        <a class="@(trangThai == "Đã xếp bàn" ? "dang-chon" : "")" asp-action="Index" asp-route-trangThai="Đã xếp bàn">Khách sắp đến</a>
+        <a class="@(tab == "so" ? "dang-chon" : "")" asp-action="Index">Sổ đặt chỗ</a>
+        <a class="@(tab == "cho-xep" ? "dang-chon" : "")" asp-action="Index" asp-route-tab="cho-xep">Chờ xếp bàn @if (Model.SoChoXepBan > 0) { <span class="lt-huy-hieu">@Model.SoChoXepBan</span> }</a>
+        <a class="@(tab == "sap-den" ? "dang-chon" : "")" asp-action="Index" asp-route-tab="sap-den">Khách sắp đến @if (Model.SoSapDen > 0) { <span class="lt-huy-hieu xanh">@Model.SoSapDen</span> }</a>
     </nav>
 
     <div class="le-tan-khong-gian">
-        <p class="le-tan-ngay">Sổ theo dõi đặt chỗ, xếp bàn và tiếp nhận khách tại nhà hàng.</p>
+        <p class="le-tan-ngay">
+            @(tab switch
+            {
+                "cho-xep" => "Đặt chỗ chưa có bàn, gồm đơn khách tự đặt trên website và đơn Lễ tân nhập. Bấm Xếp để chọn bàn.",
+                "sap-den" => "Khách đã có bàn, giờ đến trong 24 giờ tới. Nhận bàn khi khách tới quầy.",
+                _ => "Sổ theo dõi đặt chỗ, xếp bàn và tiếp nhận khách tại nhà hàng."
+            })
+        </p>
 
-        @* Bộ lọc giữ người dùng trên sổ đặt chỗ hiện tại. *@
-        <form asp-action="Index" method="get" class="le-tan-bo-loc">
-            <label>
-                Trạng thái
-                <select name="trangThai">
-                    <option value="">Toàn bộ</option>
-                    <option value="Chờ xếp bàn" selected="@(trangThai == "Chờ xếp bàn")">Chờ xếp bàn</option>
-                    <option value="Đã xếp bàn" selected="@(trangThai == "Đã xếp bàn")">Đã xếp bàn</option>
-                    <option value="Đã nhận bàn" selected="@(trangThai == "Đã nhận bàn")">Đã nhận bàn</option>
-                    <option value="Đã hủy" selected="@(trangThai == "Đã hủy")">Đã hủy</option>
-                </select>
-            </label>
+        @* Bộ lọc: tìm theo tên hoặc SĐT, không dấu, gõ chữ cái đầu vẫn tìm được. *@
+        <form asp-action="Index" method="get" class="le-tan-bo-loc lt-bo-loc" data-tai-du-lieu>
+            <input type="hidden" name="tab" value="@(tab == "so" ? "" : tab)" />
+            @if (tab == "so")
+            {
+                <label>
+                    Thời gian
+                    <select name="thoiGian" onchange="this.form.requestSubmit()">
+                        <option value="hom-nay" selected="@(Model.ThoiGian == "hom-nay")">Hôm nay</option>
+                        <option value="ngay-mai" selected="@(Model.ThoiGian == "ngay-mai")">Ngày mai</option>
+                        <option value="7-ngay" selected="@(Model.ThoiGian == "7-ngay")">7 ngày tới</option>
+                        <option value="tu-hom-nay" selected="@(Model.ThoiGian == "tu-hom-nay")">Từ hôm nay</option>
+                        <option value="tat-ca" selected="@(Model.ThoiGian == "tat-ca")">Tất cả</option>
+                    </select>
+                </label>
+                <label>
+                    Trạng thái
+                    <select name="trangThai" onchange="this.form.requestSubmit()">
+                        <option value="">Toàn bộ</option>
+                        @foreach (var tt in new[] { "Chờ xếp bàn", "Đã xếp bàn", "Đã nhận bàn", "Đã hủy" })
+                        {
+                            <option value="@tt" selected="@(Model.TrangThai == tt)">@tt</option>
+                        }
+                    </select>
+                </label>
+            }
             <div class="le-tan-tim">
-                <input name="tim" value="@tuKhoa" placeholder="Tên khách hàng hoặc số điện thoại" aria-label="Tìm đặt chỗ">
+                <input name="tim" value="@Model.TuKhoa" placeholder="Tên khách hàng hoặc số điện thoại" aria-label="Tìm đặt chỗ" autocomplete="off" data-lt-tim-nhanh />
                 <button type="submit">Tìm</button>
             </div>
         </form>
 
-        <section class="le-tan-so-dat-cho" aria-label="Sổ đặt chỗ">
-            @* Các nút đều mở hộp thoại hoặc thao tác trên dòng đang chọn, không điều hướng sang trang mới. *@
+        <section class="le-tan-so-dat-cho" aria-label="Danh sách đặt chỗ">
+            @* Nút Thay đổi, Hủy, In mờ cho đến khi chọn một dòng. *@
             <div class="le-tan-thanh-cong-cu-moi">
-                <button type="button" class="le-tan-nut-cong-cu chinh" data-toggle="dat-cho-moi">Thêm</button>
-                <button type="button" class="le-tan-nut-cong-cu" id="le-tan-sua" disabled>Thay đổi</button>
-                <button type="button" class="le-tan-nut-cong-cu huy" id="le-tan-huy" disabled>Hủy đặt chỗ</button>
-                <button type="button" class="le-tan-nut-cong-cu" data-toggle="so-do-le-tan">Xem sơ đồ bàn</button>
-                <button type="button" class="le-tan-nut-cong-cu" onclick="window.print()">In</button>
-                <span class="le-tan-dem">@Model.Count lượt đặt chỗ</span>
+                <button type="button" class="le-tan-nut-cong-cu chinh" data-lt-dat-cho-moi>+ Đặt chỗ</button>
+                <button type="button" class="le-tan-nut-cong-cu" data-lt-can-chon="sua" disabled>Thay đổi</button>
+                <button type="button" class="le-tan-nut-cong-cu huy" data-lt-can-chon="huy" disabled>Hủy đặt chỗ</button>
+                <button type="button" class="le-tan-nut-cong-cu" data-lt-can-chon="in" disabled>In</button>
+                <button type="button" class="le-tan-nut-cong-cu" data-lt-xem-so-do>Xem sơ đồ</button>
+                <span class="le-tan-dem"><span data-lt-dem>@Model.DanhSach.Count</span> lượt đặt chỗ</span>
             </div>
 
             <div class="le-tan-luoi-cuoc-hen">
-                <table>
+                <table class="lt-bang lt-bang-@tab">
                     <thead>
-                        <tr>
-                            <th class="cot-thao-tac">Xếp bàn</th>
-                            <th class="cot-thao-tac">Đặt món</th>
-                            <th class="cot-thao-tac">Nhận bàn</th>
-                            <th class="cot-ngay">Ngày đến</th>
-                            <th>Khách hàng</th>
-                            <th class="cot-so-nguoi">Số người</th>
-                            <th class="cot-trang-thai">Trạng thái</th>
-                            <th class="cot-tien">Tiền đặt trước</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var datCho in Model)
+                        @if (tab == "sap-den")
                         {
-                            <tr data-dat-cho-id="@datCho.Id" data-xep-ban="xep-ban-@datCho.Id" data-sua="sua-dat-cho-@datCho.Id" data-huy="huy-dat-cho-@datCho.Id" data-ban="@(datCho.BanAn == null ? "Chưa xếp bàn" : $"Bàn {datCho.BanAn.SoBan} - Tầng {datCho.BanAn.Tang}")" data-mon="@(string.Join(", ", datCho.ChiTietMon.Select(x => $"{x.MonAn.Ten} x {x.SoLuong}")))" data-yeu-cau="@datCho.YeuCau">
-                                <td class="cot-thao-tac"><button type="button" class="le-tan-nut-dong" data-toggle="xep-ban-@datCho.Id" @(datCho.TrangThai == "Đã hủy" ? "disabled" : null)>Xếp</button></td>
-                                <td class="cot-thao-tac"><button type="button" class="le-tan-nut-dong" data-toggle="dat-mon-@datCho.Id" @(datCho.DaGuiBep || datCho.TrangThai == "Đã hủy" ? "disabled" : null)>Món</button></td>
-                                <td class="cot-thao-tac"><button type="button" class="le-tan-nut-dong" data-toggle="nhan-ban-@datCho.Id" @(datCho.TrangThai == "Đã nhận bàn" || datCho.TrangThai == "Đã hủy" ? "disabled" : null)>Nhận</button></td>
-                                <td>@datCho.GioDen.ToString("dd/MM/yyyy HH:mm")</td>
-                                <td><strong>@datCho.KhachHang?.Ten</strong><small>@datCho.KhachHang?.DienThoai</small></td>
-                                <td class="cot-so-nguoi">@datCho.SoNguoi</td>
-                                <td><span class="le-tan-trang-thai">@datCho.TrangThai</span>@if (datCho.BanAn != null) { <small>Bàn @datCho.BanAn.SoBan - Tầng @datCho.BanAn.Tang</small> }</td>
-                                <td class="cot-tien"><button type="button" class="le-tan-tien" data-toggle="dat-coc-@datCho.Id">@datCho.TienCoc.ToString("N0") đ</button></td>
+                            <tr>
+                                <th class="cot-ngay">Giờ đến</th>
+                                <th>Khách hàng</th>
+                                <th class="cot-so-nguoi">Số người</th>
+                                <th class="cot-ban">Bàn</th>
+                                <th>Món đặt trước</th>
+                                <th class="cot-tien">Tiền đặt trước</th>
+                                <th class="cot-nut-lon">Thao tác</th>
                             </tr>
                         }
-                        @if (!Model.Any())
+                        else if (tab == "cho-xep")
                         {
-                            <tr><td colspan="8" class="le-tan-khong-co-du-lieu">Không có đặt chỗ phù hợp.</td></tr>
+                            <tr>
+                                <th class="cot-thao-tac">Xếp bàn</th>
+                                <th class="cot-ngay">Ngày đến</th>
+                                <th>Khách hàng</th>
+                                <th class="cot-so-nguoi">Số người</th>
+                                <th class="cot-nguon">Nguồn</th>
+                                <th>Yêu cầu</th>
+                                <th class="cot-tien">Tiền đặt trước</th>
+                            </tr>
                         }
+                        else
+                        {
+                            <tr>
+                                <th class="cot-thao-tac">Xếp bàn</th>
+                                <th class="cot-thao-tac">Đặt món</th>
+                                <th class="cot-thao-tac">Nhận bàn</th>
+                                <th class="cot-ngay">Ngày đến</th>
+                                <th>Khách hàng</th>
+                                <th class="cot-so-nguoi">Số người</th>
+                                <th class="cot-trang-thai">Trạng thái</th>
+                                <th class="cot-tien">Tiền đặt trước</th>
+                            </tr>
+                        }
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.DanhSach)
+                        {
+                            var dong = d.TrangThai is "Đã hủy" or "Đã nhận bàn";
+                            var coMon = d.ChiTietMon.Any();
+                            var tre = d.TrangThai == "Đã xếp bàn" && d.GioDen < bayGio.AddMinutes(-15);
+                            <tr data-dat-cho-id="@d.Id" data-lt-dong="@DuLieuDong(d)" data-tim="@d.KhachHang?.Ten @d.KhachHang?.DienThoai" class="@(dong ? "lt-da-dong" : "") @(tre ? "lt-tre" : "")">
+                                @if (tab == "sap-den")
+                                {
+                                    <td><strong>@d.GioDen.ToString("HH:mm")</strong> <small>@d.GioDen.ToString("dd/MM")</small><small class="lt-con-lai @(tre ? "tre" : "")">@ConLai(d.GioDen)</small></td>
+                                    <td><strong>@d.KhachHang?.Ten</strong><small>@d.KhachHang?.DienThoai</small></td>
+                                    <td class="cot-so-nguoi">@d.SoNguoi</td>
+                                    <td>@if (d.BanAn != null) { <strong>Bàn @d.BanAn.SoBan</strong><small>Tầng @d.BanAn.Tang · giữ đến @d.GioDen.AddMinutes(QuanLyNhaHangMVC.Util.SoDoUtil.PhutGiuBan).ToString("HH:mm")</small> }</td>
+                                    <td class="lt-cat-chu">@(coMon ? string.Join(", ", d.ChiTietMon.Select(m => $"{m.MonAn?.Ten} × {m.SoLuong}")) : (string.IsNullOrEmpty(d.MonDatTruoc) ? "—" : d.MonDatTruoc))@if (d.DaGuiBep) { <small class="lt-nhan-xanh">Đã gửi Bếp/Bar</small> }</td>
+                                    <td class="cot-tien"><partial name="_TienCoc" model="d" /></td>
+                                    <td><div class="lt-nhom-nut">
+                                        <button type="button" class="lt-nut xanh-la" data-lt-thao-tac="nhan">Nhận bàn</button>
+                                        @if (coMon && !d.DaGuiBep)
+                                        {
+                                            <button type="button" class="lt-nut cam" data-lt-thao-tac="gui-bep">Gửi Bếp/Bar</button>
+                                        }
+                                        <button type="button" class="lt-nut do" data-lt-thao-tac="huy">Hủy</button>
+                                    </div></td>
+                                }
+                                else if (tab == "cho-xep")
+                                {
+                                    <td class="cot-thao-tac"><button type="button" class="lt-nut xanh" data-lt-thao-tac="xep">Xếp</button></td>
+                                    <td>@d.GioDen.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td><strong>@d.KhachHang?.Ten</strong><small>@d.KhachHang?.DienThoai</small></td>
+                                    <td class="cot-so-nguoi">@d.SoNguoi</td>
+                                    <td><span class="lt-nguon @(d.NguonDat == "Web" ? "web" : "")">@(d.NguonDat == "Web" ? "Website" : "Lễ tân")</span></td>
+                                    <td class="lt-cat-chu">@(string.IsNullOrWhiteSpace(d.YeuCau) ? "—" : d.YeuCau)</td>
+                                    <td class="cot-tien"><partial name="_TienCoc" model="d" /></td>
+                                }
+                                else
+                                {
+                                    <td class="cot-thao-tac"><button type="button" class="lt-nut xanh" data-lt-thao-tac="xep" disabled="@dong" title="Xếp hoặc đổi bàn">Xếp</button></td>
+                                    <td class="cot-thao-tac"><button type="button" class="lt-nut cam" data-lt-thao-tac="mon" disabled="@(dong || d.DaGuiBep)" title="@(d.DaGuiBep ? "Món đã gửi Bếp/Bar" : "Đặt món trước")">Món</button></td>
+                                    <td class="cot-thao-tac"><button type="button" class="lt-nut xanh-la" data-lt-thao-tac="nhan" disabled="@(d.TrangThai != "Đã xếp bàn")" title="Khách đến nhận bàn">Nhận</button></td>
+                                    <td>
+                                        @if (d.NhanBanLuc.HasValue)
+                                        {
+                                            @* Khách đã đến: hiện giờ thực tế, giờ hẹn để đối chiếu. *@
+                                            <strong>@d.NhanBanLuc.Value.ToString("dd/MM/yyyy HH:mm")</strong><small>Hẹn @d.GioDen.ToString("HH:mm")</small>
+                                        }
+                                        else
+                                        {
+                                            @d.GioDen.ToString("dd/MM/yyyy HH:mm")
+                                            @if (tre) { <small class="lt-con-lai tre">@ConLai(d.GioDen)</small> }
+                                        }
+                                    </td>
+                                    <td><strong>@d.KhachHang?.Ten</strong><small>@d.KhachHang?.DienThoai@(d.NguonDat == "Web" ? " · Website" : "")</small></td>
+                                    <td class="cot-so-nguoi">@d.SoNguoi</td>
+                                    <td><span class="le-tan-trang-thai lt-tt-@LopTrangThai(d.TrangThai)">@d.TrangThai</span>@if (d.BanAn != null) { <small>Bàn @d.BanAn.SoBan - Tầng @d.BanAn.Tang</small> }</td>
+                                    <td class="cot-tien"><partial name="_TienCoc" model="d" /></td>
+                                }
+                            </tr>
+                        }
+                        <tr class="lt-khong-ket-qua" @(Model.DanhSach.Any() ? "hidden" : null)><td colspan="8" class="le-tan-khong-co-du-lieu">Không có đặt chỗ phù hợp.</td></tr>
                     </tbody>
                 </table>
             </div>
 
-            @* Vùng chi tiết thay cho các cột thừa, theo đúng bố cục sổ đặt chỗ của demo. *@
-            <div class="le-tan-chi-tiet">
-                <strong>Bàn:</strong><span id="le-tan-chi-tiet-ban">Chọn một dòng để xem thông tin xếp bàn.</span>
-                <strong>Yêu cầu đặt món:</strong><span id="le-tan-chi-tiet-mon">Chọn một dòng để xem món khách đặt trước.</span>
-                <strong>Yêu cầu khác:</strong><span id="le-tan-chi-tiet-yeu-cau">Chọn một dòng để xem yêu cầu riêng.</span>
+            @* Vùng chi tiết của dòng đang chọn. *@
+            <div class="le-tan-chi-tiet lt-chi-tiet">
+                <strong>Bàn:</strong><span data-lt-ct="ban">Chọn một dòng để xem thông tin xếp bàn.</span>
+                <strong>Yêu cầu đặt món:</strong><span data-lt-ct="mon">Chọn một dòng để xem món khách đặt trước.</span>
+                <strong>Yêu cầu khác:</strong><span data-lt-ct="yeu-cau">Chọn một dòng để xem yêu cầu riêng.</span>
             </div>
         </section>
     </div>
-
-    @* Hộp thoại tạo mới được mở tại chỗ từ nút Thêm. *@
-    <section class="panel hidden le-tan-hop-thoai" id="dat-cho-moi">
-        <h2>Thêm đặt chỗ</h2>
-        <form asp-action="Tao" method="post" class="le-tan-bieu-mau">
-            <label>Ngày, giờ đến<input name="gioDen" type="datetime-local" value="@DateTime.Now.AddHours(2).ToString("yyyy-MM-ddTHH:mm")" required></label>
-            <label>Khách hàng<input name="khach" required></label>
-            <label>Số điện thoại<input name="sdt" inputmode="tel" required></label>
-            <label>Số người<input name="soNguoi" type="number" min="1" value="2" required></label>
-            <label>Bàn đặt trước<select name="banId"><option value="">Chưa xếp bàn</option>@foreach (var ban in danhSachBan) { <option value="@ban.Id">Bàn @ban.SoBan - Tầng @ban.Tang (@ban.SoCho chỗ)</option> }</select></label>
-            <label>Yêu cầu đặt món<textarea name="monDatTruoc" placeholder="Ghi tên món và số lượng nếu khách đặt trước"></textarea></label>
-            <label>Yêu cầu khác<textarea name="yeuCau" placeholder="Ví dụ: gần cửa sổ, phòng riêng"></textarea></label>
-            <div class="le-tan-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="dat-cho-moi">Hủy bỏ</button></div>
-        </form>
-    </section>
-
-    @foreach (var datCho in Model)
-    {
-        @* Hộp thoại xếp hoặc đổi bàn của từng đặt chỗ. *@
-        <section class="panel hidden le-tan-hop-thoai" id="xep-ban-@datCho.Id">
-            <h2>Xếp bàn cho @datCho.KhachHang?.Ten</h2>
-            <form asp-action="DoiBan" method="post" class="le-tan-bieu-mau">
-                <input type="hidden" name="id" value="@datCho.Id">
-                <label>Bàn<select name="banId" required>@foreach (var ban in danhSachBan) { <option value="@ban.Id" selected="@(ban.Id == datCho.BanAnId)">Bàn @ban.SoBan - Tầng @ban.Tang (@ban.SoCho chỗ chỗ)</option> }</select></label>
-                <p class="le-tan-goi-y">Khách đến lúc @datCho.GioDen.ToString("HH:mm dd/MM/yyyy"), gồm @datCho.SoNguoi người.</p>
-                <div class="le-tan-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="xep-ban-@datCho.Id">Hủy bỏ</button></div>
-            </form>
-        </section>
-
-        @* Hộp thoại đặt món trước và gửi vào Bếp/Bar khi đã đủ điều kiện. *@
-        <section class="panel hidden le-tan-hop-thoai" id="dat-mon-@datCho.Id">
-            <h2>Đặt món trước</h2>
-            <div class="le-tan-danh-sach-mon-da-chon">
-                @if (!datCho.ChiTietMon.Any()) { <p>Chưa có món đặt trước.</p> }
-                else { <ul>@foreach (var chiTietMon in datCho.ChiTietMon) { <li>@chiTietMon.MonAn.Ten x @chiTietMon.SoLuong</li> }</ul> }
-            </div>
-            <form asp-action="ThemMonDatTruoc" method="post" class="le-tan-bieu-mau">
-                <input type="hidden" name="id" value="@datCho.Id">
-                <label>Món ăn<select name="monId" required>@foreach (var mon in danhSachMon) { <option value="@mon.Id" disabled="@mon.HetMon">@mon.Ten</option> }</select></label>
-                <label>Số lượng<input name="soLuong" type="number" min="1" value="1" required></label>
-                <div class="le-tan-chan-hop"><button type="submit" class="primary">Thêm món</button><button type="button" data-toggle="dat-mon-@datCho.Id">Đóng</button></div>
-            </form>
-            @if (datCho.ChiTietMon.Any() && datCho.BanAnId.HasValue && !datCho.DaGuiBep)
-            {
-                <form asp-action="GuiBep" method="post" class="le-tan-form-phu" data-confirm="Gửi toàn bộ món đặt trước vào Bếp/Bar?"><input type="hidden" name="id" value="@datCho.Id"><button type="submit">Gửi Bếp / Bar</button></form>
-            }
-        </section>
-
-        @* Tiếp nhận khách được xác nhận trong hộp thoại để tránh ghi nhận nhầm. *@
-        <section class="panel hidden le-tan-hop-thoai" id="nhan-ban-@datCho.Id">
-            <h2>Nhận bàn</h2>
-            <form asp-action="NhanBan" method="post" class="le-tan-bieu-mau" data-confirm="Xác nhận khách đã nhận bàn và tạo order phục vụ?"><input type="hidden" name="id" value="@datCho.Id"><p>Khách @datCho.KhachHang?.Ten, @datCho.SoNguoi người, @(datCho.BanAn == null ? "chưa xếp bàn" : $"bàn {datCho.BanAn.SoBan}").</p><div class="le-tan-chan-hop"><button type="submit" class="primary">Xác nhận</button><button type="button" data-toggle="nhan-ban-@datCho.Id">Hủy bỏ</button></div></form>
-        </section>
-
-        @* Tiền cọc tách riêng để lễ tân không nhập chung với thông tin đặt chỗ. *@
-        <section class="panel hidden le-tan-hop-thoai" id="dat-coc-@datCho.Id">
-            <h2>Thu tiền đặt trước</h2>
-            <form asp-action="DatCoc" method="post" class="le-tan-bieu-mau"><input type="hidden" name="id" value="@datCho.Id"><p>Đã ghi nhận: <strong>@datCho.TienCoc.ToString("N0") đ</strong></p><label>Số tiền thu thêm<input name="soTien" type="number" min="1000" step="1000" required></label><div class="le-tan-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="dat-coc-@datCho.Id">Hủy bỏ</button></div></form>
-        </section>
-
-        @* Thay đổi chỉ cập nhật trường mà nghiệp vụ hiện có cho phép. *@
-        <section class="panel hidden le-tan-hop-thoai" id="sua-dat-cho-@datCho.Id">
-            <h2>Thay đổi đặt chỗ</h2>
-            <form asp-action="Sua" method="post" class="le-tan-bieu-mau"><input type="hidden" name="id" value="@datCho.Id"><label>Ngày, giờ đến<input name="gioDen" type="datetime-local" value="@datCho.GioDen.ToString("yyyy-MM-ddTHH:mm")" required></label><label>Số người<input name="soNguoi" type="number" min="1" value="@datCho.SoNguoi" required></label><label>Yêu cầu khác<textarea name="yeuCau">@datCho.YeuCau</textarea></label><div class="le-tan-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="sua-dat-cho-@datCho.Id">Hủy bỏ</button></div></form>
-        </section>
-
-        @* Hủy luôn yêu cầu xác nhận nội bộ trước khi gửi dữ liệu xuống máy chủ. *@
-        <section class="panel hidden le-tan-hop-thoai" id="huy-dat-cho-@datCho.Id">
-            <h2>Hủy đặt chỗ</h2>
-            <form asp-action="Huy" method="post" class="le-tan-bieu-mau" data-confirm="Bạn có chắc muốn hủy đặt chỗ này?"><input type="hidden" name="id" value="@datCho.Id"><p>Đặt chỗ của @datCho.KhachHang?.Ten lúc @datCho.GioDen.ToString("HH:mm dd/MM/yyyy") sẽ được chuyển sang trạng thái đã hủy.</p><div class="le-tan-chan-hop"><button type="submit" class="danger">Hủy đặt chỗ</button><button type="button" data-toggle="huy-dat-cho-@datCho.Id">Quay lại</button></div></form>
-        </section>
-    }
-
-    @* Sơ đồ bàn hiển thị trong hộp thoại, không rời màn hình Lễ tân. *@
-    <section class="panel hidden le-tan-hop-thoai le-tan-so-do-hop" id="so-do-le-tan">
-        <h2>Sơ đồ bàn nhà hàng</h2>
-        <div class="le-tan-so-do-ban">@foreach (var ban in danhSachBan) { <div><strong>Bàn @ban.SoBan</strong><span>Tầng @ban.Tang</span><small>@ban.SoCho chỗ</small></div> }</div>
-        <div class="le-tan-chan-hop"><button type="button" data-toggle="so-do-le-tan">Đóng</button></div>
-    </section>
 </section>
 
+@* ========================= POPUP ĐẶT CHỖ (thêm / thay đổi) ========================= *@
+<div class="enka-popup-chuan" id="lt-popup-dat-cho" hidden data-canh-bao-khi-dong="true">
+    <div class="enka-popup-cua-so lt-cua-so-dat-cho" role="dialog" aria-modal="true" aria-labelledby="lt-tieu-de-dat-cho">
+        <div class="enka-popup-dau"><h2 id="lt-tieu-de-dat-cho">Đặt chỗ</h2><button type="button" class="enka-popup-dong" data-dong-popup="lt-popup-dat-cho" aria-label="Đóng">×</button></div>
+        <form asp-action="Luu" method="post" id="lt-form-dat-cho" data-canh-bao-thay-doi data-confirm="Lưu thông tin đặt chỗ này?">
+            <div class="enka-popup-than lt-bieu-mau">
+                <input type="hidden" name="id" />
+                <input type="hidden" name="banId" />
+                <input type="hidden" name="monJson" />
+                <label>Ngày <input type="date" name="ngay" required /></label>
+                <label>Giờ đến <input type="time" name="gio" step="300" required /></label>
+                <div class="lt-hang-ban">
+                    <div class="lt-ban-da-chon"><span class="lt-nhan">Bàn</span><strong data-lt-ban-chon>Chưa xếp bàn</strong><button type="button" class="lt-lien-ket" data-lt-bo-ban hidden>Bỏ chọn</button></div>
+                    <button type="button" class="lt-nut xanh" data-lt-chon-ban-form>Xem sơ đồ</button>
+                </div>
+                @* Tóm tắt bàn trống theo đúng giờ khách đến, cập nhật khi đổi ngày, giờ, số người. *@
+                <p class="lt-tom-tat-ban" data-lt-tom-tat-ban>Chọn ngày và giờ để xem bàn trống.</p>
+                <label class="lt-goi-y-khach">Khách hàng <input name="khach" maxlength="100" autocomplete="off" required data-lt-goi-y="ten" />
+                    <span class="lt-danh-sach-goi-y" data-lt-danh-sach-goi-y hidden></span></label>
+                <label>Số điện thoại <input name="sdt" inputmode="tel" maxlength="15" pattern="[0-9 .+\-]{9,15}" autocomplete="off" required data-lt-goi-y="sdt" /></label>
+                <label>Số người
+                    <span class="lt-tang-giam">
+                        <button type="button" data-lt-giam aria-label="Giảm số người">−</button>
+                        <input type="number" name="soNguoi" min="1" max="500" value="2" required />
+                        <button type="button" data-lt-tang aria-label="Tăng số người">+</button>
+                    </span>
+                </label>
+                <label>Tiền cọc yêu cầu (đ)
+                    <input type="number" name="tienCocYeuCau" min="0" step="10000" value="0" />
+                    <small class="lt-goi-y-nho" data-lt-da-coc>Lễ tân chỉ ghi số cần cọc, Thu ngân thu tiền thực tế.</small>
+                </label>
+                <div class="lt-toan-dong lt-mon-dat">
+                    <div class="lt-mon-dat-dau"><span class="lt-nhan">Yêu cầu đặt món</span><button type="button" class="lt-nut cam" data-lt-xem-thuc-don>Xem thực đơn</button></div>
+                    <div class="lt-mon-tom-tat" data-lt-mon-tom-tat>Chưa có món đặt trước.</div>
+                </div>
+                <label class="lt-toan-dong">Yêu cầu khác <textarea name="yeuCau" maxlength="500" placeholder="Ví dụ: gần cửa sổ, có trẻ em, tổ chức sinh nhật"></textarea></label>
+            </div>
+            <div class="enka-popup-chan">
+                <button type="button" class="enka-nut" data-dong-popup="lt-popup-dat-cho">Hủy bỏ</button>
+                <button type="submit" class="enka-nut enka-nut-chinh">Cất</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ========================= POPUP XEM THỰC ĐƠN ========================= *@
+<div class="enka-popup-chuan" id="lt-popup-thuc-don" hidden>
+    <div class="enka-popup-cua-so lt-cua-so-thuc-don" role="dialog" aria-modal="true" aria-labelledby="lt-tieu-de-thuc-don">
+        <div class="enka-popup-dau"><h2 id="lt-tieu-de-thuc-don">Thực đơn</h2><button type="button" class="enka-popup-dong" data-dong-popup="lt-popup-thuc-don" aria-label="Đóng">×</button></div>
+        <div class="enka-popup-than lt-thuc-don">
+            <section class="lt-td-trai" aria-label="Thực đơn">
+                <div class="lt-td-loc">
+                    <select data-lt-td-nhom aria-label="Nhóm món"><option value="">Tất cả nhóm</option></select>
+                    <input type="search" placeholder="Tìm món (gõ không dấu hoặc chữ cái đầu)" data-lt-td-tim aria-label="Tìm món" />
+                </div>
+                <div class="lt-td-bang">
+                    <table>
+                        <thead><tr><th>Món</th><th class="so">Đơn giá</th><th class="nut"></th></tr></thead>
+                        <tbody data-lt-td-ds></tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="lt-td-phai" aria-label="Món đã chọn">
+                <div class="lt-td-bang">
+                    <table>
+                        <thead><tr><th>Món</th><th class="sl">Số lượng</th><th class="nut"></th></tr></thead>
+                        <tbody data-lt-td-chon></tbody>
+                    </table>
+                </div>
+                <p class="lt-goi-y-nho">Chuột phải (hoặc giữ lâu) vào món đã chọn để thêm ghi chú nhanh.</p>
+                <div class="lt-td-tong">Tổng tiền <strong data-lt-td-tong>0 đ</strong></div>
+            </section>
+        </div>
+        <div class="enka-popup-chan">
+            <button type="button" class="enka-nut" data-dong-popup="lt-popup-thuc-don">Hủy bỏ</button>
+            <button type="button" class="enka-nut enka-nut-chinh" data-lt-td-dong-y>Đồng ý</button>
+        </div>
+    </div>
+</div>
+
+@* Menu chuột phải: chỉ có Ghi chú nhanh. *@
+<div class="lt-menu-phai" data-lt-menu-phai hidden role="menu"><button type="button" role="menuitem" data-lt-mo-ghi-chu>✎ Ghi chú nhanh</button></div>
+
+@* ========================= POPUP GHI CHÚ NHANH ========================= *@
+<div class="enka-popup-chuan" id="lt-popup-ghi-chu" hidden>
+    <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="lt-tieu-de-ghi-chu">
+        <div class="enka-popup-dau"><h2 id="lt-tieu-de-ghi-chu">Ghi chú nhanh</h2><button type="button" class="enka-popup-dong" data-dong-popup="lt-popup-ghi-chu" aria-label="Đóng">×</button></div>
+        <div class="enka-popup-than">
+            <p class="lt-goi-y-nho" data-lt-gc-mon></p>
+            <div class="lt-the-goi-y">
+                @foreach (var goiY in new[] { "Ít cay", "Không cay", "Không hành", "Ít đá", "Mang ra sau", "Làm nhanh" })
+                {
+                    <button type="button" data-lt-gc-them="@goiY">@goiY</button>
+                }
+            </div>
+            <textarea class="lt-o-ghi-chu" maxlength="250" rows="3" placeholder="Nhập ghi chú cho món" data-lt-gc-noi-dung></textarea>
+        </div>
+        <div class="enka-popup-chan">
+            <button type="button" class="enka-nut" data-dong-popup="lt-popup-ghi-chu">Hủy bỏ</button>
+            <button type="button" class="enka-nut enka-nut-chinh" data-lt-gc-dong-y>Đồng ý</button>
+        </div>
+    </div>
+</div>
+
+@* ========================= POPUP HỦY ĐẶT CHỖ ========================= *@
+<div class="enka-popup-chuan" id="lt-popup-huy" hidden>
+    <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="lt-tieu-de-huy">
+        <div class="enka-popup-dau lt-dau-do"><h2 id="lt-tieu-de-huy">Hủy đặt chỗ</h2><button type="button" class="enka-popup-dong" data-dong-popup="lt-popup-huy" aria-label="Đóng">×</button></div>
+        <form asp-action="Huy" method="post" data-confirm="Bạn chắc chắn muốn hủy đặt chỗ này?">
+            <div class="enka-popup-than lt-bieu-mau">
+                <input type="hidden" name="id" />
+                <p class="lt-toan-dong" data-lt-huy-thong-tin></p>
+                <label class="lt-toan-dong">Lý do hủy
+                    <select name="lyDo">
+                        <option>Khách báo hủy</option>
+                        <option>Khách không đến</option>
+                        <option>Nhập trùng / nhập nhầm</option>
+                        <option>Nhà hàng không đáp ứng được</option>
+                    </select>
+                </label>
+                @* Chỉ hiện khi phiếu đã có tiền cọc Thu ngân đã thu. Mặc định giữ cọc. *@
+                <fieldset class="lt-toan-dong lt-xu-ly-coc" data-lt-xu-ly-coc hidden>
+                    <legend>Tiền cọc đã thu: <strong data-lt-huy-coc></strong></legend>
+                    <label class="lt-chon"><input type="radio" name="xuLyCoc" value="Giữ cọc" checked /> Giữ cọc <small>(mặc định, theo chính sách nhà hàng)</small></label>
+                    <label class="lt-chon"><input type="radio" name="xuLyCoc" value="Hoàn cọc" /> Hoàn cọc cho khách <small>(cần Quản lý đồng ý, Thu ngân chi tiền)</small></label>
+                </fieldset>
+            </div>
+            <div class="enka-popup-chan">
+                <button type="button" class="enka-nut" data-dong-popup="lt-popup-huy">Quay lại</button>
+                <button type="submit" class="enka-nut lt-nut-nguy-hiem">Hủy đặt chỗ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Biểu mẫu ẩn cho các thao tác một chạm; vẫn qua popup xác nhận trước khi gửi. *@
+<form asp-action="XepBan" method="post" id="lt-form-xep-ban" hidden data-confirm=""><input type="hidden" name="id" /><input type="hidden" name="banId" /></form>
+<form asp-action="NhanBan" method="post" id="lt-form-nhan-ban" hidden data-confirm=""><input type="hidden" name="id" /></form>
+<form asp-action="GuiBep" method="post" id="lt-form-gui-bep" hidden data-confirm=""><input type="hidden" name="id" /></form>
+<form asp-action="LuuMon" method="post" id="lt-form-luu-mon" hidden data-confirm=""><input type="hidden" name="id" /><input type="hidden" name="monJson" /></form>
+
+@* Thực đơn cho popup Xem thực đơn. *@
+<script type="application/json" id="lt-du-lieu-thuc-don">@Html.Raw(JsonSerializer.Serialize(Model.ThucDon.Select(m => new { id = m.Id, ten = m.Ten, nhom = m.Nhom, gia = m.Gia, donVi = m.DonVi, het = m.HetMon })))</script>
+
+<partial name="~/Views/Shared/Util/SoDo/_PopUpSoDo.cshtml" />
+
 @section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
     <script src="~/js/le-tan.js" asp-append-version="true"></script>
 }

@@ -44,6 +44,8 @@
 <div class="toolbar cashier-tools">
     <a class="primary" asp-action="CaLamViec">@(ca == null ? "Mở ca làm việc" : "Kiểm tra ca")</a>
     <a asp-action="HoaDons">Danh sách hóa đơn</a>
+    <a asp-action="TienCoc">Tiền cọc đặt chỗ</a>
+    <button type="button" data-tn-so-do>Sơ đồ bàn</button>
     <form asp-action="Index" method="get">
         <input name="tim" placeholder="Tìm bàn / Order"><button>Tìm kiếm</button>
     </form>
@@ -76,6 +78,12 @@
     }
 </div>
 
+@* Popup sơ đồ bàn dùng chung, Thu ngân chỉ xem tình trạng bàn. *@
+<partial name="~/Views/Shared/Util/SoDo/_PopUpSoDo.cshtml" />
+
 @section Scripts {
     <script src="~/js/thong-bao-thanh-toan.js" asp-append-version="true"></script>
+    <script>
+        document.querySelector('[data-tn-so-do]')?.addEventListener('click', () => window.EnkaSoDo.mo({ cheDo: 'xem' }));
+    </script>
 }

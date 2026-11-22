@@ -20,12 +20,14 @@ public class KhachController(NhaHangDbContext db) : Controller
         return View();
     }
 
-    // Hiển thị thực đơn công khai tại trang riêng, tách khỏi trang chủ.
+    // Hiển thị thực đơn công khai: toàn bộ món đang bán, view tự gom theo cột Nhóm do Quản lý đặt.
+    // Chỉ đọc dữ liệu; cấu hình nhà hàng dùng cho khối đặt bàn và thông tin liên hệ cuối trang.
     [HttpGet]
     public async Task<IActionResult> ThucDon()
     {
         var mon = await db.MonAns.Where(x => x.DangBan && !x.HetMon && !x.KhongHienThiTrenThucDon)
-            .OrderBy(x => x.Nhom).ThenBy(x => x.Ten).Take(150).ToListAsync();
+            .OrderBy(x => x.Nhom).ThenBy(x => x.ThuTuHienThi).ThenBy(x => x.Ten).Take(500).ToListAsync();
+        ViewBag.NhaHang = await db.CauHinhNhaHangs.FindAsync(1) ?? new CauHinhNhaHang();
         return View(mon);
     }
 
@@ -57,6 +59,14 @@ public class KhachController(NhaHangDbContext db) : Controller
         await db.SaveChangesAsync();
         this.ThanhCong("Tin nhắn đã được gửi đến Lễ tân. Bạn có thể tiếp tục hội thoại tại trang này.");
         return RedirectToAction(nameof(HoiThoai), new { ma = hoiThoai.MaTraCuu });
+    }
+
+    // Hiển thị trang "Về chúng tôi"; chỉ đọc cấu hình nhà hàng để in địa chỉ, giờ mở cửa, liên hệ ở chân trang.
+    [HttpGet]
+    public async Task<IActionResult> VeChungToi()
+    {
+        var nhaHang = await db.CauHinhNhaHangs.FindAsync(1) ?? new CauHinhNhaHang();
+        return View(nhaHang);
     }
 
     // Hiển thị trang đặt chỗ riêng; khách không phải nhập biểu mẫu trong popup trang chủ.

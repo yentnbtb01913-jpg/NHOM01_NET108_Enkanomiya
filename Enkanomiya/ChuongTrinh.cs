@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using QuanLyNhaHangMVC.Data;
 using QuanLyNhaHangMVC.DAL;
 using QuanLyNhaHangMVC.Services.Ai;
+using QuanLyNhaHangMVC.Util;
 
 // Khởi tạo website Enkanomiya theo mô hình ASP.NET Core MVC và SQL Server.
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +25,8 @@ builder.Services.AddDbContext<NhaHangDbContext>(luaChon =>
 {
     luaChon.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
+// DBUtil dùng cùng chuỗi kết nối, nhưng các luồng hiện có vẫn tiếp tục dùng DbContext như trước.
+DbUtil.CauHinhChuoiKetNoi(builder.Configuration.GetConnectionString("DefaultConnection"));
 
 // Xác thực bằng cookie; chỉ máy chủ được quyết định quyền truy cập thực tế.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

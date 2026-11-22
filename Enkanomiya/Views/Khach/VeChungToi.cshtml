@@ -1,0 +1,105 @@
+@model CauHinhNhaHang
+@{
+    Layout = "_BoCucKhach";
+    ViewData["Title"] = "Về chúng tôi | Enkanomiya";
+    var tenNhaHang = string.IsNullOrWhiteSpace(Model.Ten) ? "Enkanomiya" : Model.Ten;
+    var diaChi = string.IsNullOrWhiteSpace(Model.DiaChi) ? "Địa chỉ đang cập nhật" : Model.DiaChi;
+    var dienThoai = string.IsNullOrWhiteSpace(Model.DienThoai) ? "Số điện thoại đang cập nhật" : Model.DienThoai;
+    var email = string.IsNullOrWhiteSpace(Model.Email) ? "Email đang cập nhật" : Model.Email;
+    ViewData["DienThoaiNhaHang"] = Model.DienThoai;
+}
+@* Trang "Về chúng tôi": mở đầu → tầm nhìn & sứ mệnh → câu chuyện thương hiệu → triết lý thương hiệu → chân trang.
+   Nội dung chữ trong trang có thể chỉnh trực tiếp tại file này. *@
+
+@* 1. Mở đầu: ảnh nướng hải sản toàn chiều ngang, chữ "Về Chúng Tôi" xếp so le ở giữa. *@
+<section class="khach-vct-mo-dau" aria-labelledby="tieu-de-ve-chung-toi">
+    @* Tiêu đề ghép chữ: chữ cái lớn (C, T) ôm các chữ nhỏ bên phải, giống kiểu chữ trang trí của mẫu. *@
+    <h1 class="khach-vct-ghep khach-vct-ghep-lon" id="tieu-de-ve-chung-toi" aria-label="Về chúng tôi">
+        <span class="khach-vct-cum" aria-hidden="true" data-hieu-ung="trai" data-tre="150">
+            <span class="khach-vct-chu-lon">C</span>
+            <span class="khach-vct-chu-nho"><span class="khach-vct-chu-tren">Về</span><span>húng</span></span>
+        </span>
+        <span class="khach-vct-cum khach-vct-cum-sau" aria-hidden="true" data-hieu-ung="phai" data-tre="450">
+            <span class="khach-vct-chu-lon">T</span>
+            <span class="khach-vct-chu-nho"><span>ôi</span></span>
+        </span>
+    </h1>
+</section>
+
+@* 2. Tầm nhìn & sứ mệnh: nền xanh biển có tranh nét làng chài hai bên. *@
+<section class="khach-vct-tam-nhin" aria-labelledby="tieu-de-tam-nhin">
+    <nav class="khach-vct-duong-dan" aria-label="Đường dẫn">
+        <a asp-controller="Khach" asp-action="Index">Trang chủ</a> / <span>Về chúng tôi</span>
+    </nav>
+    <h2 class="khach-vct-ghep khach-vct-ghep-vua" data-hieu-ung="phong" id="tieu-de-tam-nhin" aria-label="Tầm nhìn và sứ mệnh">
+        <span class="khach-vct-cum" aria-hidden="true">
+            <span class="khach-vct-chu-lon">N</span>
+            <span class="khach-vct-chu-nho"><span class="khach-vct-chu-tren">Tầm</span><span>hìn</span></span>
+        </span>
+        <span class="khach-vct-va" aria-hidden="true">&amp;</span>
+        <span class="khach-vct-cum" aria-hidden="true">
+            <span class="khach-vct-chu-lon">M</span>
+            <span class="khach-vct-chu-nho"><span class="khach-vct-chu-tren">Sứ</span><span>ệnh</span></span>
+        </span>
+    </h2>
+    <p class="khach-vct-tam-nhin-noi-dung" data-hieu-ung="len" data-tre="200">
+        Với tầm nhìn trở thành điểm hẹn ẩm thực biển được yêu mến, @tenNhaHang mang sứ mệnh đưa hương vị tươi ngon của biển cả
+        đến gần hơn với mọi người; lan tỏa niềm vui sum họp qua những bữa ăn chỉn chu, không gian thoáng đãng và sự phục vụ tận tâm.
+    </p>
+</section>
+
+@* 3. Câu chuyện thương hiệu: ảnh thuyền gỗ bên trái, nội dung bên phải, nền kem có họa tiết sóng. *@
+<section class="khach-vct-cau-chuyen" aria-labelledby="tieu-de-cau-chuyen">
+    <div class="khach-vct-cau-chuyen-anh" data-hieu-ung="trai">
+        <img src="~/images/ve-chung-toi/vct-cau-chuyen.png" alt="Mô hình thuyền đánh cá bằng gỗ trên bệ đá" loading="lazy" />
+    </div>
+    <div class="khach-vct-cau-chuyen-chu" data-hieu-ung="phai" data-tre="150">
+        <h2 id="tieu-de-cau-chuyen">Câu chuyện thương hiệu</h2>
+        <p>
+            @tenNhaHang bắt đầu từ những chuyến thuyền ra khơi lúc rạng sáng của làng chài ven biển. Mỗi mẻ lưới trở về mang theo
+            tôm, cá, mực còn tươi rói, được người dân chế biến ngay bên bờ bằng than hồng, chút muối biển và những loại rau thơm quen thuộc.
+            Hương vị mộc mạc ấy trở thành ký ức của biết bao bữa cơm sum vầy.
+        </p>
+        <p>
+            Từ ký ức đó, @tenNhaHang ra đời với mong muốn giữ trọn vị ngọt tự nhiên của hải sản trong từng món ăn. Chúng tôi chọn nguyên liệu
+            mỗi ngày, chế biến chỉn chu và phục vụ bằng sự tận tâm, để mỗi lần ghé thăm là một khoảnh khắc trọn vẹn bên biển
+            cùng gia đình và bạn bè.
+        </p>
+    </div>
+</section>
+
+@* 4. Triết lý thương hiệu: nền xanh biển đậm, hoa văn sóng vàng hai bên, 3 mục ẩm thực / con người / không gian. *@
+<section class="khach-vct-triet-ly" aria-labelledby="tieu-de-triet-ly">
+    <img class="khach-vct-hoa-van khach-vct-hoa-van-trai" src="~/images/ve-chung-toi/vct-hoa-van.png" alt="" aria-hidden="true" />
+    <img class="khach-vct-hoa-van khach-vct-hoa-van-phai" src="~/images/ve-chung-toi/vct-hoa-van.png" alt="" aria-hidden="true" />
+    <div class="khach-vct-triet-ly-noi-dung">
+        <h2 id="tieu-de-triet-ly" data-hieu-ung="len">Triết lý thương hiệu</h2>
+        <p>@tenNhaHang mang đến trải nghiệm ẩm thực bằng triết lý và niềm tin về tinh thần <strong>"Trọn Vị Biển"</strong>.</p>
+        <p>Sự tươi ngon của biển cả, bàn tay tận tâm của con người và không gian thoáng đãng hòa quyện để mỗi bữa ăn tại @tenNhaHang trở thành một kỷ niệm đáng nhớ.</p>
+        <div class="khach-vct-luoi-triet-ly">
+            <article class="khach-vct-muc-triet-ly khach-hien-dan">
+                <img src="~/images/ve-chung-toi/vct-triet-ly-am-thuc.jpg" alt="Mâm hải sản tươi tại Enkanomiya" loading="lazy" />
+                <h3>Ẩm thực</h3>
+                <p>Hải sản được chọn lựa mỗi ngày, chế biến theo cách giữ trọn vị ngọt tự nhiên. <strong>"Trọn Vị Biển"</strong> là sự kết hợp giữa nét mộc mạc làng chài và sự tinh tế trong từng món ăn.</p>
+            </article>
+            <article class="khach-vct-muc-triet-ly khach-hien-dan">
+                <img src="~/images/ve-chung-toi/vct-triet-ly-con-nguoi.jpg" alt="Nhân viên Enkanomiya phục vụ món ăn" loading="lazy" />
+                <h3>Con người</h3>
+                <p>Tinh thần <strong>"Trọn Vị Biển"</strong> đến từ sự chu đáo của đầu bếp và người phục vụ; là nụ cười, sự lắng nghe và niềm vui được chăm sóc từng vị khách.</p>
+            </article>
+            <article class="khach-vct-muc-triet-ly khach-hien-dan">
+                <img src="~/images/ve-chung-toi/vct-triet-ly-khong-gian.jpg" alt="Không gian nhà hàng hướng biển" loading="lazy" />
+                <h3>Không gian</h3>
+                <p>Không gian mở hướng biển với gỗ ấm, ánh sáng tự nhiên và gió trời, mang đến cảm giác thư thả, gần gũi cho những cuộc gặp gỡ và sẻ chia.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+@* 5. Chân trang: logo, địa chỉ, giờ mở cửa, liên hệ (lấy từ cấu hình nhà hàng). *@
+<footer class="khach-vct-chan-trang" id="lien-he">
+    <div class="khach-vct-chan-trang-logo" data-hieu-ung="len"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
+    <div data-hieu-ung="len"><h2>Địa chỉ</h2><p>@diaChi</p></div>
+    <div data-hieu-ung="len"><h2>Thời gian mở cửa</h2><p>@Model.GioMo – @Model.GioDong</p><p>Hàng ngày</p></div>
+    <div data-hieu-ung="len"><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
+</footer>

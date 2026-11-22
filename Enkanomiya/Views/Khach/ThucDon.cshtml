@@ -1,35 +1,298 @@
 @model List<MonAn>
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment MoiTruong
 @{
     Layout = "_BoCucKhach";
     ViewData["Title"] = "Thực đơn | Enkanomiya";
-    var anhMon = new[] { "khach-am-thuc-1.jpg", "khach-am-thuc-2.jpg", "khach-am-thuc-3.jpg" };
-    var viTriAnh = 0;
+    var nhaHang = ViewBag.NhaHang as CauHinhNhaHang ?? new CauHinhNhaHang();
+    var tenNhaHang = string.IsNullOrWhiteSpace(nhaHang.Ten) ? "Enkanomiya" : nhaHang.Ten;
+    var diaChi = string.IsNullOrWhiteSpace(nhaHang.DiaChi) ? "Địa chỉ đang cập nhật" : nhaHang.DiaChi;
+    var dienThoai = string.IsNullOrWhiteSpace(nhaHang.DienThoai) ? "Số điện thoại đang cập nhật" : nhaHang.DienThoai;
+    var soGoi = new string((nhaHang.DienThoai ?? "").Where(char.IsDigit).ToArray());
+    var email = string.IsNullOrWhiteSpace(nhaHang.Email) ? "Email đang cập nhật" : nhaHang.Email;
+    ViewData["DienThoaiNhaHang"] = nhaHang.DienThoai;
+
+    // Combo hiển thị ở trang đôi riêng; các món còn lại gom theo cột Nhóm do Quản lý tự đặt.
+    var danhSachCombo = Model.Where(LaCombo).OrderBy(x => x.ThuTuHienThi).ThenBy(x => x.Ten).ToList();
+    var danhSachNhom = Model.Where(x => !LaCombo(x))
+        .GroupBy(x => ChuanHoaTenNhom(x.Nhom))
+        .Select(nhom => new
+        {
+            Ma = TaoMaNhom(nhom.Key),
+            // Lấy cách viết xuất hiện nhiều nhất làm tên hiển thị của nhóm.
+            Ten = nhom.GroupBy(x => (x.Nhom ?? "").Trim()).OrderByDescending(x => x.Count()).First().Key is { Length: > 0 } tenNhom ? tenNhom : "Khác",
+            Mon = nhom.OrderBy(x => x.ThuTuHienThi).ThenBy(x => x.Ten).ToList()
+        })
+        .OrderBy(nhom => ThuTuUuTien(nhom.Ma)).ThenBy(nhom => nhom.Ten)
+        .ToList();
+    var viTriNhom = 0;
 }
-@* Trang thực đơn công khai, tách riêng khỏi trang chủ. *@
-<section class="khach-thuc-don khach-khoi" aria-labelledby="tieu-de-thuc-don">
-    <div class="khach-tieu-de-giua khach-hien-dan">
-        <p class="khach-nhan-de">THỰC ĐƠN</p>
-        <h2 id="tieu-de-thuc-don">Những lựa chọn được yêu thích</h2>
-        <p>Món ăn hiển thị theo dữ liệu đang bán trong hệ thống.</p>
-    </div>
-    <div class="khach-luoi-mon">
-        @foreach (var mon in Model.Take(6))
+@functions {
+    // Thứ tự ưu tiên các nhóm quen thuộc; nhóm mới do Quản lý tạo xếp sau theo tên.
+    private static readonly string[] ThuTuNhomQuenThuoc = { "khai-vi", "sushi", "mon-an", "mon-chinh", "trang-mieng", "do-uong" };
+
+    // Tên tiếng Anh gợi ý cho các nhóm quen thuộc (dòng nhỏ dưới tiêu đề nhóm).
+    private static readonly Dictionary<string, string> TenTiengAnhNhom = new()
+    {
+        ["khai-vi"] = "Appetizers", ["sushi"] = "Sushi & Sashimi", ["mon-an"] = "Main dishes", ["mon-chinh"] = "Main dishes",
+        ["trang-mieng"] = "Desserts", ["do-uong"] = "Beverages", ["goi"] = "Salads", ["hai-san"] = "Seafood", ["khac"] = "Others"
+    };
+
+    // Món thuộc trang Combo khi Loại món là Combo hoặc được xếp vào nhóm tên "Combo".
+    private static bool LaCombo(MonAn mon) =>
+        string.Equals(mon.LoaiMon, "Combo", StringComparison.OrdinalIgnoreCase) || TaoMaNhom(mon.Nhom) == "combo";
+
+    // Gộp các tên nhóm chỉ khác hoa/thường hoặc khoảng trắng thừa ("Sushi", "sushi ").
+    private static string ChuanHoaTenNhom(string? ten)
+    {
+        var ketQua = string.Join(' ', (ten ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+        return ketQua.Length > 0 ? ketQua : "khác";
+    }
+
+    // Tạo mã không dấu cho nhóm: dùng làm #neo cuộn trang và tên file ảnh bìa (td-nhom-{ma}.jpg).
+    private static string TaoMaNhom(string? ten)
+    {
+        var chuoi = (ten ?? "").Trim().ToLowerInvariant().Replace('đ', 'd').Normalize(System.Text.NormalizationForm.FormD);
+        var ketQua = new System.Text.StringBuilder();
+        foreach (var kyTu in chuoi)
         {
-            var anhHienThi = anhMon[viTriAnh % anhMon.Length];
-            viTriAnh++;
-            <article class="khach-the-mon khach-hien-dan">
-                <img src="~/images/@anhHienThi" alt="@mon.Ten" />
-                <div class="khach-the-mon-noi-dung">
-                    <p>@mon.Nhom</p>
-                    <h3>@mon.Ten</h3>
-                    <span>@mon.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</span>
-                </div>
-            </article>
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(kyTu) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            if (char.IsLetterOrDigit(kyTu)) ketQua.Append(kyTu);
+            else if (ketQua.Length > 0 && ketQua[^1] != '-') ketQua.Append('-');
         }
-        @if (!Model.Any())
-        {
-            <article class="khach-the-mon khach-hien-dan"><img src="~/images/khach-am-thuc-1.jpg" alt="Món ăn đang cập nhật" /><div class="khach-the-mon-noi-dung"><p>ĐANG CẬP NHẬT</p><h3>Thực đơn Enkanomiya</h3><span>Liên hệ để biết thêm</span></div></article>
-        }
+        var ma = ketQua.ToString().Trim('-');
+        return ma.Length == 0 ? "khac" : ma;
+    }
+
+    private static int ThuTuUuTien(string ma)
+    {
+        var viTri = Array.IndexOf(ThuTuNhomQuenThuoc, ma);
+        return viTri < 0 ? ThuTuNhomQuenThuoc.Length : viTri;
+    }
+
+    // Định dạng giá kiểu "69.000 đ/suất".
+    private static string DinhDangGia(MonAn mon) =>
+        mon.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) + " đ" +
+        (string.IsNullOrWhiteSpace(mon.DonVi) ? "" : "/" + mon.DonVi.Trim().ToLowerInvariant());
+
+    // Chỉ dùng ảnh món khi file thật sự tồn tại trong wwwroot/images/mon-an, tránh ảnh vỡ.
+    private bool CoAnhMon(MonAn mon) =>
+        !string.IsNullOrWhiteSpace(mon.Anh) &&
+        System.IO.File.Exists(System.IO.Path.Combine(MoiTruong.WebRootPath, "images", "mon-an", System.IO.Path.GetFileName(mon.Anh)));
+
+    // Ảnh bìa riêng của nhóm nếu có file td-nhom-{ma}.jpg, ngược lại dùng ảnh bìa mặc định.
+    private string AnhBiaNhom(string ma) =>
+        System.IO.File.Exists(System.IO.Path.Combine(MoiTruong.WebRootPath, "images", "thuc-don", $"td-nhom-{ma}.jpg"))
+            ? $"/images/thuc-don/td-nhom-{ma}.jpg" : "/images/thuc-don/td-bia-mac-dinh.jpg";
+}
+@* Trang Thực đơn công khai (bố cục theo menu mẫu): mở đầu → lời mở đầu → thanh chọn nhóm → mỗi nhóm một trang đôi
+   → combo → đặt bàn & liên hệ → chân trang. Danh sách món lấy trực tiếp từ dữ liệu Quản lý đang bán. *@
+
+@* 1. Mở đầu: ảnh nền món ăn, tiêu đề và đường dẫn ở giữa. *@
+<section class="khach-td-mo-dau" aria-labelledby="tieu-de-thuc-don">
+    <div class="khach-td-mo-dau-chu">
+        <h1 id="tieu-de-thuc-don" data-hieu-ung="len" data-tre="100">Thực đơn</h1>
+        <nav class="khach-td-duong-dan" aria-label="Đường dẫn" data-hieu-ung="len" data-tre="300">
+            <a asp-controller="Khach" asp-action="Index">Trang chủ</a> / <span>Thực đơn</span>
+        </nav>
     </div>
-    <a class="khach-nut khach-nut-toi khach-can-giua" asp-controller="Khach" asp-action="DatCho">Đặt bàn ngay</a>
 </section>
+
+@* 2. Lời mở đầu: 3 cột — nền xanh có tiêu đề, trang giấy kể chuyện song ngữ, ảnh làng chài in lưới. *@
+<section class="khach-td-loi-mo-dau" aria-labelledby="tieu-de-loi-mo-dau">
+    <div class="khach-td-loi-mo-dau-trai">
+        <div data-hieu-ung="phong">
+            <h2 id="tieu-de-loi-mo-dau">Lời mở đầu</h2>
+            <div class="khach-td-ba-hoa-van" aria-hidden="true">
+                <img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" /><img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" /><img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" />
+            </div>
+        </div>
+    </div>
+    <div class="khach-td-giay khach-td-loi-mo-dau-giua">
+        <img class="khach-td-bieu-tuong" src="~/images/thuc-don/td-bieu-tuong-tron.png" alt="Tranh khắc thuyền đánh cá" data-hieu-ung="phong" />
+        <img class="khach-td-chu-ky" src="~/images/enka-ten.png" alt="@tenNhaHang" data-hieu-ung="len" data-tre="150" />
+        <div class="khach-td-loi-ke" data-hieu-ung="len" data-tre="250">
+            <p>
+                @tenNhaHang bắt đầu từ những chuyến thuyền ra khơi lúc rạng sáng của làng chài ven biển. Mỗi mẻ lưới trở về mang theo tôm, cá, mực
+                còn tươi rói, được chế biến ngay bên bờ bằng than hồng, chút muối biển và những loại rau thơm quen thuộc. Hương vị mộc mạc ấy
+                trở thành ký ức của biết bao bữa cơm sum vầy.
+            </p>
+            <p>
+                Thực đơn này được chắt lọc từ ký ức đó: hải sản chọn lựa mỗi ngày, chế biến chỉn chu để giữ trọn vị ngọt tự nhiên của biển cả,
+                kết hợp nét tinh tế của ẩm thực Nhật Bản. Mời bạn cùng bắt đầu hành trình "Trọn vị biển" của chúng tôi…
+            </p>
+            <p class="khach-td-tieng-anh" lang="en">
+                @tenNhaHang began with the fishing boats that set out at dawn from a small seaside village. Every catch brought home fresh
+                prawns, fish and squid, grilled right on the shore over glowing charcoal with sea salt and fragrant herbs.
+            </p>
+            <p class="khach-td-tieng-anh" lang="en">
+                This menu is drawn from those memories: seafood selected every day, carefully prepared to keep the natural sweetness of the sea,
+                with a touch of Japanese refinement. Welcome to our journey of the full flavor of the sea…
+            </p>
+        </div>
+    </div>
+    <div class="khach-td-loi-mo-dau-phai" role="img" aria-label="Tranh làng chài in lưới"></div>
+</section>
+
+@* 3. Thanh chọn nhóm món: dính dưới header, bấm để cuộn tới nhóm; nút tự sinh theo cột Nhóm. *@
+@if (danhSachNhom.Count + (danhSachCombo.Count > 0 ? 1 : 0) > 1)
+{
+    <nav class="khach-td-thanh-nhom" aria-label="Chọn nhóm món" data-thanh-nhom>
+        <div class="khach-td-thanh-nhom-trong">
+            @foreach (var nhom in danhSachNhom)
+            {
+                <a href="#nhom-@nhom.Ma" data-nut-nhom="nhom-@nhom.Ma">@nhom.Ten</a>
+            }
+            @if (danhSachCombo.Count > 0)
+            {
+                <a href="#nhom-combo" data-nut-nhom="nhom-combo">Combo</a>
+            }
+        </div>
+    </nav>
+}
+
+@* 4. Mỗi nhóm một trang đôi: ảnh bìa nhóm, dải hoa văn dọc, trang giấy liệt kê món. Nhóm chẵn đổi bên ảnh. *@
+@foreach (var nhom in danhSachNhom)
+{
+    var monCoAnh = nhom.Mon.Where(CoAnhMon).ToList();
+    var dangLuoi = monCoAnh.Count > 0;
+    var monNoiBat = dangLuoi ? nhom.Mon.FirstOrDefault(x => x.LaMonDacTrung && CoAnhMon(x)) : null;
+    var tenTiengAnh = TenTiengAnhNhom.TryGetValue(nhom.Ma, out var tenTA) ? tenTA : null;
+    viTriNhom++;
+    <section class="khach-td-trang-doi @(viTriNhom % 2 == 0 ? "khach-td-dao" : "")" id="nhom-@nhom.Ma" data-khoi-nhom aria-labelledby="tieu-de-nhom-@nhom.Ma">
+        <div class="khach-td-bia" style="background-image: url('@AnhBiaNhom(nhom.Ma)')" data-hieu-ung="@(viTriNhom % 2 == 0 ? "phai" : "trai")">
+            <div class="khach-td-bia-chu">
+                <p class="khach-td-bia-ten" aria-hidden="true">@nhom.Ten</p>
+                @if (tenTiengAnh != null) { <p class="khach-td-bia-phu" lang="en">@tenTiengAnh</p> }
+            </div>
+        </div>
+        <div class="khach-td-dai" aria-hidden="true"></div>
+        <div class="khach-td-giay khach-td-noi-dung-nhom">
+            <header class="khach-td-dau-nhom">
+                <img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" aria-hidden="true" />
+                <div>
+                    <h2 id="tieu-de-nhom-@nhom.Ma">@nhom.Ten</h2>
+                    @if (tenTiengAnh != null) { <p lang="en">@tenTiengAnh</p> }
+                </div>
+            </header>
+
+            @if (dangLuoi)
+            {
+                @* Lưới món có ảnh tròn; món đặc trưng hiện thành ô lớn có nhãn "Nên thử". *@
+                <div class="khach-td-luoi-mon">
+                    @foreach (var mon in nhom.Mon.Where(x => x != monNoiBat))
+                    {
+                        <article class="khach-td-mon" data-hieu-ung="len">
+                            @if (CoAnhMon(mon))
+                            {
+                                <img class="khach-td-mon-anh" src="~/images/mon-an/@System.IO.Path.GetFileName(mon.Anh)" alt="@mon.Ten" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="khach-td-mon-anh khach-td-mon-anh-trong" aria-hidden="true"></span>
+                            }
+                            <h3>@mon.Ten</h3>
+                            @if (!string.IsNullOrWhiteSpace(mon.TenNgonNguKhac)) { <p class="khach-td-mon-phu" lang="en">@mon.TenNgonNguKhac</p> }
+                            <p class="khach-td-mon-gia">@DinhDangGia(mon)</p>
+                        </article>
+                    }
+                    @if (monNoiBat != null)
+                    {
+                        <article class="khach-td-mon-noi-bat" data-hieu-ung="phong">
+                            <span class="khach-td-nhan-nen-thu">Nên thử</span>
+                            <img src="~/images/mon-an/@System.IO.Path.GetFileName(monNoiBat.Anh)" alt="@monNoiBat.Ten" loading="lazy" />
+                            <div class="khach-td-mon-noi-bat-chu">
+                                <h3>@monNoiBat.Ten</h3>
+                                @if (!string.IsNullOrWhiteSpace(monNoiBat.TenNgonNguKhac)) { <p class="khach-td-mon-phu" lang="en">@monNoiBat.TenNgonNguKhac</p> }
+                                <p class="khach-td-mon-gia">@DinhDangGia(monNoiBat)</p>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+            else
+            {
+                @* Nhóm chưa có ảnh món: hiển thị dạng danh sách chữ 2 cột. *@
+                <div class="khach-td-danh-sach-chu">
+                    @foreach (var mon in nhom.Mon)
+                    {
+                        <article class="khach-td-dong-chu" data-hieu-ung="len">
+                            <h3>@mon.Ten @if (mon.LaMonDacTrung) { <span class="khach-td-nhan-nho">Nên thử</span> }</h3>
+                            @if (!string.IsNullOrWhiteSpace(mon.TenNgonNguKhac)) { <p class="khach-td-mon-phu" lang="en">@mon.TenNgonNguKhac</p> }
+                            <p class="khach-td-mon-gia">@DinhDangGia(mon)</p>
+                        </article>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@if (!danhSachNhom.Any() && !danhSachCombo.Any())
+{
+    <section class="khach-td-trong">
+        <p>Thực đơn đang được nhà hàng cập nhật. Vui lòng liên hệ @dienThoai để được tư vấn.</p>
+    </section>
+}
+
+@* 5. Combo: ảnh bàn tiệc phía trên, bên dưới là các thẻ combo (tên, giá, mô tả do Quản lý nhập). *@
+@if (danhSachCombo.Count > 0)
+{
+    <section class="khach-td-combo" id="nhom-combo" data-khoi-nhom aria-labelledby="tieu-de-combo">
+        <div class="khach-td-combo-anh" data-hieu-ung="len"></div>
+        <div class="khach-td-giay khach-td-combo-noi-dung">
+            <h2 id="tieu-de-combo" class="khach-an-chu">Combo</h2>
+            @foreach (var combo in danhSachCombo)
+            {
+                <article class="khach-td-the-combo" data-hieu-ung="len">
+                    <div class="khach-td-nhan-combo">
+                        <span class="khach-td-nhan-combo-chu">Combo</span>
+                        <h3>@combo.Ten</h3>
+                        @if (!string.IsNullOrWhiteSpace(combo.TenNgonNguKhac)) { <span class="khach-td-nhan-combo-phu" lang="en">@combo.TenNgonNguKhac</span> }
+                    </div>
+                    <div class="khach-td-the-combo-chu">
+                        <p class="khach-td-combo-gia">@DinhDangGia(combo)</p>
+                        @if (!string.IsNullOrWhiteSpace(combo.MoTa)) { <p class="khach-td-combo-mo-ta">@combo.MoTa</p> }
+                        @if (combo.LaMonDacTrung) { <span class="khach-td-nhan-nho">Nên thử</span> }
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+@* 6. Đặt bàn & liên hệ: ảnh nhân viên kèm ô thông tin đặt bàn; trang xanh có logo và thông tin nhà hàng. *@
+<section class="khach-td-cuoi" aria-label="Đặt bàn và liên hệ">
+    <div class="khach-td-cuoi-anh">
+        <div class="khach-td-o-dat-ban" data-hieu-ung="trai">
+            <h2>Đặt bàn tại @tenNhaHang</h2>
+            <dl>
+                <div><dt>Giờ mở cửa</dt><dd>@nhaHang.GioMo – @nhaHang.GioDong, hàng ngày</dd></div>
+                <div><dt>Hotline</dt><dd>@dienThoai</dd></div>
+            </dl>
+            <div class="khach-td-o-dat-ban-nut">
+                <a class="khach-td-nut-sang" asp-controller="Khach" asp-action="DatCho">Đặt bàn trực tuyến</a>
+                @if (soGoi.Length > 0) { <a class="khach-td-nut-vien" href="tel:@soGoi">Gọi ngay</a> }
+            </div>
+        </div>
+    </div>
+    <div class="khach-td-cuoi-xanh">
+        <div data-hieu-ung="len">
+            <img class="khach-td-cuoi-logo" src="~/images/enka-bieu-tuong.png" alt="@tenNhaHang" />
+            <p class="khach-td-cuoi-ten">Nhà hàng @tenNhaHang</p>
+            <p>@diaChi</p>
+            <p>Hotline: @dienThoai</p>
+            <p>Email: @email</p>
+            <div class="khach-td-ba-hoa-van khach-td-ba-hoa-van-nho" aria-hidden="true">
+                <img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" /><img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" /><img src="~/images/thuc-don/td-hoa-van-tron.png" alt="" />
+            </div>
+        </div>
+    </div>
+</section>
+
+@* 7. Chân trang: dùng chung kiểu với trang chủ và trang Về chúng tôi. *@
+<footer class="khach-vct-chan-trang" id="lien-he">
+    <div class="khach-vct-chan-trang-logo" data-hieu-ung="len"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
+    <div data-hieu-ung="len"><h2>Địa chỉ</h2><p>@diaChi</p></div>
+    <div data-hieu-ung="len"><h2>Thời gian mở cửa</h2><p>@nhaHang.GioMo – @nhaHang.GioDong</p><p>Hàng ngày</p></div>
+    <div data-hieu-ung="len"><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
+</footer>

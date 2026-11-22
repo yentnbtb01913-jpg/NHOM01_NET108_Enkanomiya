@@ -1,10 +1,8 @@
-@using System.Text.Json
 @model List<MonAn>
 @{
     ViewData["Title"] = "Danh mục thực đơn";
     var monGoc = ViewBag.DsMon as List<MonAn> ?? new List<MonAn>();
     var nguyenLieu = ViewBag.DsNguyenLieu as List<NguyenVatLieu> ?? new List<NguyenVatLieu>();
-    var soMon = Model.Count;
 }
 @* Màn hình danh mục thực đơn bám theo lưới CUKCUK: thanh nghiệp vụ, lọc cột và phân trang. *@
 <div class="enka-quan-ly enka-thuc-don">
@@ -41,7 +39,7 @@
             </div>
             <div class="panel enka-du-lieu enka-vung-bang-thuc-don">
                 <div class="enka-bang-cuon-thuc-don">
-                <table class="enka-bang" id="bang-thuc-don">
+                <table class="enka-bang" id="bang-thuc-don" data-url="@Url.Action("DuLieuThucDon", "QuanLy")">
                     <thead>
                         <tr>
                             <th>Mã món</th><th>Tên món</th><th>Loại</th><th>Nhóm thực đơn</th>
@@ -59,25 +57,9 @@
                             <th><input type="search" aria-label="Lọc thao tác" data-loc-cot="8" /></th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach (var mon in Model)
-                        {
-                            <tr data-tim="@mon.MaMon @mon.Ten @mon.Nhom @mon.LoaiMon" data-mon-id="@mon.Id"
-                                data-mon-json="@JsonSerializer.Serialize(mon)">
-                                <td>@(mon.MaMon ?? ("MON" + mon.Id.ToString("000")))</td>
-                                <td>@mon.Ten</td>
-                                <td>@mon.LoaiMon @(!string.IsNullOrWhiteSpace(mon.LoaiDoUong) ? "- " + mon.LoaiDoUong : "")</td>
-                                <td>@mon.Nhom</td><td>@mon.DonVi</td>
-                                <td>@mon.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
-                                <td>@mon.KhuCheBien</td>
-                                <td><button type="button" class="enka-nut" data-tai-popup="@Url.Action("DinhLuong", "QuanLyMoRong", new { monId = mon.Id })">Công thức</button></td>
-                                <td><button type="button" class="enka-nut" data-sua-mon>Sửa</button></td>
-                            </tr>
-                        }
-                    </tbody>
+                    <tbody></tbody>
                 </table>
                 </div>
-                @if (soMon == 0) { <p class="enka-trong">Chưa có món nào trong danh mục.</p> }
             </div>
             <footer class="enka-phan-trang enka-phan-trang-thuc-don" aria-label="Phân trang thực đơn">
                 <button type="button" data-chuyen-trang="dau" aria-label="Trang đầu" title="Trang đầu"><svg class="enka-bieu-tuong-trang" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 2 8l4 5M13 3 9 8l4 5M2 3v10" /></svg></button>

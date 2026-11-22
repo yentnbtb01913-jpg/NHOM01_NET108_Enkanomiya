@@ -195,18 +195,91 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     private sealed record DuLieuBaoCao(List<HoaDon> HoaDons, List<ChiTietDon> ChiTiets,
         List<DonHang> DonHangs, List<ThuTien> ThuTiens, List<ChiPhi> ChiPhis);
     // Hiển thị danh sách thực đơn và công cụ quản lý.
-    public async Task<IActionResult> ThucDon(string? tim)
+    public async Task<IActionResult> ThucDon()
     {
-        // Danh mục chỉ hiển thị món còn kinh doanh; món đã xóa vẫn được giữ cho lịch sử hóa đơn.
-        var q=db.MonAns.Where(x=>x.DangBan).AsQueryable();if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ten.Contains(tim));
-        // Thành phần combo chỉ chọn trong món ăn và đồ uống đã được khai báo.
+        // Các danh sách này phục vụ biểu mẫu thêm/sửa; lưới chính được lấy theo từng trang ở action bên dưới.
         ViewBag.DsMon = await db.MonAns.Where(x => x.LoaiMon != "Combo")
             .OrderBy(x => x.Ten).ToListAsync();
         ViewBag.DsNguyenLieu = await db.NguyenVatLieux.OrderBy(x => x.Ten).ToListAsync();
         ViewBag.ComboMap = await db.ThanhPhanCombos
             .Select(x => new { x.ComboId, x.MonThanhPhanId, x.SoLuong })
             .ToListAsync();
-        return View(await q.OrderBy(x => x.Nhom).ThenBy(x => x.Ten).ToListAsync());
+        return View(new List<MonAn>());
+    }
+
+    // Trả đúng một trang thực đơn sau khi đã lọc tại máy chủ; không tải toàn bộ món xuống trình duyệt.
+    [HttpGet]
+    public async Task<IActionResult> DuLieuThucDon(int trang = 1, string? maMon = null, string? ten = null,
+        string? loaiMon = null, string? nhom = null, string? donVi = null, string? gia = null,
+        string? khuCheBien = null, string? dinhLuong = null, CancellationToken huy = default)
+    {
+        const int kichThuocTrang = 100;
+        var truyVan = db.MonAns.AsNoTracking().Where(x => x.DangBan);
+
+        var maMonDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(maMon);
+        var tenDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(ten);
+        var nhomDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(nhom);
+        var donViDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(donVi);
+        if (!string.IsNullOrEmpty(maMonDaChuanHoa)) truyVan = truyVan.Where(x => (x.MaMon ?? "").Contains(maMonDaChuanHoa));
+        if (!string.IsNullOrEmpty(tenDaChuanHoa)) truyVan = truyVan.Where(x => x.Ten.Contains(tenDaChuanHoa));
+        if (!string.IsNullOrEmpty(nhomDaChuanHoa)) truyVan = truyVan.Where(x => x.Nhom.Contains(nhomDaChuanHoa));
+        if (!string.IsNullOrEmpty(donViDaChuanHoa)) truyVan = truyVan.Where(x => x.DonVi.Contains(donViDaChuanHoa));
+
+        var loaiHopLe = new[] { "Món ăn", "Đồ uống", "Combo", "Khác" };
+        if (loaiHopLe.Contains(loaiMon)) truyVan = truyVan.Where(x => x.LoaiMon == loaiMon);
+        if (khuCheBien is "Bếp" or "Bar") truyVan = truyVan.Where(x => x.KhuCheBien == khuCheBien);
+        if (dinhLuong == "Công thức") truyVan = truyVan.Where(x => db.DinhLuongMons.Any(d => d.MonAnId == x.Id));
+
+        if (!string.IsNullOrWhiteSpace(gia))
+        {
+            if (!ThuDocDieuKienGia(gia, out var toanTu, out var giaTri))
+            {
+                return BadRequest(new { thongBao = "Giá bán cần có dạng 75000, <= 75000 hoặc >= 75000." });
+            }
+
+            truyVan = toanTu switch
+            {
+                "<" => truyVan.Where(x => x.Gia < giaTri),
+                "<=" => truyVan.Where(x => x.Gia <= giaTri),
+                ">" => truyVan.Where(x => x.Gia > giaTri),
+                ">=" => truyVan.Where(x => x.Gia >= giaTri),
+                _ => truyVan.Where(x => x.Gia == giaTri)
+            };
+        }
+
+        var ketQua = await PhanTrangUtil.LayTrangAsync(
+            truyVan.OrderBy(x => x.Nhom).ThenBy(x => x.Ten).ThenBy(x => x.Id), trang, kichThuocTrang, huy);
+
+        return Json(new
+        {
+            duLieu = ketQua.DuLieu.Select(x => new
+            {
+                x.Id, x.Ten, x.MaMon, x.TenNgonNguKhac, x.MaVach, x.Nhom, x.Gia, x.DonVi,
+                x.KhuCheBien, x.LoaiMon, x.LoaiDoUong, x.LoaiCombo, x.MoTa, x.ThuTuHienThi,
+                x.LaMonDacTrung, x.ThayDoiTheoThoiGia, x.KhongHienThiTrenThucDon, x.Anh,
+                coDinhLuong = db.DinhLuongMons.Any(d => d.MonAnId == x.Id)
+            }),
+            ketQua.TongSo,
+            ketQua.Trang,
+            ketQua.KichThuocTrang
+        });
+    }
+
+    // Đọc toán tử tùy chọn ở đầu ô lọc giá; chấp nhận định dạng tiền Việt Nam và dạng số thông thường.
+    private static bool ThuDocDieuKienGia(string giaNguon, out string toanTu, out decimal giaTri)
+    {
+        var giaDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(giaNguon).Replace(".", "").Replace(" ", "");
+        toanTu = "=";
+        foreach (var giaTriToanTu in new[] { ">=", "<=", ">", "<" })
+        {
+            if (!giaDaChuanHoa.StartsWith(giaTriToanTu, StringComparison.Ordinal)) continue;
+            toanTu = giaTriToanTu;
+            giaDaChuanHoa = giaDaChuanHoa[giaTriToanTu.Length..];
+            break;
+        }
+
+        return decimal.TryParse(giaDaChuanHoa, NumberStyles.Number, CultureInfo.GetCultureInfo("vi-VN"), out giaTri)
+            || decimal.TryParse(giaDaChuanHoa, NumberStyles.Number, CultureInfo.InvariantCulture, out giaTri);
     }
     [HttpPost,ValidateAntiForgeryToken]
     // Lưu món ăn hoặc đồ uống từ biểu mẫu quản lý.

@@ -6,81 +6,88 @@
     var gioiThieu = string.IsNullOrWhiteSpace(nhaHang.GioiThieu) || nhaHang.GioiThieu == "Chào mừng đến với nhà hàng Enkanomiya."
         ? "Nơi những cuộc gặp gỡ được kết nối bằng không gian ấm cúng và những món ăn được chuẩn bị chỉn chu."
         : nhaHang.GioiThieu;
-    var diaChi = string.IsNullOrWhiteSpace(nhaHang.DiaChi) ? "Địa chỉ đang cập nhật" : nhaHang.DiaChi;
-    var dienThoai = string.IsNullOrWhiteSpace(nhaHang.DienThoai) ? "Số điện thoại đang cập nhật" : nhaHang.DienThoai;
-    var email = string.IsNullOrWhiteSpace(nhaHang.Email) ? "Email đang cập nhật" : nhaHang.Email;
+    var diaChi = string.IsNullOrWhiteSpace(nhaHang.DiaChi) ? "Phường Biên Hòa | Đồng Nai" : nhaHang.DiaChi;
+    var dienThoai = string.IsNullOrWhiteSpace(nhaHang.DienThoai) ? "0832 227 072" : nhaHang.DienThoai;
+    var email = string.IsNullOrWhiteSpace(nhaHang.Email) ? "yentnbtb01913@gmail.com" : nhaHang.Email;
     ViewData["DienThoaiNhaHang"] = nhaHang.DienThoai;
 }
-<div class="khach-trang">
-    @* Banner biển đã có sẵn nhận diện và thông điệp; không chồng thêm chữ lên ảnh. *@
-    <section class="khach-hero-bien" id="trang-chu" aria-label="Bong mát ngày hè, trọn vị biển xanh">
-        <img src="~/images/khach-banner-bien.png" alt="Enkanomiya - Bong mát ngày hè, trọn vị biển xanh" />
-    </section>
+@* Trang chủ khách hàng (bố cục theo mẫu Madame Lân):
+   banner chính → lời ngỏ → dải đặt bàn / xem thực đơn → video → giá trị cốt lõi → chân trang. *@
 
-    <section class="khach-gioi-thieu khach-khoi" id="ve-chung-toi">
-        <div class="khach-anh-gioi-thieu khach-hien-dan">
-            <img src="~/images/khach-am-thuc-2.jpg" alt="Hương vị biển tại Enkanomiya" />
-            <p class="khach-nhan-bien" aria-hidden="true">Hương vị biển</p>
+@* 1. Banner chính: ảnh bàn tiệc hải sản; logo, khẩu hiệu và địa chỉ đặt bằng HTML ở phần tường trống bên trái. *@
+<section class="khach-tc-banner" id="trang-chu" aria-labelledby="tieu-de-banner">
+    <div class="khach-tc-banner-noi-dung" data-hieu-ung="trai" data-tre="150">
+        <img class="khach-tc-banner-logo" src="~/images/enka-bieu-tuong.png" alt="" aria-hidden="true" />
+        <div>
+            <h1 class="khach-tc-khau-hieu" id="tieu-de-banner">
+                <span class="khach-tc-khau-hieu-dong">Trọn vị <em>biển xanh</em></span>
+                <span class="khach-tc-khau-hieu-dong">Chọn <em>@tenNhaHang</em></span>
+            </h1>
+            <p class="khach-tc-khau-hieu-phu">@tenNhaHang Restaurant – Ocean in every flavor</p>
         </div>
-        <div class="khach-noi-dung-gioi-thieu khach-hien-dan">
-            <p class="khach-nhan-de">CÂU CHUYỆN ENKANOMIYA</p>
-            <h2>Vị biển,<br />trọn khoảnh khắc</h2>
-            <p>@gioiThieu</p>
-            <p>Từ những món ăn tươi ngon đến không gian thoáng đãng, Enkanomiya chuẩn bị từng trải nghiệm để mỗi cuộc gặp gỡ bên biển thêm trọn vẹn.</p>
-            <button class="khach-nut khach-nut-toi" type="button" data-mo-modal="hop-lien-he">Liên hệ nhà hàng</button>
-        </div>
-    </section>
-
-    <section class="khach-cta-bien" aria-label="Đặt bàn hoặc xem thực đơn">
-        <img src="~/images/khach-am-thuc-1.jpg" alt="Món ăn tại Enkanomiya" />
-        <div class="khach-cta-bien-phu"></div>
-        <div class="khach-cta-bien-noi-dung">
-            <a class="khach-nut khach-nut-sang" asp-controller="Khach" asp-action="DatCho">Đặt bàn</a>
-            <a class="khach-nut khach-nut-sang" asp-controller="Khach" asp-action="ThucDon">Khám phá thực đơn</a>
-        </div>
-    </section>
-
-    <section class="khach-video-bien" id="video-gioi-thieu" aria-labelledby="tieu-de-video">
-        <div class="khach-video-bien-noi-dung">
-            <p class="khach-nhan-de">ENKANOMIYA BÊN BỜ BIỂN</p>
-            <h2 id="tieu-de-video">Trọn vị biển xanh</h2>
-            <video class="khach-video-that" controls playsinline preload="metadata" poster="/images/khach-banner-bien.png">
-                <source src="~/videos/Enkanomiya.mp4" type="video/mp4" />
-                Trình duyệt của bạn chưa hỗ trợ phát video.
-            </video>
-        </div>
-    </section>
-
-    <section class="khach-triet-ly khach-khoi" id="triet-ly">
-        <div class="khach-tieu-de-giua khach-hien-dan"><p class="khach-nhan-de">GIÁ TRỊ CỐT LÕI</p><h2>Trọn vị biển, trọn trải nghiệm</h2></div>
-        <div class="khach-gia-tri">
-            <article class="khach-gia-tri-muc khach-hien-dan"><span>01</span><h3>Hương vị biển</h3><p>Thực đơn được chuẩn bị chỉn chu để tôn lên vị tươi ngon và nét riêng của từng món ăn.</p></article>
-            <article class="khach-gia-tri-muc khach-hien-dan"><span>02</span><h3>Không gian mở</h3><p>Một điểm hẹn thoáng đãng cho những bữa ăn thư thả và các cuộc gặp gỡ đáng nhớ.</p></article>
-            <article class="khach-gia-tri-muc khach-hien-dan"><span>03</span><h3>Phục vụ tận tâm</h3><p>Đội ngũ nhà hàng sẵn sàng tiếp nhận đặt bàn và hỗ trợ khách trong suốt trải nghiệm.</p></article>
-        </div>
-    </section>
-</div>
-
-@* Đặt bàn dùng trang Khach/DatCho riêng để khách có không gian nhập thông tin đầy đủ. *@
- 
-@* Popup liên hệ: tạo hội thoại để Lễ tân trả lời trực tiếp trên hệ thống. *@
-<div class="khach-modal" id="hop-lien-he" hidden>
-    <div class="khach-hop-thoai" role="dialog" aria-modal="true" aria-labelledby="tieu-de-lien-he">
-        <button class="khach-dong-hop" type="button" data-dong-modal="hop-lien-he" aria-label="Đóng">Đóng</button>
-        <p class="khach-nhan-de">ENKANOMIYA</p><h2 id="tieu-de-lien-he">Liên hệ nhà hàng</h2><p>Thông tin liên hệ thực tế đang được nhà hàng cập nhật.</p>
-        <form asp-controller="Khach" asp-action="BatDauHoiThoai" method="post" class="khach-form">@Html.AntiForgeryToken()
-            <label>Họ và tên <input name="hoTen" required maxlength="100" autocomplete="name" /></label>
-            <label>Số điện thoại <input name="dienThoai" required maxlength="25" inputmode="tel" autocomplete="tel" /></label>
-            <label class="khach-form-rong">Email <input name="email" type="email" maxlength="100" autocomplete="email" /></label>
-            <label class="khach-form-rong">Nội dung <textarea name="noiDung" required minlength="2" maxlength="2000" rows="4"></textarea></label>
-            <button class="khach-nut khach-nut-chinh khach-form-rong" type="submit">Gửi liên hệ</button>
-        </form>
     </div>
-</div>
+    <p class="khach-tc-banner-dia-chi" data-hieu-ung="len" data-tre="550">@diaChi</p>
+</section>
 
-<footer class="khach-chan-trang" id="lien-he">
-    <div><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
-    <div><h2>Địa chỉ</h2><p>@diaChi</p></div>
-    <div><h2>Thời gian mở cửa</h2><p>@nhaHang.GioMo - @nhaHang.GioDong</p><p>Hàng ngày</p></div>
-    <div><h2>Liên hệ</h2><p>@dienThoai</p><p>@email</p></div>
+@* 2. Lời ngỏ: ảnh dọc bên trái có khung nhãn "Lời ngỏ", nội dung bên phải, tranh phác họa làng chài phía dưới. *@
+<section class="khach-tc-loi-ngo" id="ve-chung-toi" aria-labelledby="tieu-de-loi-ngo">
+    <div class="khach-tc-loi-ngo-khung">
+        <div class="khach-tc-loi-ngo-anh" data-hieu-ung="trai">
+            <img src="~/images/trang-chu/tc-loi-ngo.jpg" alt="Lối đi ven biển của nhà hàng @tenNhaHang" loading="lazy" />
+            <div class="khach-tc-nhan" aria-hidden="true"><span>Lời ngỏ</span></div>
+        </div>
+        <div class="khach-tc-loi-ngo-chu" data-hieu-ung="phai" data-tre="150">
+            <h2 id="tieu-de-loi-ngo"><span>Vị biển,</span> trọn khoảnh khắc</h2>
+            <p>@gioiThieu</p>
+            <p>
+                Mỗi ngày, @tenNhaHang chọn những mẻ hải sản tươi ngon nhất và chế biến chỉn chu để giữ trọn vị ngọt tự nhiên của biển cả.
+                Từ món nướng than hồng, gỏi tươi mát đến những đĩa sashimi tinh tế, mỗi món ăn là một câu chuyện về làng chài và đại dương.
+            </p>
+            <p>Cùng nhau, chúng ta tạo nên những khoảnh khắc trọn vẹn và đáng nhớ bên biển!</p>
+            <a class="khach-tc-nut-vien" asp-controller="Khach" asp-action="VeChungToi">Xem thêm</a>
+        </div>
+        <img class="khach-tc-phac-hoa" data-hieu-ung="len" data-tre="300" src="~/images/trang-chu/tc-phac-hoa.png" alt="" aria-hidden="true" loading="lazy" />
+    </div>
+</section>
+
+@* 3. Dải đặt bàn: ảnh hải sản nướng toàn chiều ngang, 2 nút Đặt bàn / Xem thực đơn ngăn bởi vạch dọc. *@
+<section class="khach-tc-dai-dat-ban" data-thi-sai=".18" aria-label="Đặt bàn hoặc xem thực đơn">
+    <div class="khach-tc-dai-dat-ban-nut" data-hieu-ung="phong">
+        <a class="khach-tc-nut-dac" asp-controller="Khach" asp-action="DatCho">Đặt bàn</a>
+        <span class="khach-tc-vach" aria-hidden="true"></span>
+        <a class="khach-tc-nut-dac" asp-controller="Khach" asp-action="ThucDon">Xem thực đơn</a>
+    </div>
+</section>
+
+@* 4. Video giới thiệu: nền kem họa tiết sóng; video tự phát không tiếng, khách nhấn vào để bật tiếng. *@
+<section class="khach-video-bien" id="video-gioi-thieu" aria-labelledby="tieu-de-video">
+    <h2 class="khach-an-chu" id="tieu-de-video">Video giới thiệu Enkanomiya</h2>
+    <div class="khach-video-khung" data-video-khung data-hieu-ung="len">
+        <video class="khach-video-that" autoplay muted loop playsinline preload="metadata" poster="/images/khach-banner-bien.png">
+            <source src="~/videos/Enkanomiya.mp4" type="video/mp4" />
+            Trình duyệt của bạn chưa hỗ trợ phát video.
+        </video>
+        <button class="khach-video-bat-tieng" type="button" data-bat-tieng-video aria-label="Nhấn để bật tiếng video">
+            <span class="khach-video-chu">Nhấn để bật tiếng</span>
+            <span class="khach-video-nut-phat" aria-hidden="true"></span>
+        </button>
+    </div>
+</section>
+
+@* 5. Giá trị cốt lõi: 3 mục, hiện dần khi cuộn tới (giữ từ trang chủ cũ). *@
+<section class="khach-triet-ly khach-khoi" id="triet-ly">
+    <div class="khach-tieu-de-giua khach-hien-dan"><p class="khach-nhan-de">GIÁ TRỊ CỐT LÕI</p><h2>Trọn vị biển, trọn trải nghiệm</h2></div>
+    <div class="khach-gia-tri">
+        <article class="khach-gia-tri-muc khach-hien-dan"><span>01</span><h3>Hương vị biển</h3><p>Thực đơn được chuẩn bị chỉn chu để tôn lên vị tươi ngon và nét riêng của từng món ăn.</p></article>
+        <article class="khach-gia-tri-muc khach-hien-dan"><span>02</span><h3>Không gian mở</h3><p>Một điểm hẹn thoáng đãng cho những bữa ăn thư thả và các cuộc gặp gỡ đáng nhớ.</p></article>
+        <article class="khach-gia-tri-muc khach-hien-dan"><span>03</span><h3>Phục vụ tận tâm</h3><p>Đội ngũ nhà hàng sẵn sàng tiếp nhận đặt bàn và hỗ trợ khách trong suốt trải nghiệm.</p></article>
+    </div>
+</section>
+
+@* 6. Chân trang: dùng chung kiểu với trang "Về chúng tôi" (logo, địa chỉ, giờ mở cửa, liên hệ). *@
+<footer class="khach-vct-chan-trang" id="lien-he">
+    <div class="khach-vct-chan-trang-logo" data-hieu-ung="len"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
+    <div data-hieu-ung="len"><h2>Địa chỉ</h2><p>@diaChi</p></div>
+    <div data-hieu-ung="len"><h2>Thời gian mở cửa</h2><p>@nhaHang.GioMo – @nhaHang.GioDong</p><p>Hàng ngày</p></div>
+    <div data-hieu-ung="len"><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
 </footer>

@@ -175,6 +175,27 @@ public static class NangCapCauTruc
                 ALTER TABLE dbo.ThuTiens ADD CONSTRAINT FK_ThuTiens_DatChos_DatChoId
                 FOREIGN KEY (DatChoId) REFERENCES dbo.DatChos(Id);
             """);
+        // Phòng, cửa vào, cửa thoát hiểm trên sơ đồ nhà hàng.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.VatTheSoDos', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.VatTheSoDos (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    KhuVucId INT NOT NULL,
+                    Loai NVARCHAR(20) NOT NULL,
+                    Ten NVARCHAR(50) NULL,
+                    X FLOAT NOT NULL,
+                    Y FLOAT NOT NULL,
+                    Rong FLOAT NOT NULL,
+                    Cao FLOAT NOT NULL,
+                    Xoay INT NOT NULL CONSTRAINT DF_VatTheSoDos_Xoay DEFAULT (0),
+                    CONSTRAINT CK_VatTheSoDos_Loai CHECK (Loai IN (N'Phong', N'CuaVao', N'CuaThoat')),
+                    CONSTRAINT CK_VatTheSoDos_ViTri CHECK (X >= 0 AND Y >= 0 AND Rong > 0 AND Cao > 0 AND X + Rong <= 100.5 AND Y + Cao <= 100.5),
+                    CONSTRAINT CK_VatTheSoDos_Xoay CHECK (Xoay IN (0, 90, 180, 270)),
+                    CONSTRAINT FK_VatTheSoDos_KhuVucNhaHangs FOREIGN KEY (KhuVucId) REFERENCES dbo.KhuVucNhaHangs(Id) ON DELETE CASCADE
+                );
+            END
+            """);
         // Ràng buộc dữ liệu cho cột mới, tạo một lần.
         await db.Database.ExecuteSqlRawAsync("""
             IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_TienCocYeuCau')

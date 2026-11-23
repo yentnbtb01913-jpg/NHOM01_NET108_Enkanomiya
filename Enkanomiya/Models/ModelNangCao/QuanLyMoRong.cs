@@ -159,6 +159,24 @@ public class KhuVucNhaHang
     public int Tang { get; set; } = 1;
 }
 
+// Vật thể vẽ trên sơ đồ ngoài bàn: phòng (ô tường trong suốt chứa bàn), cửa vào, cửa thoát hiểm.
+// Tọa độ và kích thước lưu theo phần trăm của mặt bằng chuẩn 1600 x 1000 để hiển thị đúng ở mọi màn hình.
+public class VatTheSoDo
+{
+    public int Id { get; set; }
+    public int KhuVucId { get; set; }
+    public KhuVucNhaHang? KhuVuc { get; set; }
+    // "Phong", "CuaVao" hoặc "CuaThoat".
+    [Required, StringLength(20)] public string Loai { get; set; } = "Phong";
+    [StringLength(50)] public string? Ten { get; set; }
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double Rong { get; set; }
+    public double Cao { get; set; }
+    // Góc xoay của cửa: 0, 90, 180, 270.
+    public int Xoay { get; set; }
+}
+
 
 // Danh mục vai trò được quản lý bằng khóa ngoại thay cho chuỗi tự do.
 public class VaiTro

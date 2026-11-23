@@ -1,94 +1,19 @@
-@using System.Text.Json
-@model List<BanAn>
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.SoDo
 @{
+    // Trang quản trị Sơ đồ nhà hàng: dùng chung hệ thống sơ đồ với Lễ tân, Phục vụ, Thu ngân.
+    // Quản lý được thêm/sửa/xóa khu vực, bàn, phòng (ô tường), cửa vào, cửa thoát hiểm và kéo thả tự do.
     ViewData["Title"] = "Sơ đồ nhà hàng";
-    var danhSachKhu = (List<KhuVucNhaHang>)ViewBag.KhuVucs;
-    var khu = (string)ViewBag.Khu;
-    var khuHienTai = danhSachKhu.FirstOrDefault(x => x.Ten == khu);
-    var danhSachBan = Model.Where(x => x.KhuVuc == khu).ToList();
-    var dangSuDung = (List<int>)ViewBag.BanDangDung;
-    var daDat = (List<int>)ViewBag.BanDaDat;
+    var cauHinh = new SoDoCauHinh { CheDo = "quan-ly" };
 }
-<div class="enka-quan-ly">
-    <div class="manager-layout">
-        <div class="manager-content">
-            <h1 class="enka-muc-tieu">Danh mục / Sơ đồ nhà hàng</h1>
-            <div class="enka-thanh-cong-cu">
-                <button type="button" class="enka-nut enka-nut-chinh" data-mo-modal="hop-khu-vuc">Thêm khu vực</button>
-                <button type="button" class="enka-nut" data-tao-ban>Thêm bàn</button>
-                <span class="enka-chu-thich">Kéo thả bàn để lưu vị trí mới trực tiếp vào hệ thống.</span>
-            </div>
-            <nav class="enka-khu-vuc" aria-label="Chọn khu vực trong nhà hàng">
-                @foreach (var kv in danhSachKhu)
-                {
-                    <a class="enka-nut @(kv.Ten == khu ? "enka-nut-chinh" : "")" asp-action="SoDo" asp-route-khu="@kv.Ten">@kv.Ten (Tầng @kv.Tang)</a>
-                }
-            </nav>
-            <div class="enka-chu-thich-ban"><span>Bàn trống</span><span class="phuc-vu">Đang phục vụ</span><span class="dat-truoc">Đã đặt trước</span></div>
-            <div class="enka-so-do-canvas" data-duong-dan-luu="@Url.Action("LuuViTriBan", "QuanLyMoRong")" aria-label="Sơ đồ bàn khu vực @khu">
-                @foreach (var ban in danhSachBan)
-                {
-                    var kieu = ban.HinhDang == "Tron" ? "tron" : ban.HinhDang == "ChuNhat" ? "chunhat" : "";
-                    var trangThai = dangSuDung.Contains(ban.Id) ? "dang-dung" : daDat.Contains(ban.Id) ? "da-dat" : "";
-                    <button class="enka-ban @kieu @trangThai" type="button"
-                            style="left:@(ban.ToaDoX.ToString(System.Globalization.CultureInfo.InvariantCulture))%;top:@(ban.ToaDoY.ToString(System.Globalization.CultureInfo.InvariantCulture))%"
-                            data-id="@ban.Id" data-x="@ban.ToaDoX.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                            data-y="@ban.ToaDoY.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                            data-ban-json="@JsonSerializer.Serialize(ban)"
-                            title="Kéo để thay đổi vị trí, nhấp đúp để sửa">Bàn @ban.SoBan<br />@ban.SoCho chỗ</button>
-                }
-            </div>
-            <h2 class="enka-muc-tieu">Danh sách bàn @khu</h2>
-            <div class="panel enka-du-lieu">
-                <table class="enka-bang" id="bang-ban">
-                    <thead><tr><th>Bàn</th><th>Khu vực</th><th>Tầng</th><th>Sức chứa</th><th>Hình dạng</th><th>Thao tác</th></tr></thead>
-                    <tbody>
-                    @foreach (var ban in danhSachBan)
-                    {
-                        <tr data-ban-json="@JsonSerializer.Serialize(ban)" data-tim="Bàn @ban.SoBan @ban.KhuVuc">
-                            <td>@ban.SoBan</td><td>@ban.KhuVuc</td><td>@ban.Tang</td><td>@ban.SoCho khách</td><td>@ban.HinhDang</td>
-                            <td><button class="enka-nut" type="button" data-sua-ban>Sửa thông tin</button></td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-                @if (!danhSachBan.Any()) { <p class="enka-trong">Khu vực chưa có bàn. Chọn Thêm bàn để bắt đầu.</p> }
-            </div>
-        </div>
-    </div>
-</div>
-@* Tạo khu vực mới: có thể lưu khi chưa bố trí bàn. *@
-<div class="enka-modal" id="hop-khu-vuc" hidden>
-    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-khu-vuc">
-        <div class="enka-dau-modal"><h2 id="tieu-de-khu-vuc">Thêm khu vực nhà hàng</h2><button type="button" class="enka-dong" data-dong-modal="hop-khu-vuc" aria-label="Đóng">×</button></div>
-        <form asp-action="LuuKhuVuc" method="post">@Html.AntiForgeryToken()
-            <div class="enka-than-modal enka-form-grid">
-                <label>Tên khu vực <span class="enka-bat-buoc">*</span><input name="ten" maxlength="30" required placeholder="Ví dụ: Khu A" /></label>
-                <label>Tầng <span class="enka-bat-buoc">*</span><input name="tang" type="number" min="1" max="50" value="1" required /></label>
-            </div>
-            <div class="enka-chan-modal"><button class="enka-nut enka-nut-chinh" type="submit">Cất</button><button class="enka-nut" type="button" data-dong-modal="hop-khu-vuc">Hủy bỏ</button></div>
-        </form>
-    </div>
-</div>
-@* Chỉ sửa thuộc tính bàn trong pop-up; vị trí lưu trực tiếp sau khi kéo thả. *@
-<div class="enka-modal" id="hop-ban" hidden>
-    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-ban">
-        <div class="enka-dau-modal"><h2 id="tieu-de-ban">Thêm bàn</h2><button type="button" class="enka-dong" data-dong-modal="hop-ban">×</button></div>
-        <form asp-action="LuuBan" id="form-ban" method="post">@Html.AntiForgeryToken()
-            <input name="id" type="hidden" value="0" />
-            <div class="enka-than-modal enka-form-grid">
-                <label>Số bàn <span class="enka-bat-buoc">*</span><input name="soBan" type="number" min="1" required /></label>
-                <label>Sức chứa <span class="enka-bat-buoc">*</span><input name="soCho" type="number" min="1" max="30" value="4" required /></label>
-                <label>Khu vực<select name="khuVuc" id="khu-cua-ban" required>
-                    @foreach (var kv in danhSachKhu) { <option value="@kv.Ten" data-tang="@kv.Tang" selected="@(kv.Ten == khu)">@kv.Ten</option> }
-                </select></label>
-                <label>Tầng<input name="tang" type="number" min="1" value="@(khuHienTai?.Tang ?? 1)" required /></label>
-                <label>Hình dạng bàn<select name="hinhDang"><option value="Vuong">Vuông</option><option value="Tron">Tròn</option><option value="ChuNhat">Chữ nhật</option></select></label>
-            </div>
-            <div class="enka-chan-modal"><button type="submit" class="enka-nut enka-nut-chinh">Cất</button><button type="button" class="enka-nut" data-dong-modal="hop-ban">Hủy bỏ</button></div>
-        </form>
-    </div>
-</div>
+<section class="sd-trang-quan-ly">
+    <header>
+        @BieuTuongUtil.Ve("map", "lon")
+        <h1>Danh mục › Sơ đồ nhà hàng</h1>
+        <small>Thay đổi ở đây hiển thị ngay cho Lễ tân, Phục vụ và Thu ngân.</small>
+    </header>
+    <partial name="~/Views/Shared/Util/SoDo/_SoDo.cshtml" model="cauHinh" />
+</section>
 @section Scripts {
-    <script src="~/js/quan-ly.js" asp-append-version="true"></script>
+    <script>window.EnkaSoDo.khoiTao('#so-do', { cheDo: 'quan-ly' });</script>
 }

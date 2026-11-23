@@ -1,0 +1,24 @@
+/* ===========================================================================
+   ENKANOMIYA - THÔNG BÁO DÙNG CHUNG (góc phải phía trên)
+   ======================================================================== */
+.enka-tb-chong { position: fixed; z-index: 2600; top: 72px; right: 16px; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 24px)); pointer-events: none; }
+.enka-tb { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 12px 12px 14px 14px; overflow: hidden; border: 1px solid #d5e1e8; border-left: 4px solid #0b78b5; border-radius: 4px; background: #fff; color: #2c3e4a; box-shadow: 0 8px 24px #0e2a3c2e; font-size: 13px; pointer-events: auto; animation: enka-tb-vao .22s ease-out; }
+.enka-tb.dang-an { animation: enka-tb-ra .22s ease-in forwards; }
+.enka-tb-icon { color: #0b78b5; line-height: 0; padding-top: 1px; }
+.enka-tb-noi-dung strong { display: block; margin-bottom: 2px; font-size: 13.5px; }
+.enka-tb-noi-dung p { margin: 0; color: #4a5a64; line-height: 1.45; word-break: break-word; }
+.enka-tb-dong { display: grid; place-items: center; width: 26px; height: 26px; margin: -4px -4px 0 0; border: 0; border-radius: 3px; background: transparent; color: #7d8b94; cursor: pointer; }
+.enka-tb-dong:hover { background: #eef3f6; color: #2c3e4a; }
+/* Thanh thời gian chạy ở đáy thông báo */
+.enka-tb.tu-an::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: currentColor; opacity: .18; transform-origin: left; animation: enka-tb-thoi-gian var(--enka-tb-thoi-gian, 4200ms) linear forwards; }
+.enka-tb.tam-dung::after { animation-play-state: paused; }
+.enka-tb.thanh-cong { border-left-color: #1f9a54; } .enka-tb.thanh-cong .enka-tb-icon, .enka-tb.thanh-cong::after { color: #1f9a54; }
+.enka-tb.loi { border-left-color: #c4454b; } .enka-tb.loi .enka-tb-icon, .enka-tb.loi::after { color: #c4454b; }
+.enka-tb.canh-bao { border-left-color: #d98a2b; } .enka-tb.canh-bao .enka-tb-icon, .enka-tb.canh-bao::after { color: #d98a2b; }
+.enka-tb.thong-tin .enka-tb-icon, .enka-tb.thong-tin::after { color: #0b78b5; }
+@keyframes enka-tb-vao { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes enka-tb-ra { to { opacity: 0; transform: translateX(24px); } }
+@keyframes enka-tb-thoi-gian { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 600px) { .enka-tb-chong { top: 62px; right: 12px; } }
+@media (prefers-reduced-motion: reduce) { .enka-tb, .enka-tb.dang-an, .enka-tb.tu-an::after { animation: none; } }
+@media print { .enka-tb-chong { display: none !important; } }

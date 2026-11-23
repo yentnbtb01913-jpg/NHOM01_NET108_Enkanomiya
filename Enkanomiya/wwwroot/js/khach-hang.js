@@ -23,15 +23,9 @@
     }
 
     // Hiển thị thông báo ngắn cho phản hồi sau khi gửi form.
+    // Dùng Util thông báo chung (góc phải phía trên) như trang nội bộ.
     function thongBao(noiDung, loai = 'thanh-cong') {
-        const cu = document.querySelector('.khach-toast');
-        if (cu) cu.remove();
-        const hop = document.createElement('div');
-        hop.className = `khach-toast ${loai}`;
-        hop.setAttribute('role', loai === 'loi' ? 'alert' : 'status');
-        hop.textContent = noiDung;
-        document.body.appendChild(hop);
-        window.setTimeout(() => hop.remove(), 5200);
+        window.EnkaThongBao?.hien(noiDung, loai, 5200);
     }
 
     // Đồng bộ hiệu ứng thanh đầu với trạng thái cuộn của người dùng.
@@ -85,10 +79,6 @@
         });
     }));
 
-    document.querySelectorAll('[data-thong-bao-tu-may-chu]').forEach(muc => {
-        thongBao(muc.dataset.thongBaoTuMayChu, muc.dataset.loaiThongBao || 'thanh-cong');
-        muc.remove();
-    });
 
     // Video trang chủ: tự phát không tiếng; khách nhấn lớp phủ thì bật tiếng, phát lại từ đầu và hiện thanh điều khiển.
     document.querySelectorAll('[data-video-khung]').forEach(khung => {

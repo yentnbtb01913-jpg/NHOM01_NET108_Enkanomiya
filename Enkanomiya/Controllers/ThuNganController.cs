@@ -242,8 +242,10 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         return don==null?NotFound():View(don);
     }
     // Liệt kê và tra cứu hóa đơn trong hệ thống.
-    public async Task<IActionResult> HoaDons()
+    public async Task<IActionResult> HoaDons(string? cheDo)
     {
+        // cheDo = "sua-huy": mở từ menu "Sửa/Hủy hóa đơn"; dùng chung danh sách, mở hóa đơn để điều chỉnh.
+        ViewBag.CheDo=cheDo;
         return View(await db.HoaDons.Include(x=>x.DonHang).ThenInclude(x=>x.BanAn).OrderByDescending(x=>x.LapLuc).Take(100).ToListAsync());
     }
     // Hiển thị dữ liệu ca làm việc đang mở và lịch sử.
@@ -327,6 +329,45 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         ViewBag.KiemDem=System.Text.Json.JsonSerializer.Deserialize<Dictionary<int,int>>(ca.ChiTietKiemDem)??new Dictionary<int,int>();
         return View(ca);
     }
+    // ===== GIAO DIỆN MÁY BÁN HÀNG: SƠ ĐỒ VÀ CÁC TRANG TRONG MENU 3 GẠCH =====
+    // Sơ đồ dùng chung: bấm bàn đang phục vụ để tính tiền.
+    public IActionResult SoDo() => View();
+
+    // Nhật ký truy cập và thao tác của chính nhân viên đang đăng nhập (30 ngày gần nhất).
+    public async Task<IActionResult> NhatKy()
+    {
+        var tu=DateTime.Today.AddDays(-30);
+        return View(await db.NhatKyThaoTacs.Where(x=>x.NhanVienId==NhanVienId&&x.ThoiGian>=tu)
+            .OrderByDescending(x=>x.ThoiGian).Take(300).ToListAsync());
+    }
+
+    // Lịch sử món đã gửi Bếp/Bar trong ngày, kèm trạng thái chế biến.
+    public async Task<IActionResult> LichSuBep()
+    {
+        var homNay=DateTime.Today;
+        return View(await db.ChiTietDons.Include(x=>x.MonAn).Include(x=>x.DonHang).ThenInclude(x=>x.BanAn)
+            .Where(x=>x.GuiBepLuc!=null&&x.GuiBepLuc>=homNay).OrderByDescending(x=>x.GuiBepLuc).Take(500).ToListAsync());
+    }
+
+    // Thực đơn để Thu ngân tra cứu giá, tình trạng hết món (chỉ xem).
+    public async Task<IActionResult> ThucDon(string? tim,string? nhom)
+    {
+        ViewBag.Tim=tim;ViewBag.Nhom=nhom;
+        var ds=await db.MonAns.AsNoTracking().OrderBy(x=>x.Nhom).ThenBy(x=>x.ThuTuHienThi).ThenBy(x=>x.Ten).ToListAsync();
+        ViewBag.CacNhom=ds.Select(x=>x.Nhom).Distinct().ToList();
+        if(!string.IsNullOrEmpty(nhom))ds=ds.Where(x=>x.Nhom==nhom).ToList();
+        return View(TimKiemUtil.LocDanhSach(ds,tim,x=>x.Ten));
+    }
+
+    // Nhóm thực đơn và số món trong từng nhóm (chỉ xem).
+    public async Task<IActionResult> NhomThucDon()
+    {
+        var ds=await db.MonAns.AsNoTracking().GroupBy(x=>x.Nhom)
+            .Select(g=>new NhomThucDonDong{Nhom=g.Key,SoMon=g.Count(),DangBan=g.Count(x=>x.DangBan&&!x.HetMon),HetMon=g.Count(x=>x.HetMon)})
+            .OrderBy(x=>x.Nhom).ToListAsync();
+        return View(ds);
+    }
+
     // ===== TIỀN CỌC ĐẶT CHỖ =====
     // Lễ tân chỉ ghi "tiền cọc yêu cầu"; Thu ngân thu và hoàn tiền thực tế, mọi phiếu gắn với ca đang mở.
     // Phiếu hoàn (chi) lưu SoTien âm để báo cáo ca tự trừ đúng.
@@ -421,4 +462,13 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         ViewBag.GiaoDich=ca==null?new List<ThuTien>():await db.ThuTiens.Include(x=>x.HoaDon).Where(x=>x.CaLamViecId==ca.Id).OrderByDescending(x=>x.TaoLuc).ToListAsync();
         return View();
     }
+}
+
+// Một dòng của trang Nhóm thực đơn.
+public class NhomThucDonDong
+{
+    public string Nhom { get; set; } = "";
+    public int SoMon { get; set; }
+    public int DangBan { get; set; }
+    public int HetMon { get; set; }
 }

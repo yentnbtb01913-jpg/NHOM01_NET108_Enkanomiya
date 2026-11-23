@@ -21,6 +21,7 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<ChiPhi> ChiPhis => Set<ChiPhi>();
     public DbSet<GiaoDichQuy> GiaoDichQuys => Set<GiaoDichQuy>();
     public DbSet<KhuVucNhaHang> KhuVucNhaHangs => Set<KhuVucNhaHang>();
+    public DbSet<VatTheSoDo> VatTheSoDos => Set<VatTheSoDo>();
     public DbSet<NguyenVatLieu> NguyenVatLieux => Set<NguyenVatLieu>();
     public DbSet<DinhLuongMon> DinhLuongMons => Set<DinhLuongMon>();
     public DbSet<DonViChuyenDoiMon> DonViChuyenDoiMons => Set<DonViChuyenDoiMon>();
@@ -99,6 +100,8 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         b.Entity<MonAn>().HasIndex(x => x.MaMon).IsUnique().HasFilter("[MaMon] IS NOT NULL");
         b.Entity<MonAn>().HasIndex(x => x.MaVach).IsUnique().HasFilter("[MaVach] IS NOT NULL");
         b.Entity<KhuVucNhaHang>().HasIndex(x => x.Ten).IsUnique();
+        // Xóa khu vực thì xóa luôn phòng và cửa vẽ trong khu đó.
+        b.Entity<VatTheSoDo>().HasOne(x => x.KhuVuc).WithMany().HasForeignKey(x => x.KhuVucId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<NguyenVatLieu>().HasIndex(x => x.Ma).IsUnique();
         b.Entity<PhieuKho>().HasIndex(x => x.SoPhieu).IsUnique();
         b.Entity<PhieuKho>().HasIndex(x => x.DonHangId).IsUnique().HasFilter("[DonHangId] IS NOT NULL");

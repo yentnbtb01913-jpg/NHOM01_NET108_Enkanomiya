@@ -1,7 +1,7 @@
 @model List<HoaDon>
-@{ViewData["Title"]="Danh sách hóa đơn";}
+@{var laSuaHuy=ViewBag.CheDo as string=="sua-huy";ViewData["Title"]=laSuaHuy?"Sửa/Hủy hóa đơn":"Danh sách hóa đơn";}
 <section class="section-head">
-    <h1>Danh sách hóa đơn</h1>
+    <h1>@ViewData["Title"]</h1>
     <a asp-action="Index">← Thu ngân</a></section>
 <section class="panel">
     <table>

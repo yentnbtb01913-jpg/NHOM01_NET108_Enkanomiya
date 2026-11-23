@@ -39,6 +39,9 @@ public class TaiKhoanController(NhaHangDbContext db):Controller
             danhSachQuyen.Add(new Claim(ClaimTypes.Role, quyen));
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(danhSachQuyen, CookieAuthenticationDefaults.AuthenticationScheme)));
+        // Ghi nhật ký truy cập (Thu ngân xem ở menu "Nhật ký truy cập").
+        QuanLyNhaHangMVC.Util.KhoUtil.GhiNhatKy(db, nv.Id, "DangNhap", "Đăng nhập hệ thống");
+        await db.SaveChangesAsync();
         TempData["ThongBao"] = "Đăng nhập thành công. Chào mừng đến với Enkanomiya.";
         // Quay lại đường dẫn nội bộ khách đã mở trước đó khi đường dẫn an toàn và cùng hệ thống.
         if (Url.IsLocalUrl(duongDanTroVe)) return LocalRedirect(duongDanTroVe);
@@ -56,7 +59,17 @@ public class TaiKhoanController(NhaHangDbContext db):Controller
     }
     [Authorize,HttpPost,ValidateAntiForgeryToken]
     // Đăng xuất an toàn và xóa phiên xác thực.
-    public async Task<IActionResult> DangXuat(){await HttpContext.SignOutAsync();return RedirectToAction(nameof(DangNhap));}
+    public async Task<IActionResult> DangXuat()
+    {
+        // Ghi nhật ký trước khi xóa cookie đăng nhập.
+        if(int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier),out var nhanVienId))
+        {
+            QuanLyNhaHangMVC.Util.KhoUtil.GhiNhatKy(db,nhanVienId,"DangXuat","Đăng xuất hệ thống");
+            await db.SaveChangesAsync();
+        }
+        await HttpContext.SignOutAsync();
+        return RedirectToAction(nameof(DangNhap));
+    }
     // Thông báo từ chối khi vai trò không có quyền truy cập.
     [AllowAnonymous] public IActionResult KhongCoQuyen()=>View();
     // Hiển thị thông báo lỗi hệ thống.

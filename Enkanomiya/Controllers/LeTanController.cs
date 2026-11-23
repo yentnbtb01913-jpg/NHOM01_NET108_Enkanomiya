@@ -9,7 +9,8 @@ namespace QuanLyNhaHangMVC.Controllers;
 
 // Nghiệp vụ Lễ tân: sổ đặt chỗ, xếp bàn, đặt món trước, nhận bàn, hủy đặt chỗ.
 // Lễ tân KHÔNG thu tiền: chỉ ghi "tiền cọc yêu cầu"; Thu ngân thu cọc thực tế trong ca.
-[Authorize(Roles="LeTan,QuanLy")]
+// Thu ngân được mở Sổ đặt chỗ ở chế độ chỉ xem (menu 3 gạch); mọi thao tác ghi chỉ dành cho Lễ tân, Quản lý.
+[Authorize(Roles="LeTan,QuanLy,ThuNgan")]
 public class LeTanController(NhaHangDbContext db):CoSoController
 {
     private static readonly JsonSerializerOptions DocJson = new() { PropertyNameCaseInsensitive = true };
@@ -64,6 +65,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
 
     // Gợi ý khách hàng cũ khi gõ tên hoặc số điện thoại trong popup Đặt chỗ.
     [HttpGet]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> GoiYKhach(string? tim)
     {
         var tuKhoa=TimKiemUtil.ChuanHoaTuKhoa(tim,60);
@@ -77,6 +79,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
     // Thêm mới (id = null) hoặc thay đổi một đặt chỗ từ popup Đặt chỗ.
     // Sửa được tên, SĐT, giờ, số người, bàn, món, yêu cầu và tiền cọc yêu cầu.
     [HttpPost,ValidateAntiForgeryToken]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> Luu(int? id,string khach,string sdt,DateTime ngay,TimeSpan gio,int soNguoi,int? banId,
         string? yeuCau,decimal tienCocYeuCau,string? monJson)
     {
@@ -127,6 +130,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
 
     // Xếp hoặc đổi bàn từ popup sơ đồ; kiểm tra khung giữ bàn 120 phút.
     [HttpPost,ValidateAntiForgeryToken]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> XepBan(int id,int banId)
     {
         var dat=await db.DatChos.FindAsync(id);
@@ -146,6 +150,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
 
     // Lưu món đặt trước từ nút "Đặt món" trên dòng.
     [HttpPost,ValidateAntiForgeryToken]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> LuuMon(int id,string? monJson)
     {
         var dat=await db.DatChos.Include(x=>x.ChiTietMon).FirstOrDefaultAsync(x=>x.Id==id);
@@ -161,6 +166,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
     // Gửi món đặt trước vào hàng chờ của Bếp/Bar.
     // Đơn hàng tạo ra ở trạng thái "Đặt trước": bàn KHÔNG hiện là đang phục vụ cho đến khi khách nhận bàn.
     [HttpPost,ValidateAntiForgeryToken]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> GuiBep(int id)
     {
         var dat=await db.DatChos.Include(x=>x.ChiTietMon).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
@@ -197,6 +203,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
 
     // Khách đến: chuyển phiếu sang "Đã nhận bàn", ghi giờ thực tế và mở Order phục vụ.
     [HttpPost,ValidateAntiForgeryToken]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> NhanBan(int id)
     {
         var dat=await db.DatChos.Include(x=>x.KhachHang).Include(x=>x.BanAn).FirstOrDefaultAsync(x=>x.Id==id);
@@ -230,6 +237,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
 
     // Hủy đặt chỗ. Nếu đã thu cọc: mặc định GIỮ CỌC; chọn hoàn cọc thì chuyển Thu ngân xử lý.
     [HttpPost,ValidateAntiForgeryToken]
+    [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> Huy(int id,string? lyDo,string? xuLyCoc)
     {
         var dat=await db.DatChos.FindAsync(id);

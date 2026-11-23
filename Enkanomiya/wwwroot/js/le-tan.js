@@ -65,7 +65,7 @@
     // Nhấp đúp vào dòng để mở Thay đổi nhanh.
     bang?.addEventListener('dblclick', e => {
         const hang = e.target.closest('tr[data-dat-cho-id]');
-        if (!hang || e.target.closest('button')) return;
+        if (!hang || e.target.closest('button') || document.querySelector('.lt-chi-xem')) return;
         const d = docDong(hang);
         if (d.trangThai !== 'Đã hủy' && d.trangThai !== 'Đã nhận bàn') moPopupDatCho(d);
     });
@@ -116,7 +116,8 @@
         if (nut.dataset.ltCanChon === 'in') window.open(`/LeTan/In/${d.id}`, '_blank', 'noopener');
     }));
     // Xem sơ đồ hiện tại; chọn một bàn trống rồi Đồng ý để đặt chỗ ngay cho bàn đó.
-    document.querySelector('[data-lt-xem-so-do]')?.addEventListener('click', () => window.EnkaSoDo.mo({
+    const chiXem = !!document.querySelector('.lt-chi-xem');
+    document.querySelector('[data-lt-xem-so-do]')?.addEventListener('click', () => chiXem ? window.EnkaSoDo.mo({ cheDo: 'xem' }) : window.EnkaSoDo.mo({
         cheDo: 'chon-ban', tieuDe: 'Sơ đồ bàn hiện tại · chọn bàn trống để đặt chỗ',
         khiDongY: ban => moPopupDatCho(null, ban)
     }));

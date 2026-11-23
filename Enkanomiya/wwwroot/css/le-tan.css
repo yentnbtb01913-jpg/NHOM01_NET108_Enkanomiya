@@ -173,3 +173,7 @@
 .enka-khung-noi-bo:has(.le-tan-cukcuk) > .enka-vung-noi-bo { min-width: 0 !important; max-width: 100vw; }
 .lt, .lt .le-tan-khong-gian, .lt .le-tan-so-dat-cho { min-width: 0; max-width: 100%; }
 .lt .le-tan-luoi-cuoc-hen { max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+/* Thu ngân xem Sổ đặt chỗ: chỉ xem, ẩn mọi nút thao tác */
+.lt-chi-xem [data-lt-dat-cho-moi], .lt-chi-xem [data-lt-can-chon="sua"], .lt-chi-xem [data-lt-can-chon="huy"],
+.lt-chi-xem .cot-thao-tac, .lt-chi-xem .cot-nut-lon, .lt-chi-xem .lt-bang td:has(> [data-lt-thao-tac]), .lt-chi-xem .lt-bang td:has(> .lt-nhom-nut) { display: none !important; }

@@ -7,16 +7,9 @@
     'use strict';
 
     // Hiển thị thông báo cho thao tác, lỗi nhập và phản hồi từ máy chủ.
+    // Chuyển tiếp sang Util thông báo dùng chung (wwwroot/util/thong-bao) để cả web chỉ có một mẫu.
     function thongBao(noiDung, loai = 'thong-tin', thoiGian = 3800) {
-        const cu = document.getElementById('enka-thong-bao');
-        if (cu) cu.remove();
-        const hop = document.createElement('div');
-        hop.id = 'enka-thong-bao';
-        hop.className = `enka-thong-bao ${loai}`;
-        hop.role = loai === 'loi' ? 'alert' : 'status';
-        hop.textContent = noiDung;
-        document.body.appendChild(hop);
-        if (thoiGian > 0) window.setTimeout(() => hop.remove(), thoiGian);
+        window.EnkaThongBao?.hien(noiDung, loai, thoiGian);
     }
 
     // Khóa màn hình khi trang gửi hoặc nạp dữ liệu để tránh thao tác lặp trong lúc chờ máy chủ.
@@ -146,12 +139,7 @@
         }
     });
 
-    // Biến thông báo ASP.NET TempData thành toast dùng chung.
-    document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('[data-thong-bao-tu-may-chu]').forEach(el => {
-            thongBao(el.dataset.thongBaoTuMayChu, el.dataset.loaiThongBao || 'thanh-cong', 5200);
-        });
-    });
+    // Thông báo TempData do Util thông báo (thong-bao.js) tự đọc khi tải trang.
 
     window.EnkaUtil = { thongBao, hienThiDangTai, anDangTai, moHopThoai, dongHopThoai, xacNhan, locBang, layToken, guiDuLieu, kiemTraForm };
 })();

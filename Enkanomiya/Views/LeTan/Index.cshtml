@@ -5,6 +5,8 @@
     var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
     var bayGio = DateTime.Now;
     var tab = Model.Tab;
+    // Thu ngân mở sổ ở chế độ chỉ xem: ẩn các nút thêm, sửa, hủy, xếp bàn, nhận bàn.
+    var chiXem = !(User.IsInRole("LeTan") || User.IsInRole("QuanLy"));
 
     // Dữ liệu một phiếu cho JavaScript (mở popup Thay đổi, Hủy, Đặt món, In...).
     string DuLieuDong(DatCho d) => JsonSerializer.Serialize(new
@@ -55,7 +57,7 @@
 @Html.AntiForgeryToken()
 
 @* Màn hình Lễ tân gồm 3 tab; mọi thao tác thêm, sửa, xóa đều qua popup xác nhận. *@
-<section class="le-tan-cukcuk lt" data-tab="@tab">
+<section class="le-tan-cukcuk lt @(chiXem ? "lt-chi-xem" : "")" data-tab="@tab">
     <nav class="le-tan-cukcuk-tab" aria-label="Chức năng Lễ tân">
         <a class="@(tab == "so" ? "dang-chon" : "")" asp-action="Index">Sổ đặt chỗ</a>
         <a class="@(tab == "cho-xep" ? "dang-chon" : "")" asp-action="Index" asp-route-tab="cho-xep">Chờ xếp bàn @if (Model.SoChoXepBan > 0) { <span class="lt-huy-hieu">@Model.SoChoXepBan</span> }</a>
@@ -257,7 +259,8 @@
                     </span>
                 </label>
                 <label>Tiền cọc yêu cầu (đ)
-                    <input type="number" name="tienCocYeuCau" min="0" step="10000" value="0" />
+                    @* Bước 1.000 đ (cùng bước với ô thu cọc của Thu ngân) để nhập được đúng số tạm tính, ví dụ 1.124.000 đ. *@
+                    <input type="number" name="tienCocYeuCau" min="0" step="1000" value="0" />
                     <small class="lt-goi-y-nho" data-lt-da-coc>Lễ tân chỉ ghi số cần cọc, Thu ngân thu tiền thực tế.</small>
                 </label>
                 <div class="lt-toan-dong lt-mon-dat">

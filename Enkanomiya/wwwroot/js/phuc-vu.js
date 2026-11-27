@@ -10,6 +10,11 @@
     const danhSachDong = document.getElementById('phuc-vu-danh-sach-dong');
     const formTao = document.getElementById('phuc-vu-form-tao');
     const dinhDangTien = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+    // Định dạng giống máy bán hàng: đơn giá 125.000,00 · số lượng 2,00 · thành tiền 250.000,0.
+    const soHai = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const soMot = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const bieuTuong = (ten, lop) => window.EnkaBieuTuong ? window.EnkaBieuTuong(ten, lop) : '';
+    let chiSoChon = -1;
     let cacDongNhap = [];
     let banNhap = '';
     let soNguoiNhap = 0;
@@ -56,24 +61,34 @@
     }
 
     // Hiển thị lại các dòng món nháp, số lượng và tổng tiền ở nửa phải POS.
+    // Dòng đang chọn (tô xanh) có ô sửa số lượng và nút X xóa dòng, giống CUKCUK.
     function veNhap() {
         if (!dangNhapMoi || !danhSachDong) return;
+        if (chiSoChon >= cacDongNhap.length) chiSoChon = -1;
         if (!cacDongNhap.length) {
-            danhSachDong.innerHTML = '<div class="phuc-vu-trong" id="phuc-vu-nhap-trong">Chưa có món nào được chọn.</div>';
+            danhSachDong.innerHTML = '<div class="pv-o-trong" id="phuc-vu-nhap-trong">Chưa có món nào được chọn.</div>';
         } else {
-            danhSachDong.innerHTML = cacDongNhap.map((dong, chiSo) => `
-                <div class="phuc-vu-dong-order">
-                    <button type="button" class="phuc-vu-ten-dong" data-phuc-vu-giam="${chiSo}"><strong>${maHoa(dong.ten)}</strong><small>${dong.ghiChu ? maHoa(dong.ghiChu) : 'Chưa lưu'}</small></button>
-                    <span class="phuc-vu-dieu-chinh-sl"><button type="button" data-phuc-vu-giam="${chiSo}">-</button><b>${dong.soLuong}</b><button type="button" data-phuc-vu-tang="${chiSo}">+</button></span>
-                    <strong class="phuc-vu-thanh-tien">${dinhDangTien.format(Number(dong.gia) * Number(dong.soLuong))}</strong>
-                    <button type="button" class="phuc-vu-xoa-dong" data-phuc-vu-xoa="${chiSo}">Hủy</button>
-                </div>`).join('');
+            danhSachDong.innerHTML = cacDongNhap.map((dong, chiSo) => {
+                const chon = chiSo === chiSoChon;
+                return `
+                <div class="pv-dong ${chon ? 'dang-chon' : ''}" data-pv-chon="${chiSo}" data-pv-dong-tim="${maHoa(dong.ten)}">
+                    <span class="pv-dong-icon chua-gui" title="Chưa lưu">${bieuTuong('pencil')}</span>
+                    <span class="pv-dong-ten">${maHoa(dong.ten)} (${soHai.format(Number(dong.gia))}/${maHoa(dong.donVi || 'Suất')})${dong.ghiChu ? `<small>${maHoa(dong.ghiChu)}</small>` : ''}</span>
+                    <span class="pv-dong-sl">${chon
+                        ? `<input type="number" min="1" max="99" value="${dong.soLuong}" data-pv-sl="${chiSo}" aria-label="Số lượng ${maHoa(dong.ten)}">`
+                        : soHai.format(Number(dong.soLuong))}</span>
+                    <span class="pv-dong-tt">${soMot.format(Number(dong.gia) * Number(dong.soLuong))}</span>
+                    ${chon
+                        ? `<button type="button" class="pv-dong-xoa" data-phuc-vu-xoa="${chiSo}" aria-label="Xóa món">${bieuTuong('x', 'lon')}</button>`
+                        : `<span class="pv-dong-menu-gia" aria-hidden="true">${bieuTuong('ellipsis-vertical', 'lon')}</span>`}
+                </div>`;
+            }).join('');
         }
         const tong = tongNhap();
         const tongNhan = document.getElementById('phuc-vu-tong-tien');
         const trungBinh = document.getElementById('phuc-vu-trung-binh');
-        if (tongNhan) tongNhan.textContent = dinhDangTien.format(tong);
-        if (trungBinh) trungBinh.textContent = soNguoiNhap > 0 ? `TB ${dinhDangTien.format(Math.round(tong / soNguoiNhap))} đ / khách` : '';
+        if (tongNhan) tongNhan.textContent = soMot.format(tong);
+        if (trungBinh) trungBinh.title = soNguoiNhap > 0 ? `Bình quân ${dinhDangTien.format(Math.round(tong / soNguoiNhap))} đ / khách` : 'Chưa nhập số khách';
         capNhatTheMon();
         luuNhap();
     }
@@ -98,15 +113,17 @@
     function themMonNhap(theMon) {
         const monId = Number(theMon.dataset.phucVuMon);
         const dongCu = cacDongNhap.find(dong => Number(dong.monId) === monId && !dong.ghiChu);
-        if (dongCu) dongCu.soLuong += 1;
+        if (dongCu) { dongCu.soLuong += 1; chiSoChon = cacDongNhap.indexOf(dongCu); }
         else {
             cacDongNhap.push({
                 monId,
                 ten: theMon.dataset.phucVuTen || 'Món ăn',
+                donVi: theMon.dataset.phucVuDonVi || 'Suất',
                 gia: Number(theMon.dataset.phucVuGia || 0),
                 soLuong: 1,
                 ghiChu: ''
             });
+            chiSoChon = cacDongNhap.length - 1;
         }
         veNhap();
     }
@@ -114,11 +131,13 @@
     // Lọc nhanh danh sách món theo tab và theo từ khóa, không tải lại màn hình POS.
     function locMon() {
         const loai = document.querySelector('.phuc-vu-tab-mon button.dang-chon')?.dataset.phucVuLoai || 'tatca';
-        const tuKhoa = document.getElementById('phuc-vu-tim-mon')?.value.trim().toLocaleLowerCase('vi') || '';
+        const tuKhoa = document.getElementById('phuc-vu-tim-mon')?.value || '';
         const cacThe = [...(luoiMon?.querySelectorAll('[data-phuc-vu-mon]') || [])];
-        cacThe.forEach((theMon, chiSo) => {
-            const duocTheoLoai = loai === 'tatca' || (loai === 'dac-trung' ? chiSo < 8 : theMon.dataset.phucVuLoaiMon === loai);
-            const duocTheoTuKhoa = !tuKhoa || (theMon.dataset.phucVuTen || '').toLocaleLowerCase('vi').includes(tuKhoa);
+        cacThe.forEach(theMon => {
+            // "Đặc trưng" lấy theo cờ món đặc trưng do Quản lý đánh dấu trong thực đơn.
+            const duocTheoLoai = loai === 'tatca' || (loai === 'dac-trung' ? theMon.dataset.phucVuDacTrung === '1' : theMon.dataset.phucVuLoaiMon === loai);
+            const chuoiTim = theMon.dataset.phucVuTim || theMon.dataset.phucVuTen || '';
+            const duocTheoTuKhoa = window.EnkaTimKiem ? window.EnkaTimKiem.khopTuKhoa(chuoiTim, tuKhoa) : chuoiTim.toLowerCase().includes(tuKhoa.trim().toLowerCase());
             theMon.hidden = !(duocTheoLoai && duocTheoTuKhoa);
         });
     }
@@ -162,15 +181,23 @@
     function capNhatThongTinNhap() {
         const nhanBan = document.getElementById('phuc-vu-nhan-ban');
         const nutKhach = document.getElementById('phuc-vu-nut-khach');
+        const hinhThuc = document.getElementById('pv-hinh-thuc');
         const chonBan = document.getElementById('phuc-vu-ban-chon');
-        if (nhanBan) nhanBan.textContent = mangVeNhap ? 'Mang về' : (chonBan?.selectedOptions[0]?.text || 'Chọn bàn');
-        if (nutKhach) nutKhach.textContent = `${soNguoiNhap} khách`;
+        if (hinhThuc) hinhThuc.textContent = mangVeNhap ? 'Mang về' : 'Tại bàn';
+        if (nhanBan) nhanBan.textContent = mangVeNhap ? '—' : (chonBan?.selectedOptions[0]?.dataset.soBan || '');
+        if (nutKhach) nutKhach.textContent = String(soNguoiNhap);
         veNhap();
     }
 
     // Cài đặt các tương tác chỉ có trên nháp POS khi chưa có Order trong cơ sở dữ liệu.
     if (dangNhapMoi) {
         docNhap();
+        // Mở Order mới từ sơ đồ: chọn sẵn bàn vừa bấm.
+        if (gocPhucVu.dataset.banChon) {
+            banNhap = gocPhucVu.dataset.banChon;
+            mangVeNhap = false;
+            if (!soNguoiNhap) soNguoiNhap = 1;
+        }
         const chonBan = document.getElementById('phuc-vu-ban-chon');
         const loaiPhucVu = document.getElementById('phuc-vu-loai-phuc-vu');
         const soKhach = document.getElementById('phuc-vu-khach-chon');
@@ -210,14 +237,15 @@
             veNhap();
         });
 
+        // Hủy bỏ Order nháp: hỏi xác nhận, xóa nháp rồi quay về danh sách Order.
         document.getElementById('phuc-vu-huy-nhap')?.addEventListener('click', () => {
-            cacDongNhap = [];
-            banNhap = '';
-            soNguoiNhap = 0;
-            mangVeNhap = false;
-            sessionStorage.removeItem(khoaNhap);
-            capNhatThongTinNhap();
-            window.EnkaUtil?.thongBao('Đã hủy nháp Order.');
+            const huy = () => {
+                sessionStorage.removeItem(khoaNhap);
+                window.location.href = '/PhucVu/Index';
+            };
+            if (!cacDongNhap.length) { huy(); return; }
+            if (typeof window.moXacNhanNghiepVu === 'function') window.moXacNhanNghiepVu('Hủy bỏ Order đang ghi? Các món chưa cất sẽ mất.', huy);
+            else huy();
         });
 
         formTao?.addEventListener('submit', suKien => {
@@ -255,21 +283,57 @@
             return;
         }
         if (!dangNhapMoi) return;
-        const nutTang = suKien.target.closest('[data-phuc-vu-tang]');
-        const nutGiam = suKien.target.closest('[data-phuc-vu-giam]');
         const nutXoa = suKien.target.closest('[data-phuc-vu-xoa]');
-        if (nutTang) {
-            cacDongNhap[Number(nutTang.dataset.phucVuTang)].soLuong += 1;
-            veNhap();
-        } else if (nutGiam) {
-            const chiSo = Number(nutGiam.dataset.phucVuGiam);
-            cacDongNhap[chiSo].soLuong -= 1;
-            if (cacDongNhap[chiSo].soLuong < 1) cacDongNhap.splice(chiSo, 1);
-            veNhap();
-        } else if (nutXoa) {
-            cacDongNhap.splice(Number(nutXoa.dataset.phucVuXoa), 1);
-            veNhap();
+        if (nutXoa) {
+            const chiSo = Number(nutXoa.dataset.phucVuXoa);
+            const xoa = () => { cacDongNhap.splice(chiSo, 1); chiSoChon = -1; veNhap(); };
+            if (typeof window.moXacNhanNghiepVu === 'function') window.moXacNhanNghiepVu(`Xóa món "${cacDongNhap[chiSo].ten}" khỏi Order?`, xoa);
+            else xoa();
+            return;
         }
+        if (suKien.target.closest('[data-pv-sl]')) return;
+        const dongChon = suKien.target.closest('[data-pv-chon]');
+        if (dongChon) {
+            const chiSo = Number(dongChon.dataset.pvChon);
+            chiSoChon = chiSoChon === chiSo ? -1 : chiSo;
+            veNhap();
+            danhSachDong.querySelector('[data-pv-sl]')?.select();
+        }
+    });
+
+    // Sửa số lượng ngay trên dòng đang chọn (1–99).
+    danhSachDong?.addEventListener('change', suKien => {
+        const o = suKien.target.closest('[data-pv-sl]');
+        if (!o || !dangNhapMoi) return;
+        const soLuong = Math.round(Number(o.value));
+        if (!Number.isInteger(soLuong) || soLuong < 1 || soLuong > 99) {
+            window.EnkaUtil?.thongBao('Số lượng món phải từ 1 đến 99.', 'loi');
+            veNhap();
+            return;
+        }
+        cacDongNhap[Number(o.dataset.pvSl)].soLuong = soLuong;
+        veNhap();
+    });
+
+    // Tìm món trong phiếu Order đang mở.
+    document.getElementById('pv-tim-dong')?.addEventListener('input', suKien => {
+        const tuKhoa = suKien.target.value;
+        danhSachDong?.querySelectorAll('[data-pv-dong-tim]').forEach(dong => {
+            dong.hidden = !(window.EnkaTimKiem ? window.EnkaTimKiem.khopTuKhoa(dong.dataset.pvDongTim, tuKhoa) : true);
+        });
+    });
+
+    // Nút mũi tên lên/xuống cuộn lưới món hoặc danh sách món của phiếu.
+    document.addEventListener('click', suKien => {
+        const nut = suKien.target.closest('[data-pv-cuon]');
+        if (nut) {
+            const vung = document.getElementById(nut.dataset.pvCuon);
+            vung?.scrollBy({ top: Number(nut.dataset.huong) * vung.clientHeight * 0.8, behavior: 'smooth' });
+        }
+        // Đóng menu ⋮ của dòng món khi bấm ra ngoài hoặc chọn một thao tác.
+        document.querySelectorAll('.pv-dong-menu[open]').forEach(menu => {
+            if (!menu.contains(suKien.target) || suKien.target.closest('nav button')) menu.removeAttribute('open');
+        });
     });
 
     // Lọc món ngay khi nhập để thao tác gọi món không bị gián đoạn.

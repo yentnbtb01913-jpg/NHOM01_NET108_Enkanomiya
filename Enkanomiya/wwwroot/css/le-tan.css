@@ -26,7 +26,17 @@
 .lt-bang .cot-nut-lon { width: 250px; }
 .lt-bang-sap-den .cot-ngay, .lt-bang-cho-xep .cot-ngay { width: 140px; }
 .lt-bang tr.lt-da-dong td { color: #8b979e; }
+/* Khách quá giờ hẹn (theo quy định giữ bàn của Quản lý) mà chưa đến: cả dòng nền đỏ nhạt, vạch đỏ bên trái. */
+.le-tan-luoi-cuoc-hen .lt-bang tbody tr.lt-tre { background: #fdecea; }
+.le-tan-luoi-cuoc-hen .lt-bang tbody tr.lt-tre:hover { background: #fadbd7; }
 .lt-bang tr.lt-tre td:first-child, .lt-bang-sap-den tr.lt-tre td:first-child { box-shadow: inset 3px 0 0 #d9534f; }
+.lt-goi-khach { display: inline-flex !important; align-items: center; gap: 4px; margin-top: 3px; padding: 1px 8px; border-radius: 10px; background: #fff; border: 1px solid #e3a59f; color: #b03a2e !important; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.lt-goi-khach:hover { background: #b03a2e; color: #fff !important; }
+.lt-goi-khach .bt { width: 13px; height: 13px; }
+.lt-nhan-nha { display: inline-block !important; margin-top: 3px; padding: 1px 6px; border-radius: 8px; background: #6b7a83; color: #fff !important; font-size: 10.5px !important; font-weight: 600; }
+.lt-nhac-qua-gio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 7px 12px; border: 1px solid #f0b9b3; border-left: 4px solid #d9534f; background: #fdecea; color: #8e2b22; font-size: 13px; }
+.lt-nhac-qua-gio .bt { width: 15px; height: 15px; }
+.lt-nhac-qua-gio a { margin-left: auto; color: #0a6ea8; font-weight: 600; }
 .lt-cat-chu { overflow: hidden; text-overflow: ellipsis; }
 .lt-con-lai { color: #1f7a45 !important; font-weight: 600; }
 .lt-con-lai.tre { color: #c0392b !important; }

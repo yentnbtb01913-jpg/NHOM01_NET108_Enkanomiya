@@ -6,13 +6,17 @@ namespace QuanLyNhaHangMVC.Controllers;
 [Authorize(Roles="Bep,QuanLy")]
 public class BepController(NhaHangDbContext db):CoSoController
 {
-    // Hiển thị trang tổng quan hoặc danh sách theo vai trò đang đăng nhập.
+    // Màn hình Chế biến: món chờ làm gộp theo món, sắp theo thời gian gọi (gọi trước làm trước),
+    // hàng thẻ bàn ở dưới để xem riêng món của từng bàn.
     public async Task<IActionResult> Index(string? khu,string? tim)
     {
-        var q=db.ChiTietDons.Include(x=>x.MonAn).Include(x=>x.DonHang).ThenInclude(x=>x.BanAn).Where(x=>x.TrangThai=="Chờ chế biến"||x.TrangThai=="Đang chế biến");
+        var q=db.ChiTietDons.Include(x=>x.MonAn).Include(x=>x.DonHang).ThenInclude(x=>x.BanAn).ThenInclude(x=>x!.KhuVucLienKet).Where(x=>x.TrangThai=="Chờ chế biến"||x.TrangThai=="Đang chế biến");
         if(!string.IsNullOrEmpty(khu))q=q.Where(x=>x.MonAn.KhuCheBien==khu);
         if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.MonAn.Ten.Contains(tim)||x.DonHang.Ma.Contains(tim));
         ViewBag.HetMon=await db.MonAns.Where(x=>x.HetMon).OrderBy(x=>x.Ten).ToListAsync();
+        // Danh sách món đang bán để Bếp báo hết / báo còn trong popup Món hết.
+        ViewBag.TatCaMon=await db.MonAns.Where(x=>x.DangBan&&!x.KhongHienThiTrenThucDon).OrderBy(x=>x.KhuCheBien).ThenBy(x=>x.Ten).ToListAsync();
+        ViewBag.Khu=khu;
         var danhSach=await q.OrderBy(x=>x.GuiBepLuc).ToListAsync();
         ViewBag.TongHop=danhSach.GroupBy(x=>x.MonAn.Ten).OrderByDescending(x=>x.Sum(d=>d.SoLuong)).ToDictionary(x=>x.Key,x=>x.Sum(d=>d.SoLuong));
         return View(danhSach);
@@ -33,6 +37,31 @@ public class BepController(NhaHangDbContext db):CoSoController
         d.HoanThanhLuc=DateTime.Now;
         await db.SaveChangesAsync();
         return QuayLai("Đã thông báo món xong cho chạy bàn và phục vụ.");
+    }
+    [HttpPost,ValidateAntiForgeryToken]
+    // Bấm chuông "Xong": các dòng món chọn (chờ hoặc đang chế biến) chuyển sang Đã xong
+    // và hiện ngay trên màn hình Chạy bàn / Trả món của Phục vụ.
+    public async Task<IActionResult> HoanThanhNhieu(List<int>? ids)
+    {
+        var danhSachId=ids??[];
+        var cacDong=await db.ChiTietDons.Where(x=>danhSachId.Contains(x.Id)&&(x.TrangThai=="Chờ chế biến"||x.TrangThai=="Đang chế biến")).ToListAsync();
+        if(cacDong.Count==0)
+        {
+            TempData["Loi"]="Món đã được xử lý hoặc không còn chờ chế biến.";
+            return RedirectToAction(nameof(Index));
+        }
+        var luc=DateTime.Now;
+        foreach(var d in cacDong){d.TrangThai="Đã xong";d.HoanThanhLuc=luc;}
+        await db.SaveChangesAsync();
+        return QuayLai($"Đã xong {cacDong.Sum(x=>x.SoLuong)} phần. Chạy bàn đã nhận thông báo mang món ra.");
+    }
+    [HttpGet]
+    // Dấu vân tay hàng chờ để màn hình Bếp tự tải lại khi có món mới hoặc món đổi trạng thái.
+    public async Task<IActionResult> TrangThai()
+    {
+        var cho=await db.ChiTietDons.Where(x=>x.TrangThai=="Chờ chế biến"||x.TrangThai=="Đang chế biến").OrderBy(x=>x.Id).Select(x=>x.Id+":"+x.SoLuong).ToListAsync();
+        var het=await db.MonAns.Where(x=>x.HetMon).OrderBy(x=>x.Id).Select(x=>x.Id).ToListAsync();
+        return Json(new{vanTay=string.Join(",",cho)+"|"+string.Join(",",het)});
     }
     [HttpPost,ValidateAntiForgeryToken]
     // Ghi nhận thông báo món hết nguyên liệu.

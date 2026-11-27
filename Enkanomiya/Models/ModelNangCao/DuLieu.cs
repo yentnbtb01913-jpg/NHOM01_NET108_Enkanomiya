@@ -122,6 +122,9 @@ public class DonHang
     public int NhanVienId { get; set; }
     public NhanVien? NhanVien { get; set; }
     public string? LyDoHuy { get; set; }
+    // Ghép order: order này đã được ghép vào order nào (trạng thái "Đã ghép"). Bàn của order
+    // vẫn được giữ cho đến khi order chính thanh toán hoặc bị hủy. Xem GhepOrderUtil.
+    public int? GhepVaoDonId { get; set; }
 
     // --- Liên kết Phục vụ ↔ Thu ngân: theo dõi yêu cầu thanh toán ---
     // Thời điểm nhân viên phục vụ bấm "Yêu cầu thanh toán". Dùng để xếp hàng chờ

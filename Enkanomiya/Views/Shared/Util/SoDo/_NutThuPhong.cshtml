@@ -1,0 +1,9 @@
+@using QuanLyNhaHangMVC.Util
+@* Cụm nút phóng to / thu nhỏ mặt bằng sơ đồ. Giữ Ctrl + lăn chuột cũng phóng to, thu nhỏ được.
+   Quản lý: nằm cuối thanh công cụ. Vai trò khác: nằm trên dòng tóm tắt, bên trái chú thích màu. *@
+<div class="sd-thu-phong" role="group" aria-label="Phóng to, thu nhỏ sơ đồ">
+    <button type="button" data-sd-thu-phong="-1" title="Thu nhỏ (Ctrl + lăn chuột xuống)" aria-label="Thu nhỏ">@BieuTuongUtil.Ve("zoom-out")</button>
+    <button type="button" class="ti-le" data-sd-thu-phong="0" title="Về mức 100%" aria-label="Về mức 100%"><span data-sd-ti-le>100%</span></button>
+    <button type="button" data-sd-thu-phong="1" title="Phóng to (Ctrl + lăn chuột lên)" aria-label="Phóng to">@BieuTuongUtil.Ve("zoom-in")</button>
+    <button type="button" data-sd-thu-phong="vua" title="Vừa khung màn hình" aria-label="Vừa khung màn hình">@BieuTuongUtil.Ve("maximize")</button>
+</div>

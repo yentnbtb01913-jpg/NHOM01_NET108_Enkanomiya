@@ -1,0 +1,71 @@
+/* ===========================================================================
+   ENKANOMIYA - GIAO DIỆN MÁY BÁN HÀNG (Thu ngân) + trang Sơ đồ toàn màn hình
+   Thanh tab trên, không có menu trái, thanh trạng thái dưới cùng.
+   ======================================================================== */
+
+/* ----- Thanh đầu Thu ngân ----- */
+.tn-thanh-dau { position: sticky; top: 0; z-index: 900; display: flex; align-items: stretch; height: 46px; color: #fff; background: linear-gradient(#1380c2, #0a68a6); box-shadow: 0 2px 4px #0002; }
+.tn-nut-home { display: grid; place-items: center; width: 60px; color: #fff; }
+.tn-nut-home:hover { background: #ffffff1c; }
+.tn-tab { display: flex; }
+.tn-tab a { display: flex; align-items: center; gap: 8px; padding: 0 22px; white-space: nowrap; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+.tn-tab a:hover { background: #ffffff1c; }
+.tn-tab a.dang-chon { background: #fff; color: #0b6aa8; }
+.tn-khoang-trong { flex: 1; }
+.tn-nhom-icon { display: flex; align-items: stretch; }
+.tn-icon { display: grid; place-items: center; width: 52px; height: 46px; border: 0; background: transparent; color: #fff; cursor: pointer; list-style: none; }
+.tn-icon::-webkit-details-marker { display: none; }
+.tn-icon:hover, .tn-menu[open] > .tn-icon { background: #ffffff24; }
+.tn-menu { position: relative; }
+.tn-menu-than { position: absolute; top: 100%; right: 0; z-index: 950; display: flex; flex-direction: column; min-width: 280px; padding: 6px 0; border: 1px solid #c9d5dd; background: #fff; color: #23323d; box-shadow: 0 10px 28px #0d2a3c33; }
+.tn-menu-than a, .tn-menu-than summary, .tn-menu-than button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; border: 0; background: none; color: #23323d; font-size: 14px; text-align: left; text-decoration: none; cursor: pointer; list-style: none; }
+.tn-menu-than .bt { color: #0e6db3; width: 20px; height: 20px; }
+.tn-menu-than a:hover, .tn-menu-than summary:hover, .tn-menu-than button:hover { background: #a9d2ee; }
+.tn-menu-than hr { margin: 4px 14px; border: 0; border-top: 1px solid #e1e6ea; }
+.tn-menu-than p { margin: 0; padding: 8px 16px; }
+.tn-menu-than p small { color: #6d7b84; }
+.tn-menu-con summary::-webkit-details-marker { display: none; }
+.tn-menu-con .tn-mui-ten { margin-left: auto; color: #23323d !important; width: 14px !important; height: 14px !important; }
+.tn-menu-con[open] .tn-mui-ten { transform: rotate(90deg); }
+.tn-menu-con > div a { padding-left: 48px; font-size: 13.5px; }
+
+/* Ẩn menu trái và mở rộng vùng nội dung khi ở giao diện máy bán hàng */
+body.pos-thu-ngan .enka-khung-noi-bo { grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 46px - 32px); }
+body.pos-thu-ngan .enka-thanh-trai { display: none; }
+body.pos-thu-ngan .enka-vung-noi-bo { width: 100%; max-width: none; min-width: 0; margin: 0; }
+
+/* ----- Thanh trạng thái dưới cùng ----- */
+.pos-thanh-trang-thai { position: sticky; bottom: 0; z-index: 800; display: flex; align-items: center; gap: 0; height: 32px; padding: 0 0 0 16px; color: #fff; background: #0a68a6; font-size: 12.5px; }
+.pos-thanh-trang-thai span { padding: 0 14px; }
+.pos-thanh-trang-thai span:first-child { padding-left: 0; }
+.pos-thanh-trang-thai .pos-khoang { flex: 1; }
+.pos-thanh-trang-thai span:not(.pos-khoang):not(:first-child) { border-left: 1px solid #ffffff40; }
+
+/* ----- Trang sơ đồ toàn màn hình (Thu ngân, Phục vụ, Quản lý) ----- */
+.sd-trang { display: flex; flex-direction: column; height: calc(100vh - 46px - 32px); min-height: 520px; background: #fff; }
+.sd-trang > .sd { flex: 1; min-height: 0; }
+.sd-trang .sd-than { min-height: 0; }
+.enka-vung-noi-bo:has(> .sd-trang), .enka-vung-noi-bo:has(> .sd-trang-quan-ly) { width: 100%; max-width: none; margin: 0; padding: 0; background: #fff; }
+/* Trang sơ đồ Quản lý chiếm trọn chiều cao dưới thanh đầu trang (56px), dòng chi tiết bàn nằm sát đáy màn hình. */
+.sd-trang-quan-ly { display: flex; flex-direction: column; gap: 0; height: calc(100vh - 56px); height: calc(100dvh - 56px); min-height: 560px; background: #fff; }
+.sd-trang-quan-ly > header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #d7dde2; }
+.sd-trang-quan-ly > header h1 { margin: 0; font-size: 20px; }
+.sd-trang-quan-ly > header small { color: #6d7b84; }
+.sd-trang-quan-ly > .sd { flex: 1; min-height: 0; }
+.phuc-vu-so-do.sd-trang { height: calc(100vh - 55px - 32px); }
+
+/* Icon trong menu trái của trang quản trị */
+.enka-thanh-trai .bt { width: 17px; height: 17px; opacity: .92; }
+
+@media (max-width: 760px) {
+    .tn-tab a { padding: 0 12px; font-size: 13.5px; }
+    .tn-nut-home { width: 46px; }
+    .tn-icon { width: 42px; }
+    .tn-menu-than { position: fixed; top: 46px; right: 0; left: 0; max-height: calc(100vh - 46px); overflow-y: auto; }
+    .sd-trang, .sd-trang-quan-ly { height: auto; min-height: 0; }
+    .pos-thanh-trang-thai { font-size: 11px; }
+    .pos-thanh-trang-thai span:nth-child(3) { display: none; }
+}
+
+/* Tab đang mở trên thanh đầu Phục vụ */
+.phuc-vu-dieu-huong a.dang-chon { background: #fff; color: #176496; }

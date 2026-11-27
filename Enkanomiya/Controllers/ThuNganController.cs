@@ -18,7 +18,10 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ma.Contains(tim)||(x.BanAn!=null && x.BanAn.SoBan.ToString()==tim));
         if(!string.IsNullOrEmpty(trangThai))q=q.Where(x=>x.TrangThai==trangThai);
         ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
-        return View(await q.OrderBy(x=>x.TrangThai=="Chờ thanh toán"?0:1).ThenBy(x=>x.TaoLuc).ToListAsync());
+        var ds=await q.OrderBy(x=>x.TrangThai=="Chờ thanh toán"?0:1).ThenBy(x=>x.TaoLuc).ToListAsync();
+        // Bàn của các Order đã ghép, để hiện "Bàn 2 + 8".
+        ViewBag.BanGhep=await GhepOrderUtil.LayBanGhepAsync(db,ds.Select(x=>x.Id));
+        return View(ds);
     }
     // Tính chi tiết tiền cần thanh toán từ Order hợp lệ.
     public async Task<IActionResult> TinhTien(int id)
@@ -26,6 +29,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         var don=await db.DonHangs.Include(x=>x.BanAn).Include(x=>x.KhachHang).Include(x=>x.DatCho).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
         if(don==null)return NotFound();
         if(don.TrangThai=="Đã hủy"||don.TrangThai=="Đã ghép")return BadRequest();
+        ViewBag.TenBan=GhepOrderUtil.NoiSoBan(don.BanAn,(await GhepOrderUtil.LayBanGhepAsync(db,[id])).GetValueOrDefault(id));
         // Lap hoa don tam thoi khi mo man hinh tinh tien. Khong can bam mot nut phu de hien tong.
         // Nếu du lieu kiem do thay doi truoc khi thu tien, cap nhat lai thanh tien tu SQL.
         var hoaDonTuDong=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
@@ -157,7 +161,9 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         var h=await db.HoaDons.Include(x=>x.DonHang).ThenInclude(x=>x.BanAn)
         .Include(x=>x.DonHang).ThenInclude(x=>x.ChiTiets).ThenInclude(x=>x.MonAn)
         .FirstOrDefaultAsync(x=>x.DonHangId==id);
-        return h==null?NotFound():View(h);
+        if(h==null)return NotFound();
+        ViewBag.TenBan=GhepOrderUtil.NoiSoBan(h.DonHang.BanAn,(await GhepOrderUtil.LayBanGhepAsync(db,[id])).GetValueOrDefault(id));
+        return View(h);
     }
     [HttpGet]
     // Hàng chờ thanh toán cho Thu ngân.
@@ -186,7 +192,15 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
                 tamTinh=x.ChiTiets.Where(d=>d.TrangThai!="Đã hủy").Sum(d=>(decimal?)(d.DonGia*(d.SoLuong-d.SoLuongTraLai)))??0m
             })
             .ToListAsync();
-        return Json(new {count=danhSach.Count,danhSach});
+        // Order có bàn ghép thì ghi đủ các bàn, ví dụ "Bàn 2 + 8".
+        var banGhep=await GhepOrderUtil.LayBanGhepAsync(db,danhSach.Select(x=>x.id));
+        var dsHienThi=danhSach.Select(x=>new
+        {
+            x.id,x.ma,
+            ban=banGhep.TryGetValue(x.id,out var dsBan)&&x.ban.StartsWith("Bàn ")?x.ban+" + "+string.Join(" + ",dsBan.Select(b=>b.SoBan)):x.ban,
+            x.banAnId,x.soNguoi,x.nguoiYeuCau,x.choGiay,x.daTiepNhan,x.tamTinh
+        }).ToList();
+        return Json(new {count=dsHienThi.Count,danhSach=dsHienThi});
     }
     [HttpPost,ValidateAntiForgeryToken]
     // Đánh dấu Thu ngân đã mở xem yêu cầu. Dùng để làm mờ đơn đã đọc
@@ -239,7 +253,9 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> PhieuTamTinh(int id)
     {
         var don=await db.DonHangs.Include(x=>x.BanAn).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
-        return don==null?NotFound():View(don);
+        if(don==null)return NotFound();
+        ViewBag.TenBan=GhepOrderUtil.NoiSoBan(don.BanAn,(await GhepOrderUtil.LayBanGhepAsync(db,[id])).GetValueOrDefault(id));
+        return View(don);
     }
     // Liệt kê và tra cứu hóa đơn trong hệ thống.
     public async Task<IActionResult> HoaDons(string? cheDo)

@@ -1,0 +1,33 @@
+@* Hướng dẫn quy định giữ bàn, mở từ nút Giúp trên thanh công cụ và trong popup. *@
+<div class="enka-popup-than cnnv-giup">
+    <h3>Ba mốc thời gian (đơn vị phút)</h3>
+    <dl>
+        <dt>Dùng bàn</dt>
+        <dd>Thời gian một lượt khách ngồi ăn. Bàn đã đặt không nhận khách khác trong khoảng này <em>trước</em> giờ hẹn và bận đến hết khoảng này <em>sau</em> giờ hẹn, để không xếp hai khách chồng giờ vào cùng một bàn.</dd>
+        <dt>Chờ trước khi báo</dt>
+        <dd>Quá giờ hẹn bao nhiêu phút mà khách chưa đến thì Sổ đặt chỗ tô đỏ nhạt dòng đó, kèm số điện thoại để Lễ tân gọi nhắc khách.</dd>
+        <dt>Giữ bàn tối đa</dt>
+        <dd>Quá giờ hẹn bao nhiêu phút mà khách vẫn chưa đến thì nhả bàn: sơ đồ hiện bàn trống để xếp khách khác. Phiếu vẫn còn để Lễ tân bấm <strong>Nhận bàn</strong> (khách đến muộn) hoặc <strong>Hủy</strong>.</dd>
+    </dl>
+    <p class="cnnv-giup-rang-buoc">Ràng buộc: <strong>Chờ trước khi báo &lt; Giữ bàn tối đa &lt; Dùng bàn</strong>, tất cả lớn hơn 0.</p>
+
+    <h3>Ví dụ: quy định 120 / 5 / 30, khách hẹn 18:00</h3>
+    <ul class="cnnv-giup-moc">
+        <li><strong>16:00</strong> Bàn không nhận khách khác (một lượt dùng bàn 120 phút trước giờ hẹn).</li>
+        <li><strong>18:05</strong> Khách chưa đến: dòng chuyển đỏ nhạt, Lễ tân gọi khách.</li>
+        <li><strong>18:30</strong> Khách vẫn chưa đến: nhả bàn, sơ đồ hiện bàn trống.</li>
+        <li><strong>20:00</strong> Nếu khách đến đúng giờ, bàn bận đến mốc này; đặt chỗ khác cho bàn này chỉ nhận từ 20:00.</li>
+    </ul>
+
+    <h3>Khung giờ áp dụng</h3>
+    <ul>
+        <li>Mỗi dòng gồm các thứ trong tuần và khoảng giờ. Một quy định có thể có nhiều dòng, ví dụ cả trưa và tối.</li>
+        <li>Giờ hẹn rơi vào khung giờ của quy định nào thì dùng quy định đó; không rơi vào khung nào thì dùng <strong>quy định mặc định</strong>.</li>
+        <li>Các khung giờ của những quy định đang áp dụng <strong>không được trùng nhau</strong>, để mỗi giờ hẹn chỉ thuộc một quy định.</li>
+        <li>Khung qua nửa đêm thì tách thành 2 dòng, ví dụ 22:00–23:59 và 00:00–02:00.</li>
+        <li>Quy định mặc định không xóa được, chỉ sửa số phút.</li>
+    </ul>
+</div>
+<div class="enka-popup-chan">
+    <button type="button" class="enka-nut enka-nut-chinh" data-dong-popup="hop-giup-giu-ban">Đã hiểu</button>
+</div>

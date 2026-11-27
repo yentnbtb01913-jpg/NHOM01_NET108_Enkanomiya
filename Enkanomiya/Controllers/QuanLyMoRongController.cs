@@ -662,7 +662,8 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
     {
         ViewBag.Khu = string.IsNullOrWhiteSpace(khu) ? "T1" : khu;
         ViewBag.KhuVucs = await db.KhuVucNhaHangs.OrderBy(x => x.Tang).ThenBy(x => x.Ten).ToListAsync();
-        var dangSuDung = await db.DonHangs.Where(x => x.BanAnId != null && x.TrangThai == "Đang phục vụ")
+        // Gồm cả bàn của Order đã ghép khi Order chính còn mở.
+        var dangSuDung = await GhepOrderUtil.DonChiemBan(db).Where(x => x.TrangThai == "Đang phục vụ" || x.TrangThai == "Đã ghép")
             .Select(x => x.BanAnId!.Value).Distinct().ToListAsync();
         var daDat = await db.DatChos.Where(x => x.BanAnId != null &&
             x.GioDen >= DateTime.Now.AddHours(-1) && x.GioDen <= DateTime.Now.AddHours(3) &&

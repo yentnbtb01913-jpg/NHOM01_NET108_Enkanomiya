@@ -1,0 +1,60 @@
+@using QuanLyNhaHangMVC.Util
+@{
+    // Thanh đầu kiểu máy bán hàng cho Thu ngân: tab Order / Sơ đồ, nút tải lại, hóa đơn,
+    // thông báo, menu 3 gạch và tài khoản. Menu đã bỏ các chức năng bên thứ 3
+    // (Sổ giao hàng, Thu nợ, Thu khác, Chi tiền mặt, Danh sách nhập bù hóa đơn).
+    var tenAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var tenController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var tenNguoiDung = User.Identity?.Name ?? "";
+    string Chon(string action) => tenController == "ThuNgan" && tenAction == action ? "dang-chon" : "";
+}
+<header class="tn-thanh-dau">
+    <a class="tn-nut-home" asp-controller="ThuNgan" asp-action="SoDo" title="Màn hình chính" aria-label="Màn hình chính">@BieuTuongUtil.Ve("house", "lon")</a>
+    <nav class="tn-tab" aria-label="Điều hướng Thu ngân">
+        <a class="@Chon("Index")" asp-controller="ThuNgan" asp-action="Index">@BieuTuongUtil.Ve("clipboard-list") Order</a>
+        <a class="@Chon("SoDo")" asp-controller="ThuNgan" asp-action="SoDo">@BieuTuongUtil.Ve("map") Sơ đồ</a>
+    </nav>
+    <div class="tn-khoang-trong"></div>
+    <div class="tn-nhom-icon">
+        <button type="button" class="tn-icon" onclick="window.location.reload()" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu">@BieuTuongUtil.Ve("refresh-cw", "lon")</button>
+        <a class="tn-icon" asp-controller="ThuNgan" asp-action="HoaDons" title="Danh sách hóa đơn" aria-label="Danh sách hóa đơn">@BieuTuongUtil.Ve("receipt", "lon")</a>
+        <a class="tn-icon" asp-controller="ThuNgan" asp-action="SoYeuCau" title="Yêu cầu thanh toán" aria-label="Yêu cầu thanh toán">@BieuTuongUtil.Ve("bell", "lon")</a>
+        @* Menu 3 gạch *@
+        <details class="tn-menu">
+            <summary class="tn-icon" title="Chức năng" aria-label="Mở menu chức năng">@BieuTuongUtil.Ve("menu", "lon")</summary>
+            <nav class="tn-menu-than" aria-label="Chức năng Thu ngân">
+                <a asp-controller="ThuNgan" asp-action="Index">@BieuTuongUtil.Ve("clipboard-list") Danh sách order</a>
+                <a asp-controller="ThuNgan" asp-action="HoaDons">@BieuTuongUtil.Ve("receipt") Danh sách hóa đơn</a>
+                <hr />
+                <a asp-controller="LeTan" asp-action="Index">@BieuTuongUtil.Ve("book-open") Sổ đặt chỗ</a>
+                <hr />
+                <details class="tn-menu-con">
+                    <summary>@BieuTuongUtil.Ve("chart-column") Báo cáo tổng hợp @BieuTuongUtil.Ve("chevron-right", "nho tn-mui-ten")</summary>
+                    <div>
+                        <a asp-controller="ThuNgan" asp-action="BaoCaoCa">Báo cáo ca</a>
+                        <a asp-controller="ThuNgan" asp-action="TienCoc">Tiền cọc đặt chỗ</a>
+                    </div>
+                </details>
+                <hr />
+                <a asp-controller="ThuNgan" asp-action="HoaDons" asp-route-cheDo="sua-huy">@BieuTuongUtil.Ve("file-pen") Sửa/Hủy hóa đơn</a>
+                <a asp-controller="ThuNgan" asp-action="NhatKy">@BieuTuongUtil.Ve("history") Nhật ký truy cập</a>
+                <hr />
+                <a asp-controller="ThuNgan" asp-action="LichSuBep">@BieuTuongUtil.Ve("chef-hat") Lịch sử Gửi bếp/bar - Nhắc bếp</a>
+                <a asp-controller="ThuNgan" asp-action="ThucDon">@BieuTuongUtil.Ve("utensils") Thực đơn</a>
+                <a asp-controller="ThuNgan" asp-action="NhomThucDon">@BieuTuongUtil.Ve("list") Nhóm thực đơn</a>
+                <hr />
+                <a asp-controller="ThuNgan" asp-action="CaLamViec">@BieuTuongUtil.Ve("settings") Thiết lập ca làm việc</a>
+            </nav>
+        </details>
+        <details class="tn-menu tn-tai-khoan">
+            <summary class="tn-icon" title="@tenNguoiDung" aria-label="Tài khoản">@BieuTuongUtil.Ve("circle-user", "lon")</summary>
+            <div class="tn-menu-than">
+                <p><strong>@tenNguoiDung</strong><br /><small>Thu ngân</small></p>
+                <hr />
+                <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
+                    <button type="submit">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
+                </form>
+            </div>
+        </details>
+    </div>
+</header>

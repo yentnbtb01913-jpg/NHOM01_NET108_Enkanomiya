@@ -1,0 +1,88 @@
+@model DatCho
+@{
+    // Trang xem trước phiếu đặt chỗ, mở ở tab mới; chỉ in khi người dùng bấm nút In.
+    Layout = null;
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var nhaHang = ViewBag.NhaHang as CauHinhNhaHang;
+    var tong = Model.ChiTietMon.Sum(x => (x.MonAn?.Gia ?? 0) * x.SoLuong);
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phiếu đặt chỗ #@Model.Id - @(nhaHang?.Ten ?? "Enkanomiya")</title>
+    <style>
+        /* Khổ phiếu 80mm khi in; trên màn hình hiển thị như tờ giấy ở giữa trang. */
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e9eef1; color: #222; font: 13px/1.5 Tahoma, Arial, sans-serif; }
+        .thanh { position: sticky; top: 0; display: flex; justify-content: center; gap: 10px; padding: 10px; background: #0b78b5; }
+        .thanh button { min-width: 110px; min-height: 36px; border: 1px solid #fff; background: #fff; color: #0b78b5; font-weight: 700; cursor: pointer; }
+        .thanh button.phu { background: transparent; color: #fff; }
+        .giay { width: 80mm; max-width: calc(100% - 20px); margin: 18px auto; padding: 14px 12px; background: #fff; box-shadow: 0 4px 18px #0002; }
+        h1 { margin: 0; font-size: 17px; text-align: center; letter-spacing: .5px; }
+        .nho { color: #555; font-size: 11px; text-align: center; }
+        h2 { margin: 12px 0 6px; padding: 5px 0; border-top: 1px dashed #777; border-bottom: 1px dashed #777; font-size: 14px; text-align: center; }
+        dl { display: grid; grid-template-columns: 82px 1fr; gap: 3px 6px; margin: 0; }
+        dt { color: #555; } dd { margin: 0; font-weight: 600; }
+        table { width: 100%; margin-top: 8px; border-collapse: collapse; }
+        th, td { padding: 3px 0; text-align: left; vertical-align: top; }
+        th { border-bottom: 1px solid #999; font-size: 11px; }
+        td.so, th.so { text-align: right; }
+        td small { display: block; color: #8a5a1f; }
+        .tong { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #777; font-weight: 700; }
+        .chan { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #777; text-align: center; color: #555; font-size: 11px; }
+        @@media print {
+            body { background: #fff; }
+            .thanh { display: none; }
+            .giay { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+            @@page { size: 80mm auto; margin: 4mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="thanh">
+        <button type="button" onclick="window.print()">In phiếu</button>
+        <button type="button" class="phu" onclick="window.close()">Đóng</button>
+    </div>
+    <article class="giay">
+        <h1>@(nhaHang?.Ten ?? "Enkanomiya")</h1>
+        @if (!string.IsNullOrWhiteSpace(nhaHang?.DiaChi)) { <div class="nho">@nhaHang.DiaChi</div> }
+        @if (!string.IsNullOrWhiteSpace(nhaHang?.DienThoai)) { <div class="nho">ĐT: @nhaHang.DienThoai</div> }
+        <h2>PHIẾU ĐẶT CHỖ #@Model.Id</h2>
+        <dl>
+            <dt>Khách hàng</dt><dd>@Model.KhachHang?.Ten</dd>
+            <dt>Điện thoại</dt><dd>@Model.KhachHang?.DienThoai</dd>
+            <dt>Giờ đến</dt><dd>@Model.GioDen.ToString("HH:mm dd/MM/yyyy")</dd>
+            @if (Model.NhanBanLuc.HasValue) { <dt>Nhận bàn</dt><dd>@Model.NhanBanLuc.Value.ToString("HH:mm dd/MM/yyyy")</dd> }
+            <dt>Số người</dt><dd>@Model.SoNguoi</dd>
+            <dt>Bàn</dt><dd>@(Model.BanAn == null ? "Chưa xếp bàn" : $"Bàn {Model.BanAn.SoBan} - Tầng {Model.BanAn.Tang}")</dd>
+            <dt>Trạng thái</dt><dd>@Model.TrangThai</dd>
+            @if (Model.TienCocYeuCau > 0 || Model.TienCoc > 0)
+            {
+                <dt>Tiền cọc</dt><dd>@Model.TienCoc.ToString("N0", vn) đ / yêu cầu @Model.TienCocYeuCau.ToString("N0", vn) đ</dd>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.YeuCau)) { <dt>Yêu cầu</dt><dd>@Model.YeuCau</dd> }
+            @if (!string.IsNullOrWhiteSpace(Model.LyDoHuy)) { <dt>Lý do hủy</dt><dd>@Model.LyDoHuy</dd> }
+        </dl>
+        @if (Model.ChiTietMon.Any())
+        {
+            <table>
+                <thead><tr><th>Món đặt trước</th><th class="so">SL</th><th class="so">Thành tiền</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.ChiTietMon)
+                    {
+                        <tr><td>@m.MonAn?.Ten @if (!string.IsNullOrWhiteSpace(m.GhiChu)) { <small>@m.GhiChu</small> }</td><td class="so">@m.SoLuong</td><td class="so">@(((m.MonAn?.Gia ?? 0) * m.SoLuong).ToString("N0", vn))</td></tr>
+                    }
+                </tbody>
+            </table>
+            <div class="tong"><span>Tạm tính</span><span>@tong.ToString("N0", vn) đ</span></div>
+        }
+        else if (!string.IsNullOrWhiteSpace(Model.MonDatTruoc))
+        {
+            <p>Món đặt trước: @Model.MonDatTruoc</p>
+        }
+        <div class="chan">In lúc @DateTime.Now.ToString("HH:mm dd/MM/yyyy")<br />Cảm ơn quý khách đã đặt chỗ!</div>
+    </article>
+</body>
+</html>

@@ -12,7 +12,7 @@
     const tien = so => `${vn.format(Number(so) || 0)} đ`;
     const tk = window.EnkaTimKiem;
     const thongBao = (noiDung, loai) => window.EnkaUtil?.thongBao(noiDung, loai);
-    const PHUT_GIU_BAN = 120;
+    // Số phút giữ bàn không ghi cứng: lấy theo quy định Quản lý thiết lập (server trả về).
 
     function maHoa(giaTri) {
         return String(giaTri ?? '').replace(/[&<>"']/g, k => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[k]));
@@ -89,20 +89,42 @@
                 cheDo: 'chon-ban', luc: d.gioDen, boQuaDatChoId: d.id, soNguoi: d.soNguoi, banDangChon: d.banId,
                 tieuDe: `Xếp bàn cho ${d.khach} · ${d.soNguoi} người · ${d.hienThiGio}`,
                 khiDongY: ban => guiForm('lt-form-xep-ban', { id: d.id, banId: ban.id },
-                    `Xếp bàn ${ban.soBan} (${ban.soCho} chỗ) cho khách ${d.khach} lúc ${d.hienThiGio}? Bàn được giữ từ ${d.giuBan || 'trước và sau giờ đến 120 phút'}.`)
+                    `Xếp bàn ${ban.soBan} (${ban.soCho} chỗ) cho khách ${d.khach} lúc ${d.hienThiGio}?${d.giuBan ? ` Bàn ${d.giuBan}.` : ''}`)
             });
         } else if (loai === 'mon') {
             moThucDon(d.mon || [], `Đặt món trước · ${d.khach}`, ds => guiForm('lt-form-luu-mon',
                 { id: d.id, monJson: JSON.stringify(ds.map(m => ({ monId: m.monId, soLuong: m.soLuong, ghiChu: m.ghiChu }))) },
                 ds.length ? `Lưu ${ds.length} món đặt trước cho khách ${d.khach}?` : `Xóa toàn bộ món đặt trước của khách ${d.khach}?`));
         } else if (loai === 'nhan') {
-            guiForm('lt-form-nhan-ban', { id: d.id },
-                `Xác nhận khách ${d.khach} (${d.soNguoi} người) đã đến và nhận ${d.ban.split(' · ').slice(0, 1).join('') || 'bàn'}? Hệ thống sẽ mở Order phục vụ.`);
+            nhanBan(d);
         } else if (loai === 'gui-bep') {
             guiForm('lt-form-gui-bep', { id: d.id }, `Gửi ${d.mon.length} món đặt trước của khách ${d.khach} vào Bếp/Bar? Sau khi gửi không sửa món được nữa.`);
         } else if (loai === 'huy') {
             moPopupHuy(d);
         }
+    }
+
+    // Nhận bàn. Nếu khách đến sau khi bàn đã nhả và bàn cũ không còn trống,
+    // mở sơ đồ ở thời điểm hiện tại để Lễ tân chọn bàn khác rồi nhận bàn luôn.
+    async function nhanBan(d) {
+        const tenBan = d.ban.split(' · ').slice(0, 1).join('') || 'bàn';
+        const nhanThuong = () => guiForm('lt-form-nhan-ban', { id: d.id, banMoiId: '' },
+            `Xác nhận khách ${d.khach} (${d.soNguoi} người) đã đến và nhận ${tenBan}? Hệ thống sẽ mở Order phục vụ.`);
+        if (!d.daNha) { nhanThuong(); return; }
+        // Không gửi giờ của trình duyệt: máy chủ tự lấy thời điểm hiện tại.
+        let banCu = null;
+        try {
+            const kq = await (await fetch(`/SoDo/TrangThai?${new URLSearchParams({ boQuaDatChoId: d.id })}`, { credentials: 'same-origin' })).json();
+            banCu = kq.ban.find(b => b.id === Number(d.banId));
+        } catch { /* Không tải được thì để server kiểm tra lại khi nhận bàn. */ }
+        if (!banCu || banCu.trangThai === 'trong') { nhanThuong(); return; }
+        thongBao(`Bàn ${banCu.soBan} đã được nhả và hiện không còn trống. Hãy chọn bàn khác cho khách ${d.khach}.`, 'canh-bao');
+        window.EnkaSoDo.mo({
+            cheDo: 'chon-ban', boQuaDatChoId: d.id, soNguoi: d.soNguoi,
+            tieuDe: `Chọn bàn khác để nhận khách ${d.khach} · ${d.soNguoi} người`,
+            khiDongY: ban => guiForm('lt-form-nhan-ban', { id: d.id, banMoiId: ban.id },
+                `Khách ${d.khach} (${d.soNguoi} người) nhận bàn ${ban.soBan} thay cho ${tenBan}? Hệ thống sẽ mở Order phục vụ.`)
+        });
     }
 
     // Thanh công cụ: Đặt chỗ, Thay đổi, Hủy, In, Xem sơ đồ.
@@ -149,7 +171,7 @@
             + `<div class="lt-mon-tong">Tạm tính <strong>${tien(tong)}</strong></div>`;
     }
 
-    // Dòng tóm tắt bàn trống theo đúng giờ khách đến (khung giữ bàn 120 phút).
+    // Dòng tóm tắt bàn trống theo đúng giờ khách đến (khung giữ bàn theo quy định của Quản lý).
     let henTomTat = 0;
     function capNhatTomTat() {
         clearTimeout(henTomTat);
@@ -178,7 +200,8 @@
                 }
                 o.innerHTML = `<strong>Trống ${trong.length}/${kq.ban.length} bàn</strong> – ${ghe} ghế · `
                     + `<span class="${vua ? 'du' : 'thieu'}">Phù hợp ${soNguoi} người: ${vua} bàn</span>`
-                    + `<span class="lt-khung-giu">Giữ bàn ${dinhDang(phut - PHUT_GIU_BAN)} – ${dinhDang(phut + PHUT_GIU_BAN)} ngày ${ngay.split('-').reverse().join('/')}</span>${canhBao}`;
+                    + (kq.quyDinh ? `<span class="lt-khung-giu">Quy định "${maHoa(kq.quyDinh.ten)}": không nhận khách khác từ ${dinhDang(phut - kq.quyDinh.phutDungBan)} · giữ tối đa đến ${dinhDang(phut + kq.quyDinh.phutGiuToiDa)} nếu khách trễ · ngày ${ngay.split('-').reverse().join('/')}</span>` : '')
+                    + canhBao;
             } catch {
                 o.textContent = 'Không tải được tình trạng bàn.';
             }

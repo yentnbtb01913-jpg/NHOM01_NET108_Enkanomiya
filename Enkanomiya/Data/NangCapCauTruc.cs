@@ -196,6 +196,47 @@ public static class NangCapCauTruc
                 );
             END
             """);
+        // Ghép order giữ bàn: order bị ghép ghi lại order chính để bàn vẫn tính là đang phục vụ.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH(N'dbo.DonHangs', N'GhepVaoDonId') IS NULL
+                ALTER TABLE dbo.DonHangs ADD GhepVaoDonId INT NULL;
+            """);
+        await db.Database.ExecuteSqlRawAsync("""
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_DonHangs_GhepVaoDonId' AND object_id = OBJECT_ID(N'dbo.DonHangs'))
+                CREATE INDEX IX_DonHangs_GhepVaoDonId ON dbo.DonHangs(GhepVaoDonId);
+            """);
+        // Quy định giữ bàn do Quản lý thiết lập (thay cho số 120 phút ghi cứng trước đây).
+        // Tạo bảng khi CSDL cũ chưa có; quy định mặc định được thêm ở QuyDinhGiuBanUtil khi cần.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.QuyDinhGiuBans', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.QuyDinhGiuBans (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    Ten NVARCHAR(80) NOT NULL,
+                    PhutDungBan INT NOT NULL,
+                    PhutChoBao INT NOT NULL,
+                    PhutGiuToiDa INT NOT NULL,
+                    LaMacDinh BIT NOT NULL CONSTRAINT DF_QuyDinhGiuBans_LaMacDinh DEFAULT (0),
+                    DangApDung BIT NOT NULL CONSTRAINT DF_QuyDinhGiuBans_DangApDung DEFAULT (1),
+                    GhiChu NVARCHAR(250) NULL,
+                    CapNhatLuc DATETIME2(7) NOT NULL CONSTRAINT DF_QuyDinhGiuBans_CapNhatLuc DEFAULT (SYSDATETIME()),
+                    CONSTRAINT CK_QuyDinhGiuBan_Phut CHECK (PhutChoBao > 0 AND PhutChoBao < PhutGiuToiDa AND PhutGiuToiDa < PhutDungBan),
+                    CONSTRAINT UX_QuyDinhGiuBans_Ten UNIQUE (Ten)
+                );
+            END
+            IF OBJECT_ID(N'dbo.KhungGioGiuBans', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.KhungGioGiuBans (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    QuyDinhGiuBanId INT NOT NULL,
+                    CacThu NVARCHAR(30) NOT NULL,
+                    TuGio TIME NOT NULL,
+                    DenGio TIME NOT NULL,
+                    CONSTRAINT CK_KhungGioGiuBan_ThoiGian CHECK (TuGio < DenGio),
+                    CONSTRAINT FK_KhungGioGiuBans_QuyDinhGiuBans FOREIGN KEY (QuyDinhGiuBanId) REFERENCES dbo.QuyDinhGiuBans(Id) ON DELETE CASCADE
+                );
+            END
+            """);
         // Ràng buộc dữ liệu cho cột mới, tạo một lần.
         await db.Database.ExecuteSqlRawAsync("""
             IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_TienCocYeuCau')

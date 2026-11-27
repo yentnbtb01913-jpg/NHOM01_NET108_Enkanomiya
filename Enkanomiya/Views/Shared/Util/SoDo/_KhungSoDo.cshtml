@@ -1,0 +1,75 @@
+@model QuanLyNhaHangMVC.Util.SoDo.SoDoCauHinh
+@using QuanLyNhaHangMVC.Util
+@* Khung sơ đồ dùng chung: dòng tóm tắt + chú thích, cột khu vực, mặt bằng, dòng chi tiết.
+   wwwroot/util/so-do/so-do.js vẽ toàn bộ nội dung bên trong theo dữ liệu SoDo/TrangThai. *@
+<section class="sd sd-@Model.CheDo" id="@Model.Id" data-so-do data-che-do="@Model.CheDo">
+    <div class="sd-thanh-tom-tat">
+        <p class="sd-tom-tat" data-sd-tom-tat aria-live="polite">Đang tải sơ đồ...</p>
+        @if (Model.CheDo != "quan-ly")
+        {
+            <partial name="~/Views/Shared/Util/SoDo/_NutThuPhong.cshtml" />
+        }
+        <div class="sd-chu-thich" aria-label="Chú thích màu bàn">
+            <span class="trong"><i></i>Bàn trống</span>
+            <span class="dang-phuc-vu"><i></i>Bàn đang phục vụ</span>
+            <span class="dat-truoc"><i></i>Bàn đặt trước</span>
+            @if (Model.CheDo == "popup") { <span class="dang-chon"><i></i>Bàn đang chọn</span> }
+        </div>
+    </div>
+    @if (Model.CheDo == "popup")
+    {
+        <p class="sd-quy-tac" data-sd-quy-tac></p>
+    }
+    @if (Model.CheDo == "quan-ly")
+    {
+        @* Thanh công cụ chỉnh sơ đồ, chỉ Quản lý thấy. Mọi thao tác thêm/sửa/xóa đều qua popup xác nhận. *@
+        <div class="sd-cong-cu" role="toolbar" aria-label="Chỉnh sửa sơ đồ">
+            <div class="sd-nhom-nut">
+                <button type="button" data-sd-lenh="them-khu">@BieuTuongUtil.Ve("plus", "nho") Khu vực</button>
+                <button type="button" data-sd-lenh="sua-khu">@BieuTuongUtil.Ve("pencil", "nho") Sửa khu</button>
+                <button type="button" data-sd-lenh="xoa-khu" class="nguy-hiem">@BieuTuongUtil.Ve("trash-2", "nho") Xóa khu</button>
+            </div>
+            <div class="sd-nhom-nut">
+                <button type="button" data-sd-lenh="them-ban">@BieuTuongUtil.Ve("armchair", "nho") Thêm bàn</button>
+                <button type="button" data-sd-lenh="them-phong" title="Thêm phòng (ô tường chứa bàn)">@BieuTuongUtil.Ve("square-dashed", "nho") Phòng / tường</button>
+                <button type="button" data-sd-lenh="them-cua-vao">@BieuTuongUtil.Ve("door-open", "nho") Cửa vào</button>
+                <button type="button" data-sd-lenh="them-cua-thoat" title="Thêm cửa thoát hiểm">@BieuTuongUtil.Ve("log-out", "nho") Thoát hiểm</button>
+            </div>
+            <div class="sd-nhom-nut" data-sd-nhom-chon>
+                <button type="button" data-sd-lenh="sua-chon" title="Sửa đối tượng đang chọn" aria-label="Sửa" disabled>@BieuTuongUtil.Ve("square-pen", "nho") Sửa</button>
+                <button type="button" data-sd-lenh="xoay-chon" title="Xoay cửa 90 độ" aria-label="Xoay cửa" disabled>@BieuTuongUtil.Ve("rotate-cw", "nho") Xoay</button>
+                <button type="button" data-sd-lenh="xoa-chon" class="nguy-hiem" title="Xóa đối tượng đang chọn" aria-label="Xóa" disabled>@BieuTuongUtil.Ve("trash-2", "nho") Xóa</button>
+            </div>
+            <partial name="~/Views/Shared/Util/SoDo/_NutThuPhong.cshtml" />
+            <div class="sd-nhom-nut sd-luu" data-sd-thanh-luu hidden>
+                <span data-sd-so-thay-doi></span>
+                <button type="button" data-sd-lenh="hoan-tac">@BieuTuongUtil.Ve("undo-2", "nho") Hoàn tác</button>
+                <button type="button" class="chinh" data-sd-lenh="luu">@BieuTuongUtil.Ve("save", "nho") Lưu sơ đồ</button>
+            </div>
+        </div>
+    }
+    <div class="sd-than">
+        <aside class="sd-cot-khu" aria-label="Khu vực">
+            <div class="sd-ds-khu" data-sd-ds-khu></div>
+            <div class="sd-cuon-khu">
+                <button type="button" data-sd-cuon="-1" aria-label="Cuộn lên">@BieuTuongUtil.Ve("chevron-up")</button>
+                <button type="button" data-sd-cuon="1" aria-label="Cuộn xuống">@BieuTuongUtil.Ve("chevron-down")</button>
+            </div>
+        </aside>
+        <div class="sd-khu-ve">
+            <div class="sd-vung" data-sd-vung>
+                <div class="sd-khung-mat-bang" data-sd-khung>
+                    <div class="sd-mat-bang" data-sd-mat-bang role="listbox" aria-label="Mặt bằng bàn"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <p class="sd-chi-tiet" data-sd-chi-tiet>@(Model.CheDo switch
+    {
+        "quan-ly" => "Kéo thả bàn, phòng, cửa tới vị trí mới rồi bấm Lưu sơ đồ. Kéo góc dưới phải của phòng để phóng to, thu nhỏ. Nhấp đúp để sửa.",
+        "phuc-vu" => "Bấm bàn trống để tạo Order, bấm bàn đang phục vụ để mở Order.",
+        "thu-ngan" => "Bấm bàn đang phục vụ để tính tiền.",
+        "popup" => "Bấm một bàn trống để chọn, rồi bấm Đồng ý.",
+        _ => "Rê chuột hoặc chạm vào bàn để xem chi tiết."
+    })</p>
+</section>

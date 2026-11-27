@@ -1,0 +1,58 @@
+@using QuanLyNhaHangMVC.Util
+@using Microsoft.EntityFrameworkCore
+@inject QuanLyNhaHangMVC.Data.NhaHangDbContext Db
+@{
+    // Thanh đầu kiểu máy bán hàng cho Phục vụ (bám CUKCUK): Home, tab Order / Sơ đồ / Trả món,
+    // bên phải là nút + ORDER, menu 3 gạch, tải lại và tài khoản. Không có tab Order Online (bên thứ 3).
+    var tenAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var tenNguoiDung = User.Identity?.Name ?? "";
+    var dangMoOrder = tenAction == "Index" && (Context.Request.Query.ContainsKey("donId") || Context.Request.Query["taoMoi"] == "true");
+    string Chon(string action) => tenAction == action ? "dang-chon" : "";
+    // Số món Bếp/Bar đã làm xong đang chờ mang ra, hiện thành số đỏ trên tab Trả món.
+    var soMonChoTra = await Db.ChiTietDons.CountAsync(x => x.TrangThai == "Đã xong" && x.DaTra < x.SoLuong
+        && (x.DonHang.TrangThai == "Đang phục vụ" || x.DonHang.TrangThai == "Chờ thanh toán"));
+}
+<header class="tn-thanh-dau pv-thanh-dau">
+    <a class="tn-nut-home" asp-controller="PhucVu" asp-action="Index" title="Danh sách Order" aria-label="Danh sách Order">@BieuTuongUtil.Ve("house", "lon")</a>
+    <nav class="tn-tab" aria-label="Điều hướng Phục vụ">
+        <a class="@Chon("Index")" asp-controller="PhucVu" asp-action="Index">@BieuTuongUtil.Ve("square-pen") Order</a>
+        <a class="@Chon("SoDo")" asp-controller="PhucVu" asp-action="SoDo">@BieuTuongUtil.Ve("map") Sơ đồ</a>
+        <a class="@Chon("TraMon")" asp-controller="PhucVu" asp-action="TraMon">@BieuTuongUtil.Ve("concierge-bell") Trả món @if (soMonChoTra > 0) { <b class="pv-dem">@soMonChoTra</b> }</a>
+    </nav>
+    <div class="tn-khoang-trong"></div>
+    <div class="tn-nhom-icon">
+        @* Nút + ORDER: tạo Order mới tại bàn hoặc mang về. *@
+        <details class="tn-menu pv-nut-order">
+            <summary title="Thêm Order" aria-label="Thêm Order">@BieuTuongUtil.Ve("plus", "lon") <span>ORDER</span> @BieuTuongUtil.Ve("chevron-down", "nho")</summary>
+            <nav class="tn-menu-than" aria-label="Thêm Order">
+                <a asp-controller="PhucVu" asp-action="Index" asp-route-taoMoi="true">@BieuTuongUtil.Ve("utensils") Order tại bàn</a>
+                <a asp-controller="PhucVu" asp-action="SoDo">@BieuTuongUtil.Ve("map") Chọn bàn trên sơ đồ</a>
+            </nav>
+        </details>
+        <details class="tn-menu">
+            <summary class="tn-icon" title="Chức năng" aria-label="Mở menu chức năng">@BieuTuongUtil.Ve("menu", "lon")</summary>
+            <nav class="tn-menu-than" aria-label="Chức năng Phục vụ">
+                <a asp-controller="PhucVu" asp-action="Index">@BieuTuongUtil.Ve("clipboard-list") Danh sách Order</a>
+                <a asp-controller="PhucVu" asp-action="SoDo">@BieuTuongUtil.Ve("map") Sơ đồ bàn</a>
+                <a asp-controller="PhucVu" asp-action="TraMon">@BieuTuongUtil.Ve("concierge-bell") Trả món</a>
+                @if (dangMoOrder)
+                {
+                    <hr />
+                    <button type="button" data-toggle="phuc-vu-bep-bar">@BieuTuongUtil.Ve("chef-hat") Trạng thái Bếp / Bar</button>
+                    <button type="button" data-toggle="phuc-vu-dat-cho">@BieuTuongUtil.Ve("calendar-check") Thông tin đặt chỗ</button>
+                }
+            </nav>
+        </details>
+        <button type="button" class="tn-icon" onclick="window.location.reload()" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu">@BieuTuongUtil.Ve("cloud-download", "lon")</button>
+        <details class="tn-menu tn-tai-khoan">
+            <summary class="tn-icon" title="@tenNguoiDung" aria-label="Tài khoản">@BieuTuongUtil.Ve("circle-user", "lon")</summary>
+            <div class="tn-menu-than">
+                <p><strong>@tenNguoiDung</strong><br /><small>Nhân viên phục vụ</small></p>
+                <hr />
+                <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
+                    <button type="submit">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
+                </form>
+            </div>
+        </details>
+    </div>
+</header>

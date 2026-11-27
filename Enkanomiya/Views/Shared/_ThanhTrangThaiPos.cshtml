@@ -1,0 +1,20 @@
+@using Microsoft.EntityFrameworkCore
+@inject QuanLyNhaHangMVC.Data.NhaHangDbContext Db
+@{
+    // Thanh trạng thái dưới cùng của màn hình bán hàng: tên nhà hàng, tổng đài, đồng hồ.
+    var nhaHang = await Db.CauHinhNhaHangs.AsNoTracking().FirstOrDefaultAsync();
+}
+<footer class="pos-thanh-trang-thai">
+    <span>@(nhaHang?.Ten ?? "Nhà hàng Enkanomiya") · @(User.Identity?.Name)</span>
+    <span class="pos-khoang"></span>
+    @if (!string.IsNullOrWhiteSpace(nhaHang?.DienThoai)) { <span>Tổng đài: @nhaHang.DienThoai</span> }
+    <span class="pos-dong-ho" data-pos-dong-ho>@DateTime.Now.ToString("HH:mm - dd/MM/yyyy")</span>
+</footer>
+<script>
+    // Đồng hồ ở thanh trạng thái, cập nhật mỗi 30 giây.
+    (() => {
+        const o = document.querySelector('[data-pos-dong-ho]');
+        const ve = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); o.textContent = `${p(d.getHours())}:${p(d.getMinutes())} - ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`; };
+        ve(); setInterval(ve, 30000);
+    })();
+</script>

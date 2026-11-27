@@ -1,0 +1,80 @@
+/* ===========================================================================
+   ENKANOMIYA - TRANG ĐĂNG NHẬP (chỉ nạp ở Views/TaiKhoan/DangNhap.cshtml)
+   - Nền trang: ảnh wwwroot/images/dang-nhap-nen.jpg nếu có (view tự kiểm tra), không có thì dùng dải màu xanh nhạt.
+   - Cột trái hẹp, nền xanh dương (ảnh dang-nhap-nen-panel.jpg nếu có), 3 ảnh nhân viên tự chuyển.
+   - Ô mật khẩu có biểu tượng con mắt bên trong để hiện / ẩn mật khẩu.
+   ======================================================================== */
+
+/* ----- Nền trang ----- */
+.login-main {
+    background:
+        var(--dn-nen-trang, none) center / cover no-repeat,
+        radial-gradient(circle at 8% 20%, rgba(255, 255, 255, .75) 0, rgba(255, 255, 255, 0) 32%),
+        radial-gradient(circle at 92% 85%, rgba(255, 255, 255, .7) 0, rgba(255, 255, 255, 0) 30%),
+        linear-gradient(135deg, #e9efff 0%, #dbe6fb 45%, #e8efff 100%);
+}
+
+/* ----- Khung đăng nhập: cột ảnh hẹp lại ----- */
+.enka-dang-nhap {
+    width: min(800px, 100%); min-height: 480px; grid-template-columns: 370px minmax(0, 1fr);
+    border-radius: 6px; overflow: hidden; box-shadow: 0 12px 34px rgba(29, 52, 110, .22);
+}
+.enka-dang-nhap-ho-tro { width: min(800px, 100%); }
+
+/* ----- Cột trái nền xanh dương ----- */
+.enka-dang-nhap-anh {
+    position: relative; display: flex; flex-direction: column; align-items: center; padding: 26px 24px 20px; color: #fff;
+    background:
+        var(--dn-nen-cot, none) center bottom / cover no-repeat,
+        radial-gradient(circle at 50% 108%, rgba(140, 190, 255, .55) 0, rgba(140, 190, 255, 0) 45%),
+        radial-gradient(circle at 18% 12%, rgba(120, 165, 255, .45) 0, rgba(120, 165, 255, 0) 40%),
+        linear-gradient(165deg, #2f5fd6 0%, #2149b4 52%, #183a91 100%);
+}
+.dn-nhan-ten { display: inline-flex; align-items: center; padding: 5px 18px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 20px; background: rgba(255, 255, 255, .08); }
+.dn-nhan-ten img { display: block; height: 26px; width: auto; }
+.dn-khau-hieu { margin: 16px 0 0; font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: .3px; text-align: center; text-transform: uppercase; text-shadow: 0 2px 6px rgba(10, 30, 80, .35); }
+
+/* ----- Trình chiếu 3 ảnh ----- */
+.dn-trinh-chieu { position: relative; width: 240px; aspect-ratio: 4 / 5; margin-top: 20px; }
+.dn-trinh-chieu::after {
+    /* Vầng sáng dưới chân ảnh như bục trưng bày. */
+    content: ""; position: absolute; left: -14%; right: -14%; bottom: -16px; height: 34px; z-index: 0;
+    border-radius: 50%; background: radial-gradient(ellipse at center, rgba(170, 205, 255, .55) 0, rgba(170, 205, 255, 0) 70%);
+}
+.dn-anh {
+    position: absolute; inset: 0; z-index: 1; margin: 0; overflow: hidden; border: 3px solid rgba(255, 255, 255, .9); border-radius: 14px;
+    box-shadow: 0 14px 26px rgba(8, 25, 70, .38); opacity: 0; transform: scale(.96) translateX(18px);
+    transition: opacity .8s ease, transform .8s ease;
+}
+.dn-anh.dang-hien { z-index: 2; opacity: 1; transform: none; }
+.dn-anh.vua-an { transform: scale(.96) translateX(-18px); }
+.dn-anh img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dn-cham { display: flex; gap: 7px; margin-top: 22px; }
+.dn-cham button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(255, 255, 255, .45); cursor: pointer; transition: width .3s, background .3s; }
+.dn-cham button[aria-current="true"] { width: 22px; background: #fff; }
+.dn-cham button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ----- Ô mật khẩu có con mắt bên trong ----- */
+.enka-o-mat-khau { position: relative; display: block; }
+.enka-o-mat-khau input { padding-right: 42px; }
+.enka-o-mat-khau button {
+    position: absolute; top: 50%; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    transform: translateY(-50%); border: 0; border-radius: 4px; background: transparent; color: #8a97a3; cursor: pointer;
+}
+.enka-o-mat-khau button:hover, .enka-o-mat-khau button[aria-pressed="true"] { color: #0876b4; background: transparent; }
+.enka-o-mat-khau button:focus-visible { outline: 2px solid #0876b4; outline-offset: 0; }
+.dn-mat { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dn-mat[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .dn-anh { transition: none; }
+}
+@media (max-width: 760px) {
+    /* Điện thoại: ẩn cột ảnh như trước để form đăng nhập hiện ngay. */
+    .enka-dang-nhap { grid-template-columns: 1fr; }
+    .enka-dang-nhap-anh { display: none; }
+}
+
+/* Trang đăng nhập không còn footer: nền kéo kín tới đáy màn hình. */
+.login-body { background: #e3eafb; }
+.login-main { min-height: calc(100vh - var(--dn-cao-dau, 56px)); min-height: calc(100dvh - var(--dn-cao-dau, 56px)); }

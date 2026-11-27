@@ -4,7 +4,7 @@
     <a asp-action="HoaDons">← Danh sách hóa đơn</a><button onclick="window.print()">In hóa đơn</button></section>
 <article class="receipt">
     <h2>NHÀ HÀNG ENKANOMIYA</h2>
-    <p>HÓA ĐƠN · HD@(Model.Id.ToString("D6"))</p><p>@Model.LapLuc.ToString("dd/MM/yyyy HH:mm")</p><p>Order #@Model.DonHang.Ma</p><p>@(Model.DonHang.MangVe?"Mang về":$"Bàn {Model.DonHang.BanAn?.SoBan}")</p><table>
+    <p>HÓA ĐƠN · HD@(Model.Id.ToString("D6"))</p><p>@Model.LapLuc.ToString("dd/MM/yyyy HH:mm")</p><p>Order #@Model.DonHang.Ma</p><p>@(Model.DonHang.MangVe?"Mang về":$"Bàn {ViewBag.TenBan}")</p><table>
         <tr>
             <th>Món</th>
             <th>SL</th>

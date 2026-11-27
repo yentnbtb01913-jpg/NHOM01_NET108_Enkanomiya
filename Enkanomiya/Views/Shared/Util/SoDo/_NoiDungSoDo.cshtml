@@ -1,0 +1,9 @@
+@* Nội dung popup chọn bàn (Lễ tân): dùng chung khung sơ đồ với trang Sơ đồ của mọi vai trò. *@
+<div class="enka-popup-than sd-popup-than">
+    @{ var cauHinhKhung = new QuanLyNhaHangMVC.Util.SoDo.SoDoCauHinh { Id = "sd-popup", CheDo = "popup" }; }
+    <partial name="~/Views/Shared/Util/SoDo/_KhungSoDo.cshtml" model="cauHinhKhung" />
+</div>
+<div class="enka-popup-chan">
+    <button type="button" class="enka-nut" data-dong-popup="popup-so-do">Hủy bỏ</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-sd-dong-y>Đồng ý</button>
+</div>

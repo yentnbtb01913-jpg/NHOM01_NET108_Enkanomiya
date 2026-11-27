@@ -1,0 +1,30 @@
+@model List<ChiTietDon>
+@{ ViewData["Title"] = "Lịch sử Gửi bếp/bar"; }
+@* Món đã gửi Bếp/Bar trong ngày; món chờ quá 20 phút được tô cam để Thu ngân nhắc bếp. *@
+<section class="section-head"><h1>Lịch sử Gửi bếp/bar - Nhắc bếp</h1><span class="muted">Hôm nay · @Model.Count món</span></section>
+<section class="panel">
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Giờ gửi</th><th>Order</th><th>Bàn</th><th>Món</th><th class="so">SL</th><th>Ghi chú</th><th>Trạng thái</th><th class="so">Đã chờ</th></tr></thead>
+            <tbody>
+                @foreach (var x in Model)
+                {
+                    var phut = (int)(DateTime.Now - x.GuiBepLuc!.Value).TotalMinutes;
+                    var lau = phut >= 20 && x.TrangThai is "Chờ chế biến" or "Đang chế biến";
+                    <tr class="@(lau ? "lt-tre" : "")">
+                        <td>@x.GuiBepLuc.Value.ToString("HH:mm")</td>
+                        <td>@x.DonHang?.Ma@(x.DonHang?.TrangThai == "Đặt trước" ? " · Đặt trước" : "")</td>
+                        <td>@(x.DonHang?.BanAn == null ? "Mang về" : $"Bàn {x.DonHang.BanAn.SoBan}")</td>
+                        <td>@x.MonAn?.Ten</td>
+                        <td class="so">@x.SoLuong</td>
+                        <td>@x.GhiChu</td>
+                        <td>@x.TrangThai</td>
+                        <td class="so">@(lau ? $"{phut} phút · cần nhắc bếp" : $"{phut} phút")</td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="8" class="muted tc-rong">Hôm nay chưa gửi món nào.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+<link rel="stylesheet" href="~/css/le-tan.css" asp-append-version="true" />

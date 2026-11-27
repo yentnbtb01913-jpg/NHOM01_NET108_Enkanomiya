@@ -133,8 +133,12 @@
             if (this.tuyChon.cheDo === 'popup') {
                 this.banChon = banChon && banChon.trangThai === 'trong' ? banChon : null;
                 const quyTac = this.$('sd-quy-tac');
-                if (quyTac) quyTac.innerHTML = `${bt('clock', 'nho')} Đang xem lúc <strong>${maHoa(this.duLieu.luc)}</strong>. Mỗi đặt chỗ giữ bàn `
-                    + `<strong>${this.duLieu.phutGiuBan} phút</strong> trước và sau giờ đến; bàn đang phục vụ chỉ tính bận nếu giờ đến nằm trong ${this.duLieu.phutGiuBan} phút tới.`;
+                // Số phút lấy theo quy định giữ bàn do Quản lý thiết lập, không ghi cứng.
+                const qd = this.duLieu.quyDinh || { ten: '', phutDungBan: this.duLieu.phutGiuBan, phutGiuToiDa: 0 };
+                if (quyTac) quyTac.innerHTML = `${bt('clock', 'nho')} Đang xem lúc <strong>${maHoa(this.duLieu.luc)}</strong>`
+                    + (qd.ten ? ` · quy định <strong>${maHoa(qd.ten)}</strong>` : '')
+                    + `. Một lượt dùng bàn <strong>${qd.phutDungBan} phút</strong>, nên bàn đã đặt không nhận khách khác trong ${qd.phutDungBan} phút trước giờ hẹn`
+                    + (qd.phutGiuToiDa ? `; khách trễ quá <strong>${qd.phutGiuToiDa} phút</strong> thì bàn được nhả.` : '.');
             }
             this.veTatCa();
         }

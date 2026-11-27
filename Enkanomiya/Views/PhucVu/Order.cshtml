@@ -1,0 +1,283 @@
+@model PhucVuPos
+@using QuanLyNhaHangMVC.Util
+@{
+    ViewData["Title"] = "Order";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var donHienTai = Model.DonHienTai;
+    var dangNhapMoi = donHienTai == null;
+    var dangHoatDong = donHienTai == null || donHienTai.TrangThai is not ("Đã thanh toán" or "Đã hủy" or "Chờ thanh toán");
+    // Bàn của các Order đã ghép (vẫn giữ bàn đến khi Order chính đóng), xem GhepOrderUtil.
+    var banGhep = ViewBag.BanGhep as Dictionary<int, List<BanAn>> ?? new();
+    var banDangDung = Model.DanhSachDon.Where(x => x.BanAnId.HasValue).Select(x => x.BanAnId!.Value)
+        .Concat(banGhep.Values.SelectMany(x => x).Select(x => x.Id)).ToHashSet();
+    var tongTien = donHienTai?.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien) ?? 0;
+    var banChon = ViewBag.BanChon as int?;
+    // Giá trên thẻ món viết gọn theo nghìn đồng như máy bán hàng: 45.000 -> 45K, 2.100.000 -> 2.100K.
+    string GiaK(decimal gia) => (gia / 1000m).ToString("#,##0.##", vn) + "K";
+    // Icon trạng thái của dòng món trong phiếu Order.
+    (string icon, string lop) IconDong(string trangThai) => trangThai switch
+    {
+        "Chưa gửi" => ("pencil", "chua-gui"),
+        "Đã xong" => ("concierge-bell", "xong"),
+        "Đã trả" => ("hand-platter", "xong"),
+        "Đã hủy" => ("x", "huy"),
+        _ => ("concierge-bell", "")
+    };
+}
+@* Màn hình gọi món kiểu máy bán hàng CUKCUK: lưới món bên trái, phiếu Order bên phải. *@
+<section class="phuc-vu-cukcuk pv-pos" data-don-hien-tai="@(donHienTai?.Id ?? 0)" data-dang-nhap-moi="@dangNhapMoi.ToString().ToLowerInvariant()" data-tao-moi="@Context.Request.Query["taoMoi"]" data-ban-chon="@banChon">
+    <section class="pv-trai">
+        <div class="phuc-vu-tab-mon pv-tab-mon" role="tablist" aria-label="Nhóm thực đơn">
+            <button type="button" class="dang-chon" data-phuc-vu-loai="tatca">@BieuTuongUtil.Ve("heart") Hay dùng</button>
+            <button type="button" data-phuc-vu-loai="dac-trung">@BieuTuongUtil.Ve("star") Đặc trưng</button>
+            <button type="button" data-phuc-vu-loai="monan">@BieuTuongUtil.Ve("concierge-bell") Món ăn</button>
+            <button type="button" data-phuc-vu-loai="douong">@BieuTuongUtil.Ve("martini") Đồ uống</button>
+            <button type="button" data-phuc-vu-loai="combo">@BieuTuongUtil.Ve("layers") Combo</button>
+            <button type="button" data-phuc-vu-loai="khac">@BieuTuongUtil.Ve("layout-grid") Khác</button>
+        </div>
+        <label class="pv-tim-mon">
+            @BieuTuongUtil.Ve("scan-barcode", "lon")
+            <input id="phuc-vu-tim-mon" autocomplete="off" placeholder="Nhập mã/Tên món cần tìm..." aria-label="Tìm món">
+            @BieuTuongUtil.Ve("search", "lon")
+        </label>
+        <div class="pv-luoi-mon" id="phuc-vu-luoi-mon">
+            @foreach (var mon in Model.DanhSachMon)
+            {
+                var loai = mon.Nhom == "Đồ uống" ? "douong" : mon.Nhom == "Khác" ? "khac" : mon.LoaiMon == "Combo" ? "combo" : "monan";
+                <button type="button" class="pv-mon" data-phuc-vu-mon="@mon.Id" data-phuc-vu-loai-mon="@loai" data-phuc-vu-dac-trung="@(mon.LaMonDacTrung ? "1" : "")" data-phuc-vu-ten="@mon.Ten" data-phuc-vu-tim="@mon.Ten @mon.MaMon @mon.Nhom" data-phuc-vu-gia="@mon.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-phuc-vu-don-vi="@mon.DonVi" @(mon.HetMon || !dangHoatDong ? "disabled" : null)>
+                    <span class="pv-mon-anh">
+                        @if (!string.IsNullOrWhiteSpace(mon.Anh))
+                        {
+                            <img src="~/images/mon-an/@mon.Anh" alt="" loading="lazy" onerror="this.remove()">
+                        }
+                        <span class="pv-mon-khong-anh">@BieuTuongUtil.Ve("utensils-crossed")</span>
+                    </span>
+                    <span class="pv-mon-gia">@GiaK(mon.Gia)</span>
+                    <span class="pv-mon-ten">@mon.Ten</span>
+                    @if (mon.HetMon) { <span class="pv-mon-het">Hết món</span> }
+                </button>
+            }
+        </div>
+        <div class="pv-trai-chan">
+            <button type="button" class="pv-phim-tat" disabled title="Phím tắt">@BieuTuongUtil.Ve("square-pen") Phím tắt</button>
+            <span></span>
+            <button type="button" class="pv-cuon" data-pv-cuon="phuc-vu-luoi-mon" data-huong="-1" aria-label="Cuộn lên">@BieuTuongUtil.Ve("chevron-up", "lon")</button>
+            <button type="button" class="pv-cuon" data-pv-cuon="phuc-vu-luoi-mon" data-huong="1" aria-label="Cuộn xuống">@BieuTuongUtil.Ve("chevron-down", "lon")</button>
+        </div>
+    </section>
+
+    <section class="pv-phai">
+        <div class="pv-phieu-dau">
+            <span class="pv-so-order" title="Số Order">@(donHienTai == null ? "Mới" : "#" + donHienTai.Ma)</span>
+            <button type="button" class="pv-o pv-o-hinh-thuc" data-toggle="phuc-vu-thong-tin" title="Hình thức phục vụ"><span id="pv-hinh-thuc">@(donHienTai?.MangVe == true ? "Mang về" : "Tại bàn")</span>@BieuTuongUtil.Ve("chevron-down", "nho")</button>
+            <button type="button" class="pv-o pv-o-ban" data-pv-so-do title="Chọn bàn trên sơ đồ"><span id="phuc-vu-nhan-ban">@(donHienTai?.MangVe == true ? "—" : donHienTai == null ? "" : GhepOrderUtil.NoiSoBan(donHienTai, banGhep))</span>@BieuTuongUtil.Ve("search", "lon")</button>
+            <span class="pv-o pv-o-so" title="Số bàn đang có khách">@BieuTuongUtil.Ve("utensils") <b id="phuc-vu-dem-ban">@banDangDung.Count</b></span>
+            <button type="button" class="pv-o pv-o-so" data-toggle="phuc-vu-thong-tin" title="Số khách">@BieuTuongUtil.Ve("user") <b id="phuc-vu-nut-khach">@(donHienTai?.SoNguoi ?? 0)</b></button>
+            <button type="button" class="pv-o pv-o-icon" data-toggle="phuc-vu-dat-cho" title="Thông tin đặt chỗ" aria-label="Thông tin đặt chỗ">@BieuTuongUtil.Ve("calendar-check", "lon")</button>
+            <button type="button" class="pv-o pv-o-icon" @(donHienTai == null ? "disabled" : $"data-pv-mo-ghep={donHienTai.Id}") title="Ghép order" aria-label="Ghép order">@BieuTuongUtil.Ve("merge", "lon")</button>
+        </div>
+        @if (donHienTai != null && donHienTai.TrangThai == "Chờ thanh toán")
+        {
+            @* Order đã gửi yêu cầu thanh toán: báo trạng thái và cho phép thu hồi khi khách gọi thêm. *@
+            <div class="pv-dai-cho-tt">
+                <span>@BieuTuongUtil.Ve("calculator") @(donHienTai.DaTiepNhan ? "Thu ngân đã tiếp nhận yêu cầu thanh toán" : "Đang chờ Thu ngân tiếp nhận yêu cầu thanh toán")</span>
+                <form asp-action="HuyYeuCauThanhToan" method="post" data-confirm="Hủy yêu cầu thanh toán và trả Order về trạng thái đang phục vụ?">
+                    <input type="hidden" name="id" value="@donHienTai.Id"><button type="submit">Hủy yêu cầu</button>
+                </form>
+            </div>
+        }
+        <div id="phuc-vu-dong-bo" class="phuc-vu-dong-bo" hidden></div>
+        <label class="pv-tim-dong">
+            <input id="pv-tim-dong" autocomplete="off" placeholder="Tìm theo mã/tên món" aria-label="Tìm món trong Order">
+            @BieuTuongUtil.Ve("search", "lon")
+        </label>
+        <div class="pv-dau-bang"><span>Tên món</span><span>SL</span><span>Thành tiền</span><span></span></div>
+        <div class="pv-ds-dong" id="phuc-vu-danh-sach-dong">
+            @if (donHienTai == null)
+            {
+                <div class="pv-o-trong" id="phuc-vu-nhap-trong">Chưa có món nào được chọn.</div>
+            }
+            else if (!donHienTai.ChiTiets.Any())
+            {
+                <div class="pv-o-trong">Order chưa có món. Chọn món từ danh mục bên trái.</div>
+            }
+            else
+            {
+                @foreach (var dong in donHienTai.ChiTiets)
+                {
+                    var (icon, lopIcon) = IconDong(dong.TrangThai);
+                    var daHuy = dong.TrangThai == "Đã hủy";
+                    <div class="pv-dong @(daHuy ? "da-huy" : "")" data-pv-dong-tim="@dong.MonAn.Ten @dong.MonAn.MaMon">
+                        <span class="pv-dong-icon @lopIcon" title="@dong.TrangThai">@BieuTuongUtil.Ve(icon)</span>
+                        <button type="button" class="pv-dong-ten" data-toggle="sua-mon-@dong.Id">
+                            @dong.MonAn.Ten (@dong.DonGia.ToString("N2", vn)/@dong.MonAn.DonVi)
+                            <small>@(string.IsNullOrWhiteSpace(dong.GhiChu) ? dong.TrangThai : dong.GhiChu)@(dong.SoLuongTraLai > 0 ? $" · trả lại {dong.SoLuongTraLai}" : "")@if (dong.MonAn.HetMon && dong.TrangThai is "Chưa gửi" or "Chờ chế biến" or "Đang chế biến") { <b class="pv-nhan-het">Bếp báo hết – báo khách đổi món</b> }</small>
+                        </button>
+                        <span class="pv-dong-sl">@(((decimal)dong.SoLuong).ToString("N2", vn))</span>
+                        <span class="pv-dong-tt">@dong.ThanhTien.ToString("N1", vn)</span>
+                        <details class="pv-dong-menu">
+                            <summary aria-label="Thao tác món">@BieuTuongUtil.Ve("ellipsis-vertical", "lon")</summary>
+                            <nav>
+                                <button type="button" data-toggle="sua-mon-@dong.Id">@BieuTuongUtil.Ve("square-pen") Chi tiết món</button>
+                                <button type="button" data-toggle="kiem-do-@dong.Id" @(daHuy ? "disabled" : null)>@BieuTuongUtil.Ve("clipboard-check") Kiểm đồ</button>
+                                @if (dong.TrangThai == "Đã xong" && dong.DaTra < dong.SoLuong)
+                                {
+                                    <button type="button" data-toggle="tra-mon-@dong.Id">@BieuTuongUtil.Ve("hand-platter") Trả món</button>
+                                }
+                                <button type="button" class="pv-do" data-toggle="huy-mon-@dong.Id" @(daHuy || dong.TrangThai == "Đã trả" ? "disabled" : null)>@BieuTuongUtil.Ve("x") Hủy món</button>
+                            </nav>
+                        </details>
+                    </div>
+                }
+            }
+        </div>
+        <div class="pv-thanh-phu">
+            <button type="button" class="pv-them-khac" data-toggle="phuc-vu-mon-khac" @(dangHoatDong ? null : "disabled")>@BieuTuongUtil.Ve("plus", "lon") Thêm món khác</button>
+            <button type="button" class="pv-nut-vuong" disabled title="Khuyến mại (chưa áp dụng)" aria-label="Khuyến mại">@BieuTuongUtil.Ve("gift", "lon")</button>
+            <button type="button" class="pv-nut-vuong" disabled title="Giảm giá (Thu ngân áp dụng khi thanh toán)" aria-label="Giảm giá">@BieuTuongUtil.Ve("badge-percent", "lon")</button>
+            <span></span>
+            <button type="button" class="pv-nut-vuong" data-pv-cuon="phuc-vu-danh-sach-dong" data-huong="-1" aria-label="Cuộn lên">@BieuTuongUtil.Ve("chevron-up", "lon")</button>
+            <button type="button" class="pv-nut-vuong" data-pv-cuon="phuc-vu-danh-sach-dong" data-huong="1" aria-label="Cuộn xuống">@BieuTuongUtil.Ve("chevron-down", "lon")</button>
+        </div>
+        <div class="pv-tong-ket">
+            <label>NV Phục vụ<select disabled><option>@(donHienTai?.NhanVien?.HoTen ?? User.Identity?.Name)</option></select></label>
+            <label>NV Kinh doanh<select disabled><option>Chọn NV</option></select></label>
+            <strong class="pv-tong-tien">Tổng tiền <b id="phuc-vu-tong-tien">@tongTien.ToString("N1", vn)</b></strong>
+            <span class="pv-thong-tin" title="@(donHienTai != null && donHienTai.SoNguoi > 0 ? $"Bình quân {(tongTien / donHienTai.SoNguoi).ToString("N0", vn)} đ / khách" : "Chưa nhập số khách")" id="phuc-vu-trung-binh" tabindex="0">@BieuTuongUtil.Ve("info", "lon")</span>
+        </div>
+        <div class="pv-rang-cua" aria-hidden="true"></div>
+        @if (donHienTai == null)
+        {
+            <form id="phuc-vu-form-tao" asp-action="TaoTuPos" method="post">
+                <input type="hidden" name="banId" id="phuc-vu-ban-id">
+                <input type="hidden" name="soNguoi" id="phuc-vu-so-nguoi" value="0">
+                <input type="hidden" name="mangVe" id="phuc-vu-mang-ve" value="false">
+                <input type="hidden" name="guiBep" id="phuc-vu-gui-bep" value="false">
+                <input type="hidden" name="taoMoi" id="phuc-vu-tao-moi" value="false">
+            </form>
+            <div class="pv-nut-phieu">
+                <button type="submit" form="phuc-vu-form-tao" class="pv-nut-gui" data-phuc-vu-luu="gui" data-confirm="Cất Order và gửi món đến Bếp/Bar?">@BieuTuongUtil.Ve("chef-hat", "lon") Gửi bếp/bar</button>
+                <button type="button" disabled>@BieuTuongUtil.Ve("bell-ring", "lon") Nhắc bếp</button>
+                <button type="button" id="phuc-vu-huy-nhap" class="pv-nut-huy">@BieuTuongUtil.Ve("x", "lon") Hủy bỏ</button>
+                <button type="submit" form="phuc-vu-form-tao" data-phuc-vu-luu="cat" data-confirm="Cất Order này?">@BieuTuongUtil.Ve("save", "lon") Cất</button>
+                <button type="submit" form="phuc-vu-form-tao" class="pv-nut-cat-them" data-phuc-vu-luu="cat-them" data-confirm="Cất Order này và tạo Order mới?">@BieuTuongUtil.Ve("plus", "lon") Cất &amp; Thêm</button>
+                <button type="button" class="pv-nut-tt" disabled title="Cất Order trước khi yêu cầu thanh toán">@BieuTuongUtil.Ve("calculator", "lon") Thanh toán</button>
+            </div>
+        }
+        else
+        {
+            <div class="pv-nut-phieu">
+                <form asp-action="GuiBep" method="post" data-confirm="Gửi các món chưa gửi đến Bếp/Bar?"><input type="hidden" name="id" value="@donHienTai.Id"><button type="submit" class="pv-nut-gui" disabled="@(!dangHoatDong)">@BieuTuongUtil.Ve("chef-hat", "lon") Gửi bếp/bar</button></form>
+                <button type="button" disabled>@BieuTuongUtil.Ve("bell-ring", "lon") Nhắc bếp</button>
+                <button type="button" class="pv-nut-huy" data-toggle="huy-order-@donHienTai.Id" disabled="@(!dangHoatDong)">@BieuTuongUtil.Ve("x", "lon") Hủy bỏ</button>
+                <a asp-action="Index">@BieuTuongUtil.Ve("save", "lon") Cất</a>
+                <a class="pv-nut-cat-them" asp-action="Index" asp-route-taoMoi="true">@BieuTuongUtil.Ve("plus", "lon") Cất &amp; Thêm</a>
+                <button type="button" class="pv-nut-tt" data-toggle="phuc-vu-thanh-toan" disabled="@(donHienTai.TrangThai != "Đang phục vụ")">@BieuTuongUtil.Ve("calculator", "lon") Thanh toán</button>
+            </div>
+        }
+    </section>
+
+    @* Thông tin phục vụ được mở nổi để đổi bàn, số khách hoặc hình thức mang về. *@
+    <section class="panel hidden phuc-vu-hop-thoai" id="phuc-vu-thong-tin">
+        <h2>Thông tin phục vụ</h2>
+        @if (donHienTai == null)
+        {
+            <form id="phuc-vu-form-thong-tin" class="phuc-vu-bieu-mau">
+                <label>Hình thức<select id="phuc-vu-loai-phuc-vu"><option value="tai-ban">Ngồi tại bàn</option><option value="mang-ve">Gói mang về</option></select></label>
+                <label>Bàn<select id="phuc-vu-ban-chon"><option value="">Chọn bàn</option>@foreach (var ban in Model.DanhSachBan) { <option value="@ban.Id" data-so-ban="@ban.SoBan" disabled="@banDangDung.Contains(ban.Id)">Bàn @ban.SoBan - Tầng @ban.Tang (@ban.SoCho chỗ)</option> }</select></label>
+                <label>Số khách<input id="phuc-vu-khach-chon" type="number" min="1" max="99" value="1"></label>
+                <div class="phuc-vu-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="phuc-vu-thong-tin">Hủy bỏ</button></div>
+            </form>
+        }
+        else
+        {
+            <form asp-action="CapNhatThongTin" method="post" class="phuc-vu-bieu-mau">
+                <input type="hidden" name="id" value="@donHienTai.Id">
+                <label>Hình thức<select name="mangVe"><option value="false" selected="@(!donHienTai.MangVe)">Ngồi tại bàn</option><option value="true" selected="@donHienTai.MangVe">Gói mang về</option></select></label>
+                <label>Bàn<select name="banId"><option value="">Chọn bàn</option>@foreach (var ban in Model.DanhSachBan) { <option value="@ban.Id" selected="@(ban.Id == donHienTai.BanAnId)" disabled="@(banDangDung.Contains(ban.Id) && ban.Id != donHienTai.BanAnId)">Bàn @ban.SoBan - Tầng @ban.Tang (@ban.SoCho chỗ)</option> }</select></label>
+                <label>Số khách<input name="soNguoi" type="number" min="1" max="99" value="@donHienTai.SoNguoi"></label>
+                <div class="phuc-vu-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="phuc-vu-thong-tin">Hủy bỏ</button></div>
+            </form>
+        }
+    </section>
+
+    @* Thêm món vào Order đang mở được nhập qua hộp thoại để có số lượng và ghi chú rõ ràng. *@
+    @if (donHienTai != null)
+    {
+        <section class="panel hidden phuc-vu-hop-thoai" id="phuc-vu-them-mon">
+            <h2>Thêm món vào Order</h2>
+            <form asp-action="ThemMon" method="post" class="phuc-vu-bieu-mau"><input type="hidden" name="id" value="@donHienTai.Id"><input type="hidden" id="phuc-vu-mon-id" name="monId"><p id="phuc-vu-ten-mon-chon">Chọn món từ danh mục bên trái.</p><label>Số lượng<input name="soLuong" type="number" min="1" max="99" value="1"></label><label>Ghi chú<textarea name="ghiChu" placeholder="Yêu cầu chế biến"></textarea></label><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Thêm món</button><button type="button" data-toggle="phuc-vu-them-mon">Hủy bỏ</button></div></form>
+        </section>
+    }
+
+    @* Món khác được lưu riêng cho Order, không xuất hiện lại trong danh mục bán chung. *@
+    <section class="panel hidden phuc-vu-hop-thoai" id="phuc-vu-mon-khac">
+        <h2>Thêm món khác</h2>
+        @if (donHienTai == null)
+        {
+            <form id="phuc-vu-form-mon-khac" class="phuc-vu-bieu-mau"><label>Tên món<input id="phuc-vu-ten-khac" required></label><label>Đơn giá<input id="phuc-vu-gia-khac" type="number" min="0" step="1000" required></label><label>Số lượng<input id="phuc-vu-sl-khac" type="number" min="1" max="99" value="1"></label><label>Ghi chú<textarea id="phuc-vu-ghi-chu-khac"></textarea></label><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Thêm món</button><button type="button" data-toggle="phuc-vu-mon-khac">Hủy bỏ</button></div></form>
+        }
+        else
+        {
+            <form asp-action="ThemMonKhac" method="post" class="phuc-vu-bieu-mau"><input type="hidden" name="id" value="@donHienTai.Id"><label>Tên món<input name="tenMon" required></label><label>Đơn giá<input name="donGia" type="number" min="0" step="1000" required></label><label>Số lượng<input name="soLuong" type="number" min="1" max="99" value="1"></label><label>Ghi chú<textarea name="ghiChu"></textarea></label><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Thêm món</button><button type="button" data-toggle="phuc-vu-mon-khac">Hủy bỏ</button></div></form>
+        }
+    </section>
+
+    @* Bếp/Bar chỉ phản ánh hàng chờ của nghiệp vụ Phục vụ, không thay thế màn hình Bếp/Bar riêng. *@
+    <section class="panel hidden phuc-vu-hop-thoai phuc-vu-hop-rong" id="phuc-vu-bep-bar">
+        <h2>Trạng thái Bếp / Bar</h2>
+        <div class="phuc-vu-bang-trang-thai"><table><thead><tr><th>Order</th><th>Món</th><th>SL</th><th>Trạng thái</th></tr></thead><tbody>@foreach (var don in Model.DanhSachDon) { foreach (var dong in don.ChiTiets.Where(x => x.TrangThai != "Đã hủy")) { <tr><td>#@don.Ma</td><td>@dong.MonAn.Ten</td><td>@dong.SoLuong</td><td>@dong.TrangThai</td></tr> } }</tbody></table></div>
+        <div class="phuc-vu-chan-hop"><button type="button" data-toggle="phuc-vu-bep-bar">Đóng</button></div>
+    </section>
+
+    @* Thông tin đặt chỗ giúp phục vụ đối chiếu yêu cầu trước khi nhận bàn. *@
+    <section class="panel hidden phuc-vu-hop-thoai phuc-vu-hop-rong" id="phuc-vu-dat-cho">
+        <h2>Thông tin đặt chỗ</h2>
+        <div class="phuc-vu-bang-trang-thai"><table><thead><tr><th>Khách hàng</th><th>Giờ đến</th><th>Bàn</th><th>Yêu cầu</th></tr></thead><tbody>@foreach (var datCho in Model.DanhSachDatCho) { <tr><td>@datCho.KhachHang?.Ten<small>@datCho.KhachHang?.DienThoai</small></td><td>@datCho.GioDen.ToString("dd/MM HH:mm")</td><td>@(datCho.BanAn == null ? "Chưa xếp" : $"Bàn {datCho.BanAn.SoBan}")</td><td>@datCho.YeuCau</td></tr> }</tbody></table></div>
+        <div class="phuc-vu-chan-hop"><button type="button" data-toggle="phuc-vu-dat-cho">Đóng</button></div>
+    </section>
+
+    @if (donHienTai != null)
+    {
+        @foreach (var dong in donHienTai.ChiTiets)
+        {
+            @* Sửa số lượng và ghi chú của món chưa gửi trong một hộp thoại riêng. *@
+            <section class="panel hidden phuc-vu-hop-thoai" id="sua-mon-@dong.Id"><h2>Chi tiết món</h2><form asp-action="CapNhatMon" method="post" class="phuc-vu-bieu-mau"><input type="hidden" name="id" value="@donHienTai.Id"><input type="hidden" name="dongId" value="@dong.Id"><p><strong>@dong.MonAn.Ten</strong><br>@dong.TrangThai</p><label>Số lượng<input name="soLuong" type="number" min="1" max="99" value="@dong.SoLuong" @(dong.TrangThai != "Chưa gửi" ? "readonly" : null)></label><label>Ghi chú<textarea name="ghiChu" @(dong.TrangThai != "Chưa gửi" ? "readonly" : null)>@dong.GhiChu</textarea></label><div class="phuc-vu-chan-hop">@if (dong.TrangThai == "Chưa gửi") { <button type="submit" class="primary">Cất</button> } @if (dong.TrangThai == "Đã xong" && dong.DaTra < dong.SoLuong) { <button type="button" data-toggle="tra-mon-@dong.Id">Trả món</button> } <button type="button" data-toggle="sua-mon-@dong.Id">Đóng</button></div></form></section>
+            <section class="panel hidden phuc-vu-hop-thoai" id="huy-mon-@dong.Id"><h2>Hủy món</h2><form asp-action="HuyMon" method="post" class="phuc-vu-bieu-mau" data-confirm="Hủy món đã chọn khỏi Order?"><input type="hidden" name="id" value="@donHienTai.Id"><input type="hidden" name="dongId" value="@dong.Id"><label>Lý do<select name="lyDo"><option>Khách đổi món</option><option>Hết nguyên vật liệu</option><option>Nhân viên ghi sai Order</option><option>Khác</option></select></label><div class="phuc-vu-chan-hop"><button type="submit" class="danger">Hủy món</button><button type="button" data-toggle="huy-mon-@dong.Id">Quay lại</button></div></form></section>
+            <section class="panel hidden phuc-vu-hop-thoai" id="tra-mon-@dong.Id"><h2>Trả món</h2><form asp-action="TraMon" method="post" class="phuc-vu-bieu-mau"><input type="hidden" name="id" value="@donHienTai.Id"><input type="hidden" name="dongId" value="@dong.Id"><p><strong>@dong.MonAn.Ten</strong><br>Đã trả @dong.DaTra / @dong.SoLuong</p><label>Số lượng mang ra<input name="soLuong" type="number" min="1" max="@(dong.SoLuong-dong.DaTra)" value="@(dong.SoLuong-dong.DaTra)"></label><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Xác nhận</button><button type="button" data-toggle="tra-mon-@dong.Id">Hủy bỏ</button></div></form></section>
+            <section class="panel hidden phuc-vu-hop-thoai" id="kiem-do-@dong.Id"><h2>Kiểm đồ</h2><form asp-action="KiemDo" method="post" class="phuc-vu-bieu-mau"><input type="hidden" name="id" value="@donHienTai.Id"><input type="hidden" name="dongId" value="@dong.Id"><p><strong>@dong.MonAn.Ten</strong><br>Đã gọi @dong.SoLuong món.</p><label>Số lượng trả lại<input name="soLuongTraLai" type="number" min="0" max="@dong.SoLuong" value="@dong.SoLuongTraLai"></label><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Cất</button><button type="button" data-toggle="kiem-do-@dong.Id">Hủy bỏ</button></div></form></section>
+        }
+        <section class="panel hidden phuc-vu-hop-thoai" id="huy-order-@donHienTai.Id"><h2>Hủy Order</h2><form asp-action="HuyOrder" method="post" class="phuc-vu-bieu-mau" data-confirm="Hủy toàn bộ Order này?"><input type="hidden" name="id" value="@donHienTai.Id"><label>Lý do<select name="lyDo"><option>Khách không đến</option><option>Khách về do đợi lâu</option><option>Khác</option></select></label><div class="phuc-vu-chan-hop"><button type="submit" class="danger">Hủy Order</button><button type="button" data-toggle="huy-order-@donHienTai.Id">Quay lại</button></div></form></section>
+        @* Ghép order: popup dùng chung theo màn hình CUKCUK (Views/PhucVu/_PopUpGhepOrder.cshtml). *@
+        <section class="panel hidden phuc-vu-hop-thoai" id="phuc-vu-thanh-toan"><h2>Yêu cầu thanh toán</h2><form asp-action="YeuCauThanhToan" method="post" class="phuc-vu-bieu-mau" data-confirm="Gửi yêu cầu thanh toán đến Thu ngân?"><input type="hidden" name="id" value="@donHienTai.Id"><p>Thu ngân sẽ nhận Order #@donHienTai.Ma với tổng tiền tạm tính @donHienTai.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ.</p><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Gửi yêu cầu</button><button type="button" data-toggle="phuc-vu-thanh-toan">Hủy bỏ</button></div></form></section>
+    }
+</section>
+
+@* Popup sơ đồ bàn dùng chung, chế độ "mo-order": nhấp đúp vào bàn để mở Order. *@
+<partial name="~/Views/Shared/Util/SoDo/_PopUpSoDo.cshtml" />
+
+@* Popup ghép order dùng chung; ở màn gọi món thì ghép xong quay lại chính Order này. *@
+<partial name="_PopUpGhepOrder" model="Model" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/js/phuc-vu.js" asp-append-version="true"></script>
+    <script src="~/js/phuc-vu-ghep.js" asp-append-version="true"></script>
+    <script>
+        // Bàn đang phục vụ: mở Order của bàn. Bàn trống: chọn bàn cho Order mới.
+        document.querySelector('[data-pv-so-do]')?.addEventListener('click', () => window.EnkaSoDo.mo({
+            cheDo: 'mo-order', tieuDe: 'Sơ đồ bàn · nhấp đúp vào bàn để mở Order',
+            khiMoOrder: ban => {
+                if (ban.donId) { window.location.href = `/PhucVu/Index?donId=${ban.donId}`; return; }
+                const chonBan = document.getElementById('phuc-vu-ban-chon');
+                if (!chonBan) { window.location.href = `/PhucVu/Index?taoMoi=true&banId=${ban.id}`; return; }
+                chonBan.value = ban.id;
+                chonBan.dispatchEvent(new Event('change', { bubbles: true }));
+                const hop = document.getElementById('phuc-vu-thong-tin');
+                if (hop?.classList.contains('hidden')) document.querySelector('[data-toggle="phuc-vu-thong-tin"]')?.click();
+            }
+        }));
+    </script>
+    @* Đồng bộ ngược từ Thu ngân về Phục vụ: tự đóng bàn khi đã thu tiền xong. *@
+    <script src="~/js/phuc-vu-dong-bo.js" asp-append-version="true"></script>
+}

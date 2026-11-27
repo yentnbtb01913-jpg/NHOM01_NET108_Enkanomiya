@@ -1,0 +1,172 @@
+@{
+    ViewData["Title"] = "Tiền cọc đặt chỗ";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    CaLamViec? ca = ViewBag.Ca;
+    List<DatCho> choThu = ViewBag.ChoThu;
+    List<DatCho> choHoan = ViewBag.ChoHoan;
+    List<ThuTien> lichSu = ViewBag.LichSu;
+    string Tien(decimal so) => so.ToString("N0", vn) + " đ";
+}
+<link rel="stylesheet" href="~/css/le-tan.css" asp-append-version="true" />
+@* Thu ngân thu và hoàn tiền cọc của đặt chỗ. Lễ tân chỉ ghi số cọc yêu cầu.
+   Mọi phiếu thu/chi gắn với ca đang mở để cuối ca đối soát không lệch. *@
+<section class="section-head">
+    <h1>Tiền cọc đặt chỗ</h1>
+    <a asp-action="Index">← Thu ngân</a>
+</section>
+@if (ca == null)
+{
+    <div class="alert">Chưa mở ca. <a asp-action="CaLamViec">Mở ca làm việc</a> trước khi thu hoặc hoàn tiền cọc.</div>
+}
+else
+{
+    <p class="muted">Ca đang mở: @ca.TenCa · từ @ca.MoLuc.ToString("HH:mm dd/MM")</p>
+}
+
+<section class="panel">
+    <h2>Chờ thu cọc <small class="muted">(@choThu.Count)</small></h2>
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Giờ đến</th><th>Khách hàng</th><th>Bàn</th><th class="so">Yêu cầu</th><th class="so">Đã cọc</th><th class="so">Còn thiếu</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var d in choThu)
+                {
+                    var thieu = d.TienCocYeuCau - d.TienCoc;
+                    <tr>
+                        <td>@d.GioDen.ToString("HH:mm dd/MM/yyyy")</td>
+                        <td><strong>@d.KhachHang?.Ten</strong><br /><small class="muted">@d.KhachHang?.DienThoai</small></td>
+                        <td>@(d.BanAn == null ? "Chưa xếp bàn" : $"Bàn {d.BanAn.SoBan}")</td>
+                        <td class="so">@Tien(d.TienCocYeuCau)</td>
+                        <td class="so">@Tien(d.TienCoc)</td>
+                        <td class="so"><strong class="lt-tien thieu">@Tien(thieu)</strong></td>
+                        <td><button type="button" class="lt-nut xanh-la" disabled="@(ca == null)" data-tc-thu="@d.Id" data-tc-ten="@d.KhachHang?.Ten" data-tc-thieu="@thieu.ToString(System.Globalization.CultureInfo.InvariantCulture)">Thu cọc</button></td>
+                    </tr>
+                }
+                @if (!choThu.Any()) { <tr><td colspan="7" class="muted tc-rong">Không có đặt chỗ nào chờ thu cọc.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Chờ hoàn cọc <small class="muted">(@choHoan.Count)</small></h2>
+    <p class="muted">Đặt chỗ đã hủy mà Lễ tân chọn hoàn cọc. Khách không đến thì mặc định nhà hàng giữ cọc và không nằm ở danh sách này.</p>
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Giờ hẹn</th><th>Khách hàng</th><th>Lý do hủy</th><th class="so">Đã cọc</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var d in choHoan)
+                {
+                    <tr>
+                        <td>@d.GioDen.ToString("HH:mm dd/MM/yyyy")</td>
+                        <td><strong>@d.KhachHang?.Ten</strong><br /><small class="muted">@d.KhachHang?.DienThoai</small></td>
+                        <td>@d.LyDoHuy</td>
+                        <td class="so">@Tien(d.TienCoc)</td>
+                        <td><button type="button" class="lt-nut do" disabled="@(ca == null)" data-tc-hoan="@d.Id" data-tc-ten="@d.KhachHang?.Ten" data-tc-coc="@d.TienCoc.ToString(System.Globalization.CultureInfo.InvariantCulture)">Hoàn cọc</button></td>
+                    </tr>
+                }
+                @if (!choHoan.Any()) { <tr><td colspan="5" class="muted tc-rong">Không có yêu cầu hoàn cọc.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Phiếu cọc gần đây</h2>
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Thời gian</th><th>Khách hàng</th><th>Loại</th><th>Hình thức</th><th class="so">Số tiền</th></tr></thead>
+            <tbody>
+                @foreach (var t in lichSu)
+                {
+                    <tr>
+                        <td>@t.TaoLuc.ToString("HH:mm dd/MM/yyyy")</td>
+                        <td>@t.DatCho?.KhachHang?.Ten</td>
+                        <td>@t.Loai</td>
+                        <td>@t.PhuongThuc</td>
+                        <td class="so"><span class="lt-tien @(t.SoTien < 0 ? "thieu" : "du")">@Tien(t.SoTien)</span></td>
+                    </tr>
+                }
+                @if (!lichSu.Any()) { <tr><td colspan="5" class="muted tc-rong">Chưa có phiếu cọc.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@* Popup Thu cọc *@
+<div class="enka-popup-chuan" id="tc-popup-thu" hidden>
+    <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tc-tieu-de-thu">
+        <div class="enka-popup-dau"><h2 id="tc-tieu-de-thu">Thu tiền cọc</h2><button type="button" class="enka-popup-dong" data-dong-popup="tc-popup-thu" aria-label="Đóng">×</button></div>
+        <form asp-action="ThuCoc" method="post">
+            <div class="enka-popup-than lt-bieu-mau">
+                <input type="hidden" name="id" />
+                <p class="lt-toan-dong" data-tc-thu-mo-ta></p>
+                <label>Số tiền thu (đ)<input type="number" name="soTien" min="1000" step="1000" required /></label>
+                <label>Hình thức<select name="phuongThuc"><option>Tiền mặt</option><option>QR/chuyển khoản</option></select></label>
+                <label class="lt-chon lt-toan-dong" data-tc-kiem-tra hidden><input type="checkbox" name="daKiemTraThanhToan" value="true" /> Đã kiểm tra giao dịch chuyển khoản thực tế</label>
+            </div>
+            <div class="enka-popup-chan">
+                <button type="button" class="enka-nut" data-dong-popup="tc-popup-thu">Hủy bỏ</button>
+                <button type="submit" class="enka-nut enka-nut-chinh">Thu cọc</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* Popup Hoàn cọc *@
+<div class="enka-popup-chuan" id="tc-popup-hoan" hidden>
+    <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tc-tieu-de-hoan">
+        <div class="enka-popup-dau lt-dau-do"><h2 id="tc-tieu-de-hoan">Hoàn tiền cọc</h2><button type="button" class="enka-popup-dong" data-dong-popup="tc-popup-hoan" aria-label="Đóng">×</button></div>
+        <form asp-action="HoanCoc" method="post">
+            <div class="enka-popup-than lt-bieu-mau">
+                <input type="hidden" name="id" />
+                <p class="lt-toan-dong" data-tc-hoan-mo-ta></p>
+                <label>Số tiền hoàn (đ)<input type="number" name="soTien" min="1000" step="1000" required /></label>
+                <label>Hình thức<select name="phuongThuc"><option>Tiền mặt</option><option>QR/chuyển khoản</option></select></label>
+                <label class="lt-chon lt-toan-dong"><input type="checkbox" name="quanLyDongY" value="true" required="@(!User.IsInRole("QuanLy"))" /> Quản lý đã đồng ý hoàn cọc</label>
+            </div>
+            <div class="enka-popup-chan">
+                <button type="button" class="enka-nut" data-dong-popup="tc-popup-hoan">Hủy bỏ</button>
+                <button type="submit" class="enka-nut lt-nut-nguy-hiem">Hoàn cọc</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Mở popup Thu cọc / Hoàn cọc, điền sẵn số tiền và câu xác nhận cụ thể.
+        (() => {
+            const vn = new Intl.NumberFormat('vi-VN');
+            document.addEventListener('click', e => {
+                const nutThu = e.target.closest('[data-tc-thu]');
+                if (nutThu) {
+                    const form = document.querySelector('#tc-popup-thu form');
+                    form.elements.id.value = nutThu.dataset.tcThu;
+                    form.elements.soTien.value = nutThu.dataset.tcThieu;
+                    form.elements.soTien.max = nutThu.dataset.tcThieu;
+                    form.querySelector('[data-tc-thu-mo-ta]').textContent = `Khách ${nutThu.dataset.tcTen} còn thiếu ${vn.format(nutThu.dataset.tcThieu)} đ tiền cọc.`;
+                    form.dataset.confirm = `Thu tiền cọc của khách ${nutThu.dataset.tcTen}?`;
+                    window.EnkaPopup.mo('tc-popup-thu');
+                }
+                const nutHoan = e.target.closest('[data-tc-hoan]');
+                if (nutHoan) {
+                    const form = document.querySelector('#tc-popup-hoan form');
+                    form.elements.id.value = nutHoan.dataset.tcHoan;
+                    form.elements.soTien.value = nutHoan.dataset.tcCoc;
+                    form.elements.soTien.max = nutHoan.dataset.tcCoc;
+                    form.querySelector('[data-tc-hoan-mo-ta]').textContent = `Khách ${nutHoan.dataset.tcTen} đã cọc ${vn.format(nutHoan.dataset.tcCoc)} đ. Phiếu chi sẽ trừ vào quỹ của ca.`;
+                    form.dataset.confirm = `Hoàn tiền cọc cho khách ${nutHoan.dataset.tcTen}? Thao tác sinh phiếu chi trong ca.`;
+                    window.EnkaPopup.mo('tc-popup-hoan');
+                }
+            });
+            // Chuyển khoản phải xác nhận đã kiểm tra giao dịch.
+            const chonThu = document.querySelector('#tc-popup-thu select[name=phuongThuc]');
+            chonThu?.addEventListener('change', () => {
+                const o = document.querySelector('[data-tc-kiem-tra]');
+                o.hidden = chonThu.value === 'Tiền mặt';
+                o.querySelector('input').required = !o.hidden;
+            });
+        })();
+    </script>
+}

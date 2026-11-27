@@ -1,0 +1,37 @@
+@using QuanLyNhaHangMVC.Util
+@using Microsoft.EntityFrameworkCore
+@inject QuanLyNhaHangMVC.Data.NhaHangDbContext Db
+@{
+    // Thanh đầu màn hình Chế biến (Bếp / Bar), cùng kiểu máy bán hàng với Thu ngân và Phục vụ.
+    var khu = Context.Request.Query["khu"].ToString();
+    var tenNguoiDung = User.Identity?.Name ?? "";
+    var soMonHet = await Db.MonAns.CountAsync(x => x.HetMon && x.DangBan);
+    string Chon(string giaTri) => khu == giaTri ? "dang-chon" : "";
+}
+<header class="tn-thanh-dau bep-thanh-dau">
+    <a class="tn-nut-home" asp-controller="Bep" asp-action="Index" title="Chế biến" aria-label="Chế biến">@BieuTuongUtil.Ve("chef-hat", "lon")</a>
+    <strong class="bep-tieu-de">CHẾ BIẾN</strong>
+    <nav class="tn-tab" aria-label="Lọc khu chế biến">
+        <a class="@Chon("")" asp-controller="Bep" asp-action="Index">@BieuTuongUtil.Ve("layout-grid") Tất cả</a>
+        <a class="@Chon("Bếp")" asp-controller="Bep" asp-action="Index" asp-route-khu="Bếp">@BieuTuongUtil.Ve("cooking-pot") Bếp</a>
+        <a class="@Chon("Bar")" asp-controller="Bep" asp-action="Index" asp-route-khu="Bar">@BieuTuongUtil.Ve("martini") Bar</a>
+    </nav>
+    <div class="tn-khoang-trong"></div>
+    <div class="tn-nhom-icon">
+        <button type="button" class="bep-nut-mon-het" data-mo-popup="bep-popup-mon-het" title="Báo hết / báo còn món">
+            @BieuTuongUtil.Ve("circle-x", "lon") <span>Món hết</span>
+            @if (soMonHet > 0) { <b class="bep-dem">@soMonHet</b> }
+        </button>
+        <button type="button" class="tn-icon" onclick="window.location.reload()" title="Tải lại dữ liệu" aria-label="Tải lại dữ liệu">@BieuTuongUtil.Ve("cloud-download", "lon")</button>
+        <details class="tn-menu tn-tai-khoan">
+            <summary class="tn-icon" title="@tenNguoiDung" aria-label="Tài khoản">@BieuTuongUtil.Ve("circle-user", "lon")</summary>
+            <div class="tn-menu-than">
+                <p><strong>@tenNguoiDung</strong><br /><small>Bếp / Bar</small></p>
+                <hr />
+                <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
+                    <button type="submit">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
+                </form>
+            </div>
+        </details>
+    </div>
+</header>

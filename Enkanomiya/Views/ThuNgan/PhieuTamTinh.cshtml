@@ -4,7 +4,7 @@
     <a asp-action="TinhTien" asp-route-id="@Model.Id">← Quay lại tính tiền</a><button onclick="window.print()">In phiếu tạm tính</button></section>
 <article class="receipt">
     <h2>NHÀ HÀNG ENKANOMIYA</h2>
-    <p>PHIẾU TẠM TÍNH</p><p>Order #@Model.Ma · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p><p>@(Model.MangVe?"Mang về":$"Bàn {Model.BanAn?.SoBan}")</p><table>
+    <p>PHIẾU TẠM TÍNH</p><p>Order #@Model.Ma · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</p><p>@(Model.MangVe?"Mang về":$"Bàn {ViewBag.TenBan}")</p><table>
         <thead>
             <tr>
                 <th>Món</th>

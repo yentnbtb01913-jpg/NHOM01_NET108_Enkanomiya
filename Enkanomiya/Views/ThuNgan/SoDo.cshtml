@@ -1,0 +1,22 @@
+@using QuanLyNhaHangMVC.Util.SoDo
+@{
+    // Màn hình Sơ đồ của Thu ngân: cùng hệ thống sơ đồ với Quản lý, Lễ tân, Phục vụ.
+    // Bấm bàn đang phục vụ để mở màn Tính tiền của Order trên bàn đó.
+    ViewData["Title"] = "Sơ đồ";
+    var cauHinh = new SoDoCauHinh { CheDo = "thu-ngan" };
+}
+<section class="sd-trang">
+    <partial name="~/Views/Shared/Util/SoDo/_SoDo.cshtml" model="cauHinh" />
+</section>
+@section Scripts {
+    <script>
+        window.EnkaSoDo.khoiTao('#so-do', {
+            cheDo: 'thu-ngan',
+            khiBamBan: ban => {
+                if (ban.trangThai === 'dang-phuc-vu' && ban.donId) { window.location.href = `/ThuNgan/TinhTien/${ban.donId}`; return; }
+                if (ban.trangThai === 'dat-truoc') { window.EnkaThongBao.hien(`Bàn ${ban.soBan}: ${ban.ghiChu}.`, 'canh-bao'); return; }
+                window.EnkaThongBao.hien(`Bàn ${ban.soBan} đang trống, chưa có Order để tính tiền.`, 'thong-tin');
+            }
+        });
+    </script>
+}

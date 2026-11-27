@@ -7,6 +7,8 @@
     var tab = Model.Tab;
     // Thu ngân mở sổ ở chế độ chỉ xem: ẩn các nút thêm, sửa, hủy, xếp bàn, nhận bàn.
     var chiXem = !(User.IsInRole("LeTan") || User.IsInRole("QuanLy"));
+    // Quy định giữ bàn do Quản lý thiết lập (Danh mục › Chức năng nhân viên › Lễ tân).
+    var boQuyDinh = Model.QuyDinh!;
 
     // Dữ liệu một phiếu cho JavaScript (mở popup Thay đổi, Hủy, Đặt món, In...).
     string DuLieuDong(DatCho d) => JsonSerializer.Serialize(new
@@ -21,7 +23,8 @@
         soNguoi = d.SoNguoi,
         banId = d.BanAnId,
         ban = d.BanAn == null ? "" : $"Bàn {d.BanAn.SoBan} · Tầng {d.BanAn.Tang} · {d.BanAn.SoCho} chỗ",
-        giuBan = d.BanAn == null ? "" : $"{d.GioDen.AddMinutes(-QuanLyNhaHangMVC.Util.SoDoUtil.PhutGiuBan):HH:mm} – {d.GioDen.AddMinutes(QuanLyNhaHangMVC.Util.SoDoUtil.PhutGiuBan):HH:mm}",
+        giuBan = MoTaGiuBan(d),
+        daNha = boQuyDinh.Xet(d, bayGio).DaNhaBan,
         yeuCau = d.YeuCau,
         tienCocYeuCau = d.TienCocYeuCau,
         tienCoc = d.TienCoc,
@@ -32,6 +35,13 @@
         monCu = d.ChiTietMon.Count == 0 ? d.MonDatTruoc : "",
         mon = d.ChiTietMon.Select(m => new { monId = m.MonAnId, ten = m.MonAn?.Ten ?? "", gia = m.MonAn?.Gia ?? 0, soLuong = m.SoLuong, ghiChu = m.GhiChu ?? "" })
     });
+
+    // Câu mô tả giữ bàn theo quy định áp dụng cho giờ hẹn của phiếu.
+    string MoTaGiuBan(DatCho d)
+    {
+        var tt = boQuyDinh.Xet(d, bayGio);
+        return $"không nhận khách khác từ {tt.KhongNhanTu:HH:mm}, giữ tối đa đến {tt.NhaLuc:HH:mm} nếu khách trễ (quy định \"{tt.QuyDinh.Ten}\")";
+    }
 
     string Tien(decimal so) => so.ToString("N0", vn) + " đ";
 
@@ -117,6 +127,11 @@
                 <span class="le-tan-dem"><span data-lt-dem>@Model.DanhSach.Count</span> lượt đặt chỗ</span>
             </div>
 
+            @if (Model.SoQuaGio > 0)
+            {
+                @* Nhắc Lễ tân chủ động gọi khách đã quá giờ hẹn mà chưa đến. *@
+                <p class="lt-nhac-qua-gio" role="status">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("phone", "nho") <strong>@Model.SoQuaGio khách đã quá giờ hẹn mà chưa đến.</strong> Các dòng tô đỏ nhạt bên dưới, hãy gọi điện nhắc khách.@if (tab != "sap-den" && tab != "cho-xep") { <a asp-action="Index" asp-route-tab="sap-den">Xem khách sắp đến</a> }</p>
+            }
             <div class="le-tan-luoi-cuoc-hen">
                 <table class="lt-bang lt-bang-@tab">
                     <thead>
@@ -163,14 +178,16 @@
                         {
                             var dong = d.TrangThai is "Đã hủy" or "Đã nhận bàn";
                             var coMon = d.ChiTietMon.Any();
-                            var tre = d.TrangThai == "Đã xếp bàn" && d.GioDen < bayGio.AddMinutes(-15);
-                            <tr data-dat-cho-id="@d.Id" data-lt-dong="@DuLieuDong(d)" data-tim="@d.KhachHang?.Ten @d.KhachHang?.DienThoai" class="@(dong ? "lt-da-dong" : "") @(tre ? "lt-tre" : "")">
+                            var tinhTrang = boQuyDinh.Xet(d, bayGio);
+                            var tre = tinhTrang.QuaGioChoBao;
+                            var daNha = tinhTrang.DaNhaBan;
+                            <tr data-dat-cho-id="@d.Id" data-lt-dong="@DuLieuDong(d)" data-tim="@d.KhachHang?.Ten @d.KhachHang?.DienThoai" class="@(dong ? "lt-da-dong" : "") @(tre ? "lt-tre" : "")" title="@(tre ? $"Quá giờ hẹn {tinhTrang.QuyDinh.PhutChoBao} phút mà khách chưa đến. Hãy gọi khách." : null)">
                                 @if (tab == "sap-den")
                                 {
                                     <td><strong>@d.GioDen.ToString("HH:mm")</strong> <small>@d.GioDen.ToString("dd/MM")</small><small class="lt-con-lai @(tre ? "tre" : "")">@ConLai(d.GioDen)</small></td>
-                                    <td><strong>@d.KhachHang?.Ten</strong><small>@d.KhachHang?.DienThoai</small></td>
+                                    <td><strong>@d.KhachHang?.Ten</strong>@await Html.PartialAsync("_SoDienThoaiKhach", (d.KhachHang?.DienThoai, tre))</td>
                                     <td class="cot-so-nguoi">@d.SoNguoi</td>
-                                    <td>@if (d.BanAn != null) { <strong>Bàn @d.BanAn.SoBan</strong><small>Tầng @d.BanAn.Tang · giữ đến @d.GioDen.AddMinutes(QuanLyNhaHangMVC.Util.SoDoUtil.PhutGiuBan).ToString("HH:mm")</small> }</td>
+                                    <td>@if (d.BanAn != null) { <strong>Bàn @d.BanAn.SoBan</strong><small>Tầng @d.BanAn.Tang · giữ tối đa đến @tinhTrang.NhaLuc.ToString("HH:mm")</small> @if (daNha) { <small class="lt-nhan-nha">Đã nhả bàn</small> } }</td>
                                     <td class="lt-cat-chu">@(coMon ? string.Join(", ", d.ChiTietMon.Select(m => $"{m.MonAn?.Ten} × {m.SoLuong}")) : (string.IsNullOrEmpty(d.MonDatTruoc) ? "—" : d.MonDatTruoc))@if (d.DaGuiBep) { <small class="lt-nhan-xanh">Đã gửi Bếp/Bar</small> }</td>
                                     <td class="cot-tien"><partial name="_TienCoc" model="d" /></td>
                                     <td><div class="lt-nhom-nut">
@@ -185,8 +202,8 @@
                                 else if (tab == "cho-xep")
                                 {
                                     <td class="cot-thao-tac"><button type="button" class="lt-nut xanh" data-lt-thao-tac="xep">Xếp</button></td>
-                                    <td>@d.GioDen.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td><strong>@d.KhachHang?.Ten</strong><small>@d.KhachHang?.DienThoai</small></td>
+                                    <td>@d.GioDen.ToString("dd/MM/yyyy HH:mm")@if (tre) { <small class="lt-con-lai tre">@ConLai(d.GioDen)</small> }</td>
+                                    <td><strong>@d.KhachHang?.Ten</strong>@await Html.PartialAsync("_SoDienThoaiKhach", (d.KhachHang?.DienThoai, tre))</td>
                                     <td class="cot-so-nguoi">@d.SoNguoi</td>
                                     <td><span class="lt-nguon @(d.NguonDat == "Web" ? "web" : "")">@(d.NguonDat == "Web" ? "Website" : "Lễ tân")</span></td>
                                     <td class="lt-cat-chu">@(string.IsNullOrWhiteSpace(d.YeuCau) ? "—" : d.YeuCau)</td>
@@ -209,9 +226,9 @@
                                             @if (tre) { <small class="lt-con-lai tre">@ConLai(d.GioDen)</small> }
                                         }
                                     </td>
-                                    <td><strong>@d.KhachHang?.Ten</strong><small>@d.KhachHang?.DienThoai@(d.NguonDat == "Web" ? " · Website" : "")</small></td>
+                                    <td><strong>@d.KhachHang?.Ten</strong>@await Html.PartialAsync("_SoDienThoaiKhach", (d.KhachHang?.DienThoai, tre))@if (d.NguonDat == "Web") { <small>Website</small> }</td>
                                     <td class="cot-so-nguoi">@d.SoNguoi</td>
-                                    <td><span class="le-tan-trang-thai lt-tt-@LopTrangThai(d.TrangThai)">@d.TrangThai</span>@if (d.BanAn != null) { <small>Bàn @d.BanAn.SoBan - Tầng @d.BanAn.Tang</small> }</td>
+                                    <td><span class="le-tan-trang-thai lt-tt-@LopTrangThai(d.TrangThai)">@d.TrangThai</span>@if (d.BanAn != null) { <small>Bàn @d.BanAn.SoBan - Tầng @d.BanAn.Tang</small> }@if (daNha) { <small class="lt-nhan-nha">Đã nhả bàn</small> }</td>
                                     <td class="cot-tien"><partial name="_TienCoc" model="d" /></td>
                                 }
                             </tr>
@@ -369,7 +386,7 @@
 
 @* Biểu mẫu ẩn cho các thao tác một chạm; vẫn qua popup xác nhận trước khi gửi. *@
 <form asp-action="XepBan" method="post" id="lt-form-xep-ban" hidden data-confirm=""><input type="hidden" name="id" /><input type="hidden" name="banId" /></form>
-<form asp-action="NhanBan" method="post" id="lt-form-nhan-ban" hidden data-confirm=""><input type="hidden" name="id" /></form>
+<form asp-action="NhanBan" method="post" id="lt-form-nhan-ban" hidden data-confirm=""><input type="hidden" name="id" /><input type="hidden" name="banMoiId" /></form>
 <form asp-action="GuiBep" method="post" id="lt-form-gui-bep" hidden data-confirm=""><input type="hidden" name="id" /></form>
 <form asp-action="LuuMon" method="post" id="lt-form-luu-mon" hidden data-confirm=""><input type="hidden" name="id" /><input type="hidden" name="monJson" /></form>
 

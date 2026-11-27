@@ -1,0 +1,89 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Thêm/Sửa quy định giữ bàn theo khung popup chuẩn (giống "Thêm Nguyên vật liệu" của CUKCUK):
+   ô nhập 2 cột, (*) là bắt buộc, dấu ? để xem giải thích, tab lưới có Thêm dòng / Xóa dòng,
+   chân popup: Giúp · Cất · Cất & Thêm · Hủy bỏ. *@
+<form asp-controller="ChucNangNhanVien" asp-action="LuuQuyDinhGiuBan" method="post" id="form-quy-dinh-giu-ban" novalidate data-canh-bao-thay-doi data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than cnnv-than">
+        <div class="cnnv-luoi-truong">
+            <label class="cnnv-nhan-truong" for="qd-ten">Tên quy định <b class="enka-bat-buoc">(*)</b></label>
+            <div class="cnnv-o-nhap cnnv-o-rong">
+                <input id="qd-ten" name="ten" maxlength="80" required placeholder="Ví dụ: Tối cuối tuần" autocomplete="off" />
+            </div>
+
+            <label class="cnnv-nhan-truong" for="qd-dung-ban">Dùng bàn <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Thời gian một lượt khách ngồi ăn. Bàn đã đặt sẽ không nhận khách khác trong khoảng này trước giờ hẹn, và bận đến hết khoảng này sau giờ hẹn. Ví dụ 120: khách hẹn 18:00 thì từ 16:00 không nhận khách khác, bàn bận đến 20:00.">?</span></label>
+            <div class="cnnv-o-nhap"><input id="qd-dung-ban" name="phutDungBan" type="number" min="1" max="1440" step="1" required /><span>phút</span></div>
+
+            <label class="cnnv-nhan-truong" for="qd-cho-bao">Chờ trước khi báo <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Quá giờ hẹn bao nhiêu phút mà khách chưa đến thì dòng trong Sổ đặt chỗ chuyển đỏ nhạt, kèm số điện thoại để Lễ tân gọi nhắc khách. Phải nhỏ hơn thời gian giữ bàn tối đa.">?</span></label>
+            <div class="cnnv-o-nhap"><input id="qd-cho-bao" name="phutChoBao" type="number" min="1" step="1" required /><span>phút</span></div>
+
+            <label class="cnnv-nhan-truong" for="qd-giu-toi-da">Giữ bàn tối đa <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Quá giờ hẹn bao nhiêu phút mà khách vẫn chưa đến thì nhả bàn: sơ đồ hiện bàn trống để xếp khách khác. Phiếu đặt chỗ vẫn còn để Lễ tân bấm Nhận bàn hoặc Hủy. Phải nhỏ hơn thời gian dùng bàn.">?</span></label>
+            <div class="cnnv-o-nhap"><input id="qd-giu-toi-da" name="phutGiuToiDa" type="number" min="1" step="1" required /><span>phút</span></div>
+
+            <span class="cnnv-nhan-truong">Trạng thái
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Ngừng áp dụng thì quy định vẫn được lưu nhưng không dùng; các giờ hẹn trong khung giờ của nó sẽ dùng quy định mặc định. Quy định mặc định luôn đang áp dụng.">?</span></span>
+            <div class="cnnv-o-nhap"><label class="cnnv-hop-chon"><input type="checkbox" name="dangApDung" value="true" checked /> Đang áp dụng</label></div>
+
+            <label class="cnnv-nhan-truong" for="qd-ghi-chu">Ghi chú</label>
+            <div class="cnnv-o-nhap cnnv-o-rong"><textarea id="qd-ghi-chu" name="ghiChu" rows="2" maxlength="250" placeholder="Ví dụ: Áp dụng giờ cao điểm buổi tối"></textarea></div>
+        </div>
+
+        @* Ví dụ cập nhật ngay khi nhập số phút, giúp Quản lý hình dung quy định. *@
+        <p class="cnnv-vi-du" data-qd-vi-du></p>
+
+        <div class="enka-the cnnv-the" role="tablist" aria-label="Chi tiết quy định">
+            <button type="button" aria-selected="true">Khung giờ áp dụng</button>
+        </div>
+        <section class="cnnv-the-noi-dung">
+            <p class="cnnv-ghi-chu-mac-dinh" data-qd-ghi-chu-mac-dinh hidden>@BieuTuongUtil.Ve("info", "nho") Đây là quy định mặc định: áp dụng cho mọi giờ hẹn không thuộc khung giờ của quy định nào khác, nên không cần khung giờ.</p>
+            <div data-luoi-khung data-qd-luoi>
+                <div class="enka-luoi-popup">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="cot-stt">STT</th>
+                                <th>Thứ áp dụng <span class="enka-goi-y" tabindex="0" data-goi-y="Bấm để chọn các thứ trong tuần áp dụng khung giờ này. Chọn được nhiều thứ.">?</span></th>
+                                <th class="cot-gio">Từ giờ <span class="enka-goi-y" tabindex="0" data-goi-y="Giờ hẹn từ mốc này (tính cả mốc này) thì thuộc khung giờ.">?</span></th>
+                                <th class="cot-gio">Đến giờ <span class="enka-goi-y" tabindex="0" data-goi-y="Giờ hẹn trước mốc này thì thuộc khung giờ. Khung qua nửa đêm (ví dụ 22:00–02:00) thì tách thành 2 dòng: 22:00–23:59 và 00:00–02:00.">?</span></th>
+                            </tr>
+                        </thead>
+                        <tbody data-luoi-than></tbody>
+                    </table>
+                    <p class="enka-luoi-trong" data-luoi-trong>Chưa có khung giờ. Bấm "Thêm dòng" để thêm.</p>
+                </div>
+                <template data-luoi-mau>
+                    <tr>
+                        <td class="cot-stt"></td>
+                        <td>
+                            <input type="hidden" name="khungThu" value="" />
+                            <span class="cnnv-chon-thu" role="group" aria-label="Thứ áp dụng">
+                                @foreach (var thu in QuyDinhGiuBanUtil.MaThu)
+                                {
+                                    <label><input type="checkbox" value="@thu" data-qd-thu /><span>@thu</span></label>
+                                }
+                            </span>
+                        </td>
+                        <td class="cot-gio"><input type="time" name="khungTu" aria-label="Từ giờ" /></td>
+                        <td class="cot-gio"><input type="time" name="khungDen" aria-label="Đến giờ" /></td>
+                    </tr>
+                </template>
+                <div class="enka-luoi-popup-nut">
+                    <button type="button" data-luoi-them>@BieuTuongUtil.Ve("plus") Thêm dòng</button>
+                    <button type="button" data-luoi-xoa disabled>@BieuTuongUtil.Ve("x") Xóa dòng</button>
+                </div>
+            </div>
+        </section>
+    </div>
+    <div class="enka-popup-chan cnnv-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-giu-ban">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" name="luuVaThem" value="false" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" name="luuVaThem" value="true" class="enka-nut">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-quy-dinh-giu-ban">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

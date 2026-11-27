@@ -1,26 +1,105 @@
 @model List<DonHang>
+@using QuanLyNhaHangMVC.Util
 @{
     ViewData["Title"] = "Trả món";
+    var bayGio = DateTime.Now;
+    int Phut(DateTime? luc) => luc.HasValue ? Math.Max(0, (int)(bayGio - luc.Value).TotalMinutes) : 0;
+    string TenBan(DonHang d) => d.MangVe ? "Mang về" : d.BanAn == null ? "Chưa xếp bàn" : $"#{d.BanAn.SoBan} - {d.BanAn.KhuVucLienKet?.Ten ?? "Tầng " + d.BanAn.Tang}";
+    // Icon trạng thái món giống màn hình trả món của máy bán hàng.
+    (string icon, string lop) IconMon(ChiTietDon d) => d.TrangThai switch
+    {
+        "Đã trả" => ("circle-check", "da-tra"),
+        "Đã xong" => ("concierge-bell", "xong"),
+        "Đang chế biến" => ("cooking-pot", "dang-lam"),
+        _ => ("cooking-pot", "cho")
+    };
 }
-@* Hàng chờ trả món dành cho Phục vụ, chỉ hiển thị món Bếp/Bar đã hoàn thành. *@
-<section class="phuc-vu-tra-mon">
-    <header><div><h1>Trả món</h1><p>Món đã chế biến xong và chưa được mang ra đủ số lượng.</p></div><a asp-action="Index">Quay về POS</a></header>
-    <div class="phuc-vu-hang-tra-mon">
-        @foreach (var don in Model)
-        {
-            var dongDaXong = don.ChiTiets.Where(x => x.TrangThai == "Đã xong" && x.DaTra < x.SoLuong).ToList();
-            <article>
-                <h2>@(don.MangVe ? "Mang về" : don.BanAn == null ? "Chưa xếp bàn" : $"Bàn {don.BanAn.SoBan} - Tầng {don.BanAn.Tang}") <span>#@don.Ma</span></h2>
-                @foreach (var dong in dongDaXong)
+@* Trả món (bám CUKCUK): món Bếp/Bar đã làm xong, Phục vụ nhập số phần mang ra bàn. *@
+<section class="pv-tra-mon">
+    @if (!Model.Any())
+    {
+        <div class="pv-o-trong">@BieuTuongUtil.Ve("concierge-bell", "rat-lon")<p>Chưa có món nào Bếp/Bar làm xong đang chờ mang ra.</p></div>
+    }
+    @foreach (var don in Model)
+    {
+        var cacDong = don.ChiTiets.Where(x => x.TrangThai != "Đã hủy").OrderBy(x => x.TrangThai == "Đã trả").ThenBy(x => x.TrangThai == "Đã xong" ? 0 : 1).ThenBy(x => x.GuiBepLuc).ToList();
+        <article class="pv-tm-don">
+            <header>
+                <strong>Chi tiết order</strong>
+                <span class="pv-tm-ban">@TenBan(don)</span>
+                <span>@BieuTuongUtil.Ve("user") @don.SoNguoi</span>
+                <span>#@don.Ma</span>
+                <span class="pv-tm-icon">@BieuTuongUtil.Ve("hand-platter", "lon")</span>
+                <span>@BieuTuongUtil.Ve("clock") @Phut(don.TaoLuc)'</span>
+                <a asp-action="Index" asp-route-donId="@don.Id" class="pv-tm-mo">Mở order @BieuTuongUtil.Ve("chevron-right", "nho")</a>
+            </header>
+            <div class="pv-tm-bang">
+                <div class="pv-tm-dau"><span>Tên món</span><span></span><span>SL gọi</span><span>Đã trả</span><span>Còn lại</span><span>Trả món</span><span></span><span></span></div>
+                @foreach (var dong in cacDong)
                 {
-                    <form asp-action="TraMon" method="post" data-confirm="Xác nhận đã mang món ra bàn?"><input type="hidden" name="id" value="@don.Id"><input type="hidden" name="dongId" value="@dong.Id"><div><strong>@dong.MonAn.Ten</strong><small>Đã trả @dong.DaTra / @dong.SoLuong · Còn @(dong.SoLuong-dong.DaTra)</small></div><input name="soLuong" type="number" min="1" max="@(dong.SoLuong-dong.DaTra)" value="@(dong.SoLuong-dong.DaTra)"><button type="submit">Trả món</button></form>
+                    var (icon, lop) = IconMon(dong);
+                    var conLai = dong.SoLuong - dong.DaTra;
+                    var choTra = dong.TrangThai == "Đã xong" && conLai > 0;
+                    <div class="pv-tm-dong @lop">
+                        <span class="pv-tm-ten"><i class="@lop" title="@dong.TrangThai">@BieuTuongUtil.Ve(icon)</i>@dong.MonAn.Ten (@dong.MonAn.DonVi)</span>
+                        <span>@if (dong.TrangThai != "Đã trả") { <em class="pv-tm-gio">@BieuTuongUtil.Ve("clock", "nho") @Phut(dong.GuiBepLuc)'</em> }</span>
+                        <span>@dong.SoLuong</span>
+                        <span>@dong.DaTra</span>
+                        <span>@(dong.TrangThai == "Đã trả" ? "" : conLai.ToString())</span>
+                        @if (choTra)
+                        {
+                            <form asp-action="TraMon" method="post" class="pv-tm-form" data-confirm="Mang @dong.MonAn.Ten ra @TenBan(don)?">
+                                <input type="hidden" name="id" value="@don.Id"><input type="hidden" name="dongId" value="@dong.Id"><input type="hidden" name="traVe" value="tra-mon">
+                                <input type="number" name="soLuong" min="1" max="@conLai" value="@conLai" aria-label="Số phần trả @dong.MonAn.Ten">
+                                <button type="submit" class="pv-tm-tra">@BieuTuongUtil.Ve("circle-check", "lon") Trả món</button>
+                            </form>
+                            <button type="button" class="pv-tm-huy" data-pv-huy-mon="@dong.Id" data-pv-don="@don.Id" data-pv-ten="@dong.MonAn.Ten">@BieuTuongUtil.Ve("x") Hủy</button>
+                        }
+                        else
+                        {
+                            <span></span><span class="pv-tm-ghi">@(dong.TrangThai is "Chờ chế biến" or "Đang chế biến" ? (dong.MonAn.HetMon ? "Bếp báo hết" : "Bếp đang làm") : dong.TrangThai == "Chưa gửi" ? "Chưa gửi bếp" : "")</span>
+                        }
+                    </div>
                 }
-                <a asp-action="Index" asp-route-donId="@don.Id">Mở Order</a>
-            </article>
-        }
-        @if (!Model.Any())
-        {
-            <p class="phuc-vu-trong">Chưa có món nào ở trạng thái đã chế biến xong.</p>
-        }
-    </div>
+            </div>
+        </article>
+    }
+    <footer class="pv-tm-chan"><a asp-action="Index">@BieuTuongUtil.Ve("chevron-left") Quay lại</a></footer>
 </section>
+
+@* Hủy món đã làm xong (khách không dùng nữa) – phải chọn lý do. *@
+<div class="enka-popup-chuan" id="pv-popup-huy-mon" hidden>
+    <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="pv-td-huy-mon">
+        <div class="enka-popup-dau"><h2 id="pv-td-huy-mon">Hủy món</h2><button type="button" class="enka-popup-dong" data-dong-popup="pv-popup-huy-mon" aria-label="Đóng">×</button></div>
+        <form asp-action="HuyMon" method="post" data-confirm="Hủy món đã chọn khỏi Order?">
+            <input type="hidden" name="id"><input type="hidden" name="dongId"><input type="hidden" name="traVe" value="tra-mon">
+            <div class="enka-popup-than sd-bieu-mau">
+                <p class="toan-dong" data-pv-ten-mon></p>
+                <label class="toan-dong">Lý do<select name="lyDo"><option>Khách không dùng nữa</option><option>Khách đổi món</option><option>Món làm sai yêu cầu</option><option>Khác</option></select></label>
+            </div>
+            <div class="enka-popup-chan"><button type="button" class="enka-nut" data-dong-popup="pv-popup-huy-mon">Quay lại</button><button type="submit" class="enka-nut enka-nut-nguy-hiem">Hủy món</button></div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Mở popup Hủy món đúng dòng; tự tải lại mỗi 10 giây để thấy món Bếp vừa làm xong.
+        (() => {
+            document.addEventListener('click', e => {
+                const nut = e.target.closest('[data-pv-huy-mon]');
+                if (!nut) return;
+                const form = document.querySelector('#pv-popup-huy-mon form');
+                form.elements.id.value = nut.dataset.pvDon;
+                form.elements.dongId.value = nut.dataset.pvHuyMon;
+                document.querySelector('[data-pv-ten-mon]').textContent = nut.dataset.pvTen;
+                window.EnkaPopup.mo('pv-popup-huy-mon');
+            });
+            setInterval(() => {
+                const dangThaoTac = document.querySelector('.enka-popup-chuan:not([hidden]), #hop-xac-nhan-nghiep-vu:not([hidden])')
+                    || document.activeElement?.matches('input');
+                if (!dangThaoTac) window.location.reload();
+            }, 10000);
+        })();
+    </script>
+}

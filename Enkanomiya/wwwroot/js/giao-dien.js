@@ -124,6 +124,8 @@ document.querySelectorAll('details.row-actions').forEach(chiTiet => {
 // Xác nhận thao tác có ảnh hưởng dữ liệu bằng hộp thoại nội bộ, không dùng hộp thoại trình duyệt.
 document.addEventListener('submit', e =>{
     const form = e.target;
+    // Form tự chặn gửi (dữ liệu chưa hợp lệ) thì không cần hỏi xác nhận.
+    if (e.defaultPrevented) return;
     const ask = form.dataset.confirm || e.submitter?.dataset.confirm;
     if (!ask || form.dataset.daXacNhan === '1') {
         // Đánh dấu đã xác nhận bằng popup nội bộ để util.js không hỏi lại bằng hộp thoại trình duyệt.

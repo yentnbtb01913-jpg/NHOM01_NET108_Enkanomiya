@@ -1,105 +1,110 @@
 @model List<ChiTietDon>
+@using QuanLyNhaHangMVC.Util
 @{
-    ViewData["Title"] = "Bếp / Bar";
-    var danhSachHetMon = (List<MonAn>)ViewBag.HetMon;
-    Dictionary<string, int> tongHopMon = (Dictionary<string, int>)ViewBag.TongHop;
+    ViewData["Title"] = "Chế biến";
+    var tatCaMon = (List<MonAn>)ViewBag.TatCaMon;
+    var bayGio = DateTime.Now;
+    int Phut(DateTime? luc) => luc.HasValue ? Math.Max(0, (int)(bayGio - luc.Value).TotalMinutes) : 0;
+    string TenBan(DonHang d) => d.MangVe ? "Mang về" : d.BanAn == null ? "Chưa xếp bàn" : $"#{d.BanAn.SoBan} - {d.BanAn.KhuVucLienKet?.Ten ?? "Tầng " + d.BanAn.Tang}";
+    // Gộp theo món, món có dòng gọi sớm nhất đứng đầu (gọi trước làm trước).
+    var nhomMon = Model.GroupBy(x => x.MonAnId)
+        .Select(g => new { Mon = g.First().MonAn, CacDong = g.OrderBy(x => x.GuiBepLuc).ToList(), SomNhat = g.Min(x => x.GuiBepLuc) })
+        .OrderBy(x => x.SomNhat).ToList();
+    // Thẻ bàn ở hàng dưới: bàn chờ lâu nhất đứng đầu.
+    var theBan = Model.GroupBy(x => x.DonHangId)
+        .Select(g => new { Don = g.First().DonHang, SomNhat = g.Min(x => x.GuiBepLuc), SoPhan = g.Sum(x => x.SoLuong) })
+        .OrderBy(x => x.SomNhat).ToList();
 }
-@* Màn hình Bếp / Bar hiển thị phiếu chế biến theo thứ tự nhận và thao tác ngay trên từng món. *@
-<section class="bep-man-hinh">
-    <header class="bep-dau-trang">
-        <div>
-            <h1>Danh sách chế biến</h1>
-            <p>Phiếu món được sắp theo thời gian nhận từ nhân viên phục vụ và lễ tân.</p>
-        </div>
-        <nav class="bep-the" aria-label="Lọc khu chế biến">
-            <a asp-action="Index">Tất cả</a>
-            <a asp-action="Index" asp-route-khu="Bếp">Khu Bếp</a>
-            <a asp-action="Index" asp-route-khu="Bar">Khu Bar</a>
-        </nav>
-    </header>
-
-    <div class="bep-thanh-cong-cu">
-        <form asp-action="Index" method="get">
-            <input name="tim" placeholder="Tìm món hoặc mã Order" aria-label="Tìm món hoặc Order">
-            <button type="submit">Tìm kiếm</button>
-        </form>
-        <span>Danh sách theo thời gian nhận</span>
+@* Màn hình Chế biến của Bếp / Bar (bám CUKCUK): món chờ làm ở trên, thẻ bàn đang chờ ở dưới. *@
+<section class="bep-pos" id="bep-pos">
+    <div class="bep-dau-ds">
+        <span id="bep-tieu-de-loc">Tất cả món chờ chế biến</span>
+        <button type="button" id="bep-bo-loc" hidden>@BieuTuongUtil.Ve("x", "nho") Bỏ lọc bàn</button>
+        <span class="bep-goi-y">Gọi trước làm trước · bấm tên món để xem từng bàn</span>
     </div>
-
-    @* Tổng hợp giúp bếp chuẩn bị các món giống nhau trong cùng thời điểm. *@
-    <section class="bep-tong-hop">
-        <h2>Tổng hợp món cần chế biến</h2>
-        <div class="bep-danh-sach-tong-hop">
-            @if (!tongHopMon.Any())
-            {
-                <p>Chưa có món cần chế biến.</p>
-            }
-            @foreach (var monTongHop in tongHopMon)
-            {
-                <div><strong>@monTongHop.Key</strong><span>@monTongHop.Value phần</span></div>
-            }
-        </div>
-    </section>
-
-    <section class="bep-bang-phieu">
-        <div class="bep-tieu-de-bang"><strong>Phiếu món đang xử lý</strong><span>@Model.Count phiếu món</span></div>
-        <div class="scroll">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Order / Bàn</th>
-                        <th>Nhận lúc</th>
-                        <th>Món</th>
-                        <th>Số lượng</th>
-                        <th>Khu</th>
-                        <th>Trạng thái</th>
-                        <th>Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var chiTietDon in Model)
-                    {
-                        <tr>
-                            <td><strong>#@chiTietDon.DonHang.Ma</strong><br><small>@(chiTietDon.DonHang.MangVe ? "Mang về" : chiTietDon.DonHang.BanAn == null ? "Chưa có bàn" : $"Bàn {chiTietDon.DonHang.BanAn.SoBan} / Tầng {chiTietDon.DonHang.BanAn.Tang}")</small></td>
-                            <td>@chiTietDon.GuiBepLuc?.ToString("HH:mm:ss")</td>
-                            <td><strong>@chiTietDon.MonAn.Ten</strong><div class="muted">@chiTietDon.GhiChu</div></td>
-                            <td><strong class="bep-so-luong">@chiTietDon.SoLuong</strong></td>
-                            <td>@chiTietDon.MonAn.KhuCheBien</td>
-                            <td><span class="chip">@chiTietDon.TrangThai</span></td>
-                            <td>
-                                <div class="bep-thao-tac">
-                                    @if (chiTietDon.TrangThai == "Chờ chế biến")
-                                    {
-                                        <form asp-action="CheBien" method="post" data-confirm="Xác nhận bắt đầu chế biến món này?"><input type="hidden" name="id" value="@chiTietDon.Id"><button class="primary" type="submit" disabled="@chiTietDon.MonAn.HetMon">Bắt đầu chế biến</button></form>
-                                    }
-                                    @if (chiTietDon.TrangThai == "Đang chế biến")
-                                    {
-                                        <form asp-action="HoanThanh" method="post" data-confirm="Xác nhận món đã chế biến xong và chuyển cho chạy bàn?"><input type="hidden" name="id" value="@chiTietDon.Id"><button class="ok" type="submit">Hoàn thành</button></form>
-                                    }
-                                    <form asp-action="BaoHet" method="post" data-confirm="Xác nhận báo hết nguyên liệu cho món này?"><input type="hidden" name="monId" value="@chiTietDon.MonAnId"><button class="danger" type="submit" disabled="@chiTietDon.MonAn.HetMon">Báo hết món</button></form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="bep-het-mon">
-        <h2>Món đang báo hết</h2>
-        @if (!danhSachHetMon.Any())
+    <div class="bep-ds-mon" id="bep-ds-mon">
+        @if (!nhomMon.Any())
         {
-            <p>Không có món đang báo hết.</p>
+            <div class="bep-trong">@BieuTuongUtil.Ve("chef-hat", "rat-lon")<p>Chưa có món nào cần chế biến.</p></div>
         }
-        else
+        @foreach (var nhom in nhomMon)
         {
-            <div class="bep-danh-sach-het-mon">
-                @foreach (var monHet in danhSachHetMon)
+            var mon = nhom.Mon;
+            <article class="bep-mon @(mon.HetMon ? "het" : "")" data-bep-mon="@mon.Id" data-bep-ten="@mon.Ten">
+                <div class="bep-mon-dong">
+                    <button type="button" class="bep-mon-ten" data-bep-mo-rong aria-expanded="false">
+                        <span>@mon.Ten (@mon.DonVi)</span>
+                        <small data-bep-mo-ta></small>
+                        @if (mon.HetMon) { <em>Đã báo hết</em> }
+                    </button>
+                    <span class="bep-bong" data-bep-tong title="Số phần cần làm">@nhom.CacDong.Sum(x => x.SoLuong)</span>
+                    <form asp-action="BaoHet" method="post" data-confirm="Báo hết nguyên liệu món @mon.Ten? Phục vụ sẽ không gọi thêm được món này.">
+                        <input type="hidden" name="monId" value="@mon.Id">
+                        <button type="submit" class="bep-nut bep-nut-het" title="Báo hết nguyên liệu" aria-label="Báo hết @mon.Ten" disabled="@mon.HetMon">@BieuTuongUtil.Ve("bell-off", "lon")</button>
+                    </form>
+                    <form asp-action="HoanThanhNhieu" method="post" data-bep-xong data-confirm="">
+                        <button type="submit" class="bep-nut bep-nut-xong" title="Đã chế biến xong – báo Chạy bàn" aria-label="Xong @mon.Ten">@BieuTuongUtil.Ve("bell", "lon")</button>
+                    </form>
+                </div>
+                <ol class="bep-chi-tiet" hidden>
+                    @foreach (var dong in nhom.CacDong)
+                    {
+                        <li data-bep-dong="@dong.Id" data-bep-don="@dong.DonHangId" data-bep-sl="@dong.SoLuong" data-bep-phut="@Phut(dong.GuiBepLuc)">
+                            <strong>@TenBan(dong.DonHang)</strong>
+                            <span class="bep-x">× @dong.SoLuong</span>
+                            <span class="bep-gio">@BieuTuongUtil.Ve("clock", "nho") @Phut(dong.GuiBepLuc)'</span>
+                            <span class="bep-ghi-chu">@(string.IsNullOrWhiteSpace(dong.GhiChu) ? "" : "Ghi chú: " + dong.GhiChu)</span>
+                            <small>#@dong.DonHang.Ma</small>
+                            <form asp-action="HoanThanhNhieu" method="post" data-confirm="Xong @dong.SoLuong @mon.Ten cho @TenBan(dong.DonHang)?">
+                                <input type="hidden" name="ids" value="@dong.Id">
+                                <button type="submit" class="bep-nut bep-nut-xong nho" aria-label="Xong cho @TenBan(dong.DonHang)">@BieuTuongUtil.Ve("bell")</button>
+                            </form>
+                        </li>
+                    }
+                </ol>
+            </article>
+        }
+    </div>
+    <nav class="bep-the-ban" aria-label="Bàn đang chờ món">
+        @foreach (var the in theBan)
+        {
+            <button type="button" data-bep-loc-don="@the.Don.Id" data-bep-ten-ban="@TenBan(the.Don)" title="@the.SoPhan phần chờ · Order #@the.Don.Ma">
+                <strong>@TenBan(the.Don)</strong>
+                <span>@BieuTuongUtil.Ve("clock") <b>@Phut(the.SomNhat)'</b></span>
+            </button>
+        }
+    </nav>
+</section>
+
+@* Popup Món hết: báo hết khi thiếu nguyên liệu, báo còn khi đã bổ sung. *@
+<div class="enka-popup-chuan" id="bep-popup-mon-het" hidden>
+    <div class="enka-popup-cua-so" role="dialog" aria-modal="true" aria-labelledby="bep-td-het">
+        <div class="enka-popup-dau"><h2 id="bep-td-het">Món hết / Còn món</h2><button type="button" class="enka-popup-dong" data-dong-popup="bep-popup-mon-het" aria-label="Đóng">×</button></div>
+        <div class="enka-popup-than">
+            <label class="bep-tim-het">@BieuTuongUtil.Ve("search") <input type="search" id="bep-tim-het" placeholder="Tìm món..." autocomplete="off" aria-label="Tìm món"></label>
+            <div class="bep-ds-het">
+                @foreach (var mon in tatCaMon.OrderByDescending(x => x.HetMon).ThenBy(x => x.Ten))
                 {
-                    <form asp-action="BaoCon" method="post" data-confirm="Xác nhận mở bán lại món này?"><strong>@monHet.Ten</strong><input type="hidden" name="monId" value="@monHet.Id"><button class="ok" type="submit">Báo còn</button></form>
+                    <div class="bep-dong-het @(mon.HetMon ? "het" : "")" data-bep-tim="@TimKiemUtil.BoDau(mon.Ten + " " + mon.MaMon)">
+                        <span><strong>@mon.Ten</strong><small>@mon.KhuCheBien · @mon.Nhom</small></span>
+                        <span class="bep-chip">@(mon.HetMon ? "Hết món" : "Đang bán")</span>
+                        @if (mon.HetMon)
+                        {
+                            <form asp-action="BaoCon" method="post" data-confirm="Đã bổ sung nguyên liệu, mở bán lại món @mon.Ten?"><input type="hidden" name="monId" value="@mon.Id"><button type="submit" class="enka-nut enka-nut-chinh">Báo còn</button></form>
+                        }
+                        else
+                        {
+                            <form asp-action="BaoHet" method="post" data-confirm="Báo hết nguyên liệu món @mon.Ten?"><input type="hidden" name="monId" value="@mon.Id"><button type="submit" class="enka-nut enka-nut-nguy-hiem">Báo hết</button></form>
+                        }
+                    </div>
                 }
             </div>
-        }
-    </section>
-</section>
+        </div>
+        <div class="enka-popup-chan"><button type="button" class="enka-nut" data-dong-popup="bep-popup-mon-het">Đóng</button></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/js/bep.js" asp-append-version="true"></script>
+}

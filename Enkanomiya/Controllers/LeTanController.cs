@@ -60,6 +60,12 @@ public class LeTanController(NhaHangDbContext db):CoSoController
         trang.SoSapDen=await db.DatChos.CountAsync(x=>x.TrangThai=="Đã xếp bàn"&&x.GioDen>tuSapDen&&x.GioDen<denSapDen);
         trang.ThucDon=await db.MonAns.AsNoTracking().Where(x=>x.DangBan&&!x.KhongHienThiTrenThucDon)
             .OrderBy(x=>x.Nhom).ThenBy(x=>x.ThuTuHienThi).ThenBy(x=>x.Ten).ToListAsync();
+        // Khách quá giờ hẹn chưa đến: đếm trên toàn bộ phiếu còn mở trong 24 giờ qua, không phụ thuộc bộ lọc.
+        trang.QuyDinh=await QuyDinhGiuBanUtil.TaiAsync(db);
+        var tuQuaGio=bayGio.AddDays(-1);
+        var dsConMo=await db.DatChos.AsNoTracking()
+            .Where(x=>(x.TrangThai=="Chờ xếp bàn"||x.TrangThai=="Đã xếp bàn")&&x.GioDen>tuQuaGio&&x.GioDen<bayGio).ToListAsync();
+        trang.SoQuaGio=dsConMo.Count(x=>trang.QuyDinh.Xet(x,bayGio).QuaGioChoBao);
         return View(trang);
     }
 
@@ -128,7 +134,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
         return QuayLai((laMoi?"Đã thêm đặt chỗ.":"Đã cập nhật đặt chỗ.")+ghiChuThem);
     }
 
-    // Xếp hoặc đổi bàn từ popup sơ đồ; kiểm tra khung giữ bàn 120 phút.
+    // Xếp hoặc đổi bàn từ popup sơ đồ; kiểm tra khung giữ bàn theo quy định Quản lý thiết lập.
     [HttpPost,ValidateAntiForgeryToken]
     [Authorize(Roles="LeTan,QuanLy")]
     public async Task<IActionResult> XepBan(int id,int banId)
@@ -204,15 +210,31 @@ public class LeTanController(NhaHangDbContext db):CoSoController
     // Khách đến: chuyển phiếu sang "Đã nhận bàn", ghi giờ thực tế và mở Order phục vụ.
     [HttpPost,ValidateAntiForgeryToken]
     [Authorize(Roles="LeTan,QuanLy")]
-    public async Task<IActionResult> NhanBan(int id)
+    public async Task<IActionResult> NhanBan(int id,int? banMoiId)
     {
         var dat=await db.DatChos.Include(x=>x.KhachHang).Include(x=>x.BanAn).FirstOrDefaultAsync(x=>x.Id==id);
         if(dat==null)return NotFound();
         if(dat.TrangThai is "Đã hủy" or "Đã nhận bàn")return Loi($"Phiếu đang ở trạng thái \"{dat.TrangThai}\", không thể nhận bàn.");
         if(!dat.BanAnId.HasValue)return Loi("Cần xếp bàn trước khi nhận bàn.");
+        var bayGio=DateTime.Now;
+        var tinhTrang=(await QuyDinhGiuBanUtil.TaiAsync(db)).Xet(dat,bayGio);
+        if(banMoiId.HasValue&&banMoiId!=dat.BanAnId)
+        {
+            // Khách đến sau khi bàn đã nhả: Lễ tân chọn bàn khác ngay lúc nhận bàn.
+            var banBanMoi=await SoDoUtil.KiemTraBanBanAsync(db,banMoiId.Value,bayGio,dat.Id);
+            if(banBanMoi!=null)return Loi(banBanMoi);
+            dat.BanAnId=banMoiId;
+            dat.BanAn=await db.BanAns.FindAsync(banMoiId.Value);
+        }
+        else if(tinhTrang.DaNhaBan)
+        {
+            // Bàn đã nhả có thể đã có khách khác hoặc đặt chỗ khác: kiểm tra lại ở thời điểm hiện tại.
+            var banBanCu=await SoDoUtil.KiemTraBanBanAsync(db,dat.BanAnId.Value,bayGio,dat.Id);
+            if(banBanCu!=null)return Loi($"Bàn {dat.BanAn?.SoBan} đã được nhả và không còn trống. Hãy chọn bàn khác cho khách.");
+        }
         // Bàn còn khách cũ (Order khác chưa thanh toán) thì phải đổi bàn trước.
-        var banDangCoKhach=await db.DonHangs.AnyAsync(x=>x.BanAnId==dat.BanAnId&&x.DatChoId!=id
-            &&x.TrangThai!="Đã thanh toán"&&x.TrangThai!="Đã hủy"&&x.TrangThai!="Đã ghép"&&x.TrangThai!="Đặt trước");
+        // Tính cả bàn đang được ghép vào Order khác (GhepOrderUtil).
+        var banDangCoKhach=await GhepOrderUtil.DonChiemBan(db).AnyAsync(x=>x.BanAnId==dat.BanAnId&&x.DatChoId!=id);
         if(banDangCoKhach)return Loi($"Bàn {dat.BanAn?.SoBan} vẫn còn khách đang phục vụ. Hãy xếp bàn khác cho khách.");
         dat.TrangThai="Đã nhận bàn";
         dat.NhanBanLuc=DateTime.Now;

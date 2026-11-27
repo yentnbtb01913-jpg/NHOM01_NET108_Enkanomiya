@@ -1,0 +1,19 @@
+@model List<NhatKyThaoTac>
+@{ ViewData["Title"] = "Nhật ký truy cập"; }
+@* Nhật ký đăng nhập, đăng xuất và thao tác của chính nhân viên đang đăng nhập, 30 ngày gần nhất. *@
+<section class="section-head"><h1>Nhật ký truy cập</h1><span class="muted">30 ngày gần nhất · @Model.Count dòng</span></section>
+<section class="panel">
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Thời gian</th><th>Chức năng</th><th>Nội dung</th></tr></thead>
+            <tbody>
+                @foreach (var x in Model)
+                {
+                    <tr><td>@x.ThoiGian.ToString("HH:mm:ss dd/MM/yyyy")</td><td>@x.ChucNang</td><td>@x.NoiDung</td></tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="3" class="muted tc-rong">Chưa có nhật ký.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+<link rel="stylesheet" href="~/css/le-tan.css" asp-append-version="true" />

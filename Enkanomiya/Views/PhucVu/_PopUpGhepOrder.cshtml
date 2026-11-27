@@ -1,0 +1,67 @@
+@model PhucVuPos
+@using QuanLyNhaHangMVC.Util
+@{
+    // Popup Ghép order theo màn hình CUKCUK: lọc theo khu vực, tìm bàn/order, chọn nhiều thẻ order,
+    // dòng "Ghép order" và "Vào bàn" tóm tắt trước khi Đồng ý. Dùng chung cho danh sách Order và màn gọi món.
+    var banGhep = ViewBag.BanGhep as Dictionary<int, List<BanAn>> ?? new();
+    var traVe = ViewData["GhepTraVe"] as string ?? "";
+    string TenKhu(BanAn? b) => b == null ? "Mang về" : b.KhuVucLienKet?.Ten ?? (string.IsNullOrWhiteSpace(b.KhuVuc) ? $"Tầng {b.Tang}" : b.KhuVuc);
+    // Danh sách bàn của một order (bàn chính + bàn đã ghép), mỗi bàn dạng "#2 - Tầng 1".
+    List<string> CacBan(DonHang d)
+    {
+        if (d.BanAn == null) return d.MangVe ? ["Mang về"] : ["Chưa xếp bàn"];
+        var ds = new List<string> { $"#{d.BanAn.SoBan} - {TenKhu(d.BanAn)}" };
+        if (banGhep.TryGetValue(d.Id, out var phu)) ds.AddRange(phu.Select(b => $"#{b.SoBan} - {TenKhu(b)}"));
+        return ds;
+    }
+    var dsDon = Model.DanhSachDon.Where(x => x.TrangThai == "Đang phục vụ").ToList();
+    var dsKhu = dsDon.Select(x => TenKhu(x.BanAn)).Distinct().OrderBy(x => x == "Mang về").ThenBy(x => x).ToList();
+}
+<div class="enka-popup-chuan" id="pv-popup-ghep-order" hidden>
+    <div class="enka-popup-cua-so pv-ghep-cua-so" role="dialog" aria-modal="true" aria-labelledby="pv-td-ghep-order">
+        <div class="enka-popup-dau"><h2 id="pv-td-ghep-order">Ghép order</h2><button type="button" class="enka-popup-dong" data-dong-popup="pv-popup-ghep-order" aria-label="Đóng">×</button></div>
+        <form asp-controller="PhucVu" asp-action="GhepOrder" method="post" data-confirm="" id="pv-form-ghep-order">
+            <input type="hidden" name="id">
+            @if (traVe.Length > 0) { <input type="hidden" name="traVe" value="@traVe"> }
+            <div class="pv-ghep-than">
+                <div class="pv-ghep-dau">
+                    <button type="button" class="pv-ghep-toan-bo dang-chon" data-pv-ghep-khu="">Toàn bộ nhà hàng</button>
+                    <label class="pv-ghep-tim">
+                        <input type="search" placeholder="Nhập tên bàn/Order để tìm kiếm..." autocomplete="off" aria-label="Tìm bàn hoặc Order" data-pv-ghep-tim>
+                        @BieuTuongUtil.Ve("search", "lon")
+                    </label>
+                </div>
+                <nav class="pv-ghep-khu" aria-label="Khu vực">
+                    @foreach (var khu in dsKhu)
+                    {
+                        <button type="button" data-pv-ghep-khu="@khu"><i aria-hidden="true"></i>@khu</button>
+                    }
+                </nav>
+                <div class="pv-ghep-luoi" data-pv-ghep-luoi>
+                    @foreach (var d in dsDon)
+                    {
+                        var cacBan = CacBan(d);
+                        <button type="button" class="pv-ghep-the" data-pv-ghep-don="@d.Id" data-ma="@d.Ma" data-khu="@TenKhu(d.BanAn)"
+                                data-cac-ban="@string.Join(";", cacBan)" data-tim="@TimKiemUtil.BoDau($"{d.Ma} {string.Join(" ", cacBan)} ban {d.BanAn?.SoBan}")" aria-pressed="false">
+                            <span class="pv-ghep-the-dau">@(d.BanAn == null ? cacBan[0] : $"#{GhepOrderUtil.NoiSoBan(d, banGhep)} - {TenKhu(d.BanAn)}")</span>
+                            <span class="pv-ghep-the-ma">#@d.Ma</span>
+                            <span class="pv-ghep-the-khach">@BieuTuongUtil.Ve("user", "nho") @d.SoNguoi</span>
+                            <span class="pv-ghep-the-chon" aria-hidden="true">@BieuTuongUtil.Ve("check", "nho")</span>
+                        </button>
+                    }
+                    <p class="pv-ghep-trong" data-pv-ghep-trong hidden>Không có Order nào khác đang phục vụ để ghép.</p>
+                </div>
+            </div>
+            <div class="pv-ghep-tom-tat">
+                <p><span>Ghép order:</span> <span data-pv-ghep-ds-order></span></p>
+            </div>
+            <div class="enka-popup-chan pv-ghep-chan">
+                <p class="pv-ghep-vao-ban"><span class="pv-ghep-nhan-ban">@BieuTuongUtil.Ve("utensils", "nho") Vào bàn</span> <span data-pv-ghep-ds-ban></span></p>
+                <span class="pv-ghep-nut">
+                    <button type="button" class="enka-nut" data-dong-popup="pv-popup-ghep-order">Hủy bỏ</button>
+                    <button type="submit" class="enka-nut enka-nut-chinh" data-pv-ghep-dong-y disabled>Đồng ý</button>
+                </span>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,48 @@
+/* ===========================================================================
+   ENKANOMIYA - BẢNG DANH MỤC LỚN (giống CUKCUK)
+   Bấm "Danh mục" ở thanh trái thì mở một bảng trắng bên phải, chia nhóm có biểu tượng.
+   "Chức năng nhân viên" là mục sổ xuống: bấm để hiện các vai trò, chọn vai trò để chỉnh.
+   ======================================================================== */
+.enka-thanh-trai .enka-bang-danh-muc {
+    position: fixed; z-index: 1400; left: var(--enka-cot-menu); top: var(--enka-dm-tren, 60px); bottom: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 0 44px; align-content: start;
+    width: min(620px, calc(100vw - var(--enka-cot-menu))); overflow-y: auto; padding: 26px 30px 30px;
+    background: #fff; color: #333; border-right: 1px solid #c9d4db; box-shadow: 8px 0 24px rgba(10, 39, 57, .18);
+}
+.enka-thanh-trai .enka-danh-muc-lon:not([open]) .enka-bang-danh-muc { display: none; }
+.enka-thanh-trai .enka-danh-muc-lon[open] > summary { background: var(--enka-xanh-sang); }
+
+.enka-nhom-danh-muc { margin-bottom: 18px; }
+.enka-nhom-danh-muc h3 {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 6px; color: #0972b8;
+    font-size: 14px; font-weight: 700; letter-spacing: .2px; text-transform: uppercase;
+}
+.enka-nhom-danh-muc h3 .bt { width: 30px; height: 30px; color: #0972b8; opacity: 1; }
+
+/* Đường cây bên trái giống bảng danh mục CUKCUK. */
+.enka-nhom-danh-muc ul { list-style: none; margin: 0 0 0 14px; padding: 0 0 0 18px; border-left: 1px solid #c8d3da; }
+.enka-nhom-danh-muc li { position: relative; }
+.enka-nhom-danh-muc li::before { content: ""; position: absolute; left: -18px; top: 15px; width: 12px; border-top: 1px solid #c8d3da; }
+
+.enka-thanh-trai .enka-nhom-danh-muc a,
+.enka-thanh-trai .enka-muc-so-xuong > summary {
+    display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 30px; padding: 4px 8px;
+    border: 0; border-radius: 2px; background: transparent; color: #333; font-size: 13.5px; font-weight: 400; text-decoration: none; cursor: pointer;
+}
+.enka-thanh-trai .enka-nhom-danh-muc a:hover,
+.enka-thanh-trai .enka-muc-so-xuong > summary:hover { background: #e8f3fb; color: #0972b8; }
+.enka-thanh-trai .enka-nhom-danh-muc a.dang-xem { background: #d7e8f0; color: #075c93; font-weight: 600; }
+
+/* Mục sổ xuống "Chức năng nhân viên". */
+.enka-thanh-trai .enka-muc-so-xuong > summary::after { border-color: #5d6f7a; margin-left: 4px; }
+.enka-thanh-trai .enka-muc-so-xuong[open] > summary { color: #0972b8; font-weight: 600; }
+.enka-muc-so-xuong > ul { margin-top: 2px; margin-bottom: 4px; }
+
+@media (max-width: 900px) {
+    /* Màn hình nhỏ: bảng danh mục nằm ngay dưới mục Danh mục, không che nội dung. */
+    .enka-thanh-trai .enka-bang-danh-muc {
+        position: static; display: block; width: auto; padding: 14px 16px; box-shadow: none; border: 0;
+    }
+    /* Khi mở Danh mục, thanh trái bung hết chiều cao để xem đủ các nhóm. */
+    .enka-thanh-trai:has(.enka-danh-muc-lon[open]) { max-height: none; }
+}

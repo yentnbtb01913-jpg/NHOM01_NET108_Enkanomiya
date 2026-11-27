@@ -1,0 +1,18 @@
+@model DatCho
+@* Cột "Tiền đặt trước": số Thu ngân đã thu / số Lễ tân yêu cầu. Xanh khi đủ, cam khi còn thiếu. *@
+@{
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var thieu = Model.TienCocYeuCau > Model.TienCoc && Model.TrangThai != "Đã hủy";
+}
+@if (Model.TienCocYeuCau <= 0 && Model.TienCoc <= 0)
+{
+    <span class="lt-tien-rong">0 đ</span>
+}
+else
+{
+    <span class="lt-tien @(thieu ? "thieu" : "du")" title="Đã cọc / Yêu cầu">
+        @Model.TienCoc.ToString("N0", vn)@if (Model.TienCocYeuCau > 0) { <small>/ @Model.TienCocYeuCau.ToString("N0", vn)</small> }
+    </span>
+    @if (thieu) { <small class="lt-nhan-cam">Chờ thu cọc</small> }
+    @if (!string.IsNullOrEmpty(Model.XuLyCoc)) { <small class="lt-nhan-cam">@Model.XuLyCoc</small> }
+}

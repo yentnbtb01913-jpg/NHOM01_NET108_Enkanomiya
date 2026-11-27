@@ -8,7 +8,10 @@
     var tenAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var laTrangKhach = tenController == "Khach";
     var laManHinhChayBan = tenController == "ChayBan";
-    var laManHinhPhucVu = tenController == "PhucVu" && (tenAction == "Index" || tenAction == "SoDo");
+    @* Phục vụ dùng giao diện máy bán hàng ở danh sách Order, màn hình gọi món, sơ đồ và trả món. *@
+    var laManHinhPhucVu = tenController == "PhucVu" && tenAction is "Index" or "SoDo" or "TraMon";
+    @* Bếp / Bar dùng màn hình Chế biến kiểu máy bán hàng. *@
+    var laManHinhBep = tenController == "Bep" && tenAction == "Index";
     @* Thu ngân dùng giao diện máy bán hàng (tab trên, không có menu trái), trừ các trang in.
        Thu ngân mở Sổ đặt chỗ của Lễ tân (chỉ xem) cũng giữ giao diện này. *@
     var laThuNganThuan = vaiTro.Contains("ThuNgan") && !vaiTro.Contains("QuanLy") && !vaiTro.Contains("LeTan");
@@ -19,6 +22,14 @@
     var laBaoCaoQuanLy = tenController == "QuanLy" && tenAction == "BaoCao";
     var laKhoQuanLy = tenController == "QuanLyMoRong" && (tenAction == "NguyenLieu" || tenAction == "PhieuKho");
     var laThietLapQuanLy = tenController == "QuanLyMoRong" && (tenAction == "CauHinh" || tenAction == "NhatKy");
+    // Các trang thuộc bảng Danh mục (mở dạng bảng lớn chia nhóm như CUKCUK).
+    var laChucNangNhanVien = tenController == "ChucNangNhanVien";
+    var vaiTroDangXem = ViewContext.HttpContext.Request.Query["vaiTro"].ToString();
+    if (laChucNangNhanVien && string.IsNullOrEmpty(vaiTroDangXem)) vaiTroDangXem = "LeTan";
+    var laDanhMucQuanLy = laChucNangNhanVien
+        || (tenController == "QuanLy" && (tenAction == "ThucDon" || tenAction == "NhanVien" || tenAction == "KhachHang"))
+        || (tenController == "QuanLyMoRong" && tenAction == "NguyenLieu")
+        || tenController == "NhanDienThucDon";
     var tenVaiTro = vaiTroChinh switch
     {
         "QuanLy" => "Quản lý",
@@ -40,13 +51,16 @@
     <link rel="stylesheet" href="~/css/giao-dien.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/enkanomiya.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/popup/popup.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/util/danh-muc/danh-muc.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/bieu-tuong/bieu-tuong.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/thong-bao/thong-bao.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/pos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/phuc-vu-pos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/bep-pos.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/ag-grid-community/ag-grid.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/ag-grid-community/ag-theme-quartz.min.css" asp-append-version="true" />
 </head>
-<body class="@(daDangNhap ? "app-body" : laTrangKhach ? "app-body" : "login-body") @(laManHinhThuNgan ? "pos-thu-ngan" : "")">
+<body class="@(daDangNhap ? "app-body" : laTrangKhach ? "app-body" : "login-body") @(laManHinhThuNgan ? "pos-thu-ngan" : "") @(daDangNhap && laManHinhPhucVu ? "pos-thu-ngan pos-phuc-vu" : "") @(daDangNhap && laManHinhBep ? "pos-thu-ngan pos-bep" : "")">
     @* Thanh đầu dùng chung cho các màn hình nội bộ; TV chạy bàn được hiển thị toàn màn hình. *@
     @if (!laManHinhChayBan)
     {
@@ -56,36 +70,12 @@
         }
         else if (daDangNhap && laManHinhPhucVu)
         {
-            @* Thanh đầu POS chỉ áp dụng cho vai trò Phục vụ, bám cấu trúc CUKCUK tham chiếu. *@
-            <header class="phuc-vu-thanh-dau">
-                @if (tenAction == "SoDo")
-                {
-                    <a class="phuc-vu-menu-dau" aria-label="Danh sách Order" asp-controller="PhucVu" asp-action="Index"><span></span><span></span><span></span></a>
-                }
-                else
-                {
-                    <button type="button" class="phuc-vu-menu-dau" aria-label="Mở danh sách Order" data-toggle="phuc-vu-danh-sach-order"><span></span><span></span><span></span></button>
-                }
-                <a class="phuc-vu-nut-dau phuc-vu-nut-home" asp-controller="PhucVu" asp-action="Index">Home</a>
-                <nav class="phuc-vu-dieu-huong" aria-label="Điều hướng Phục vụ">
-                    @if (tenAction == "SoDo")
-                    {
-                        @* Trang Sơ đồ không có hộp danh sách Order nên chuyển về màn hình Order. *@
-                        <a asp-controller="PhucVu" asp-action="Index">Order</a>
-                    }
-                    else
-                    {
-                        <button type="button" data-toggle="phuc-vu-danh-sach-order">Order</button>
-                    }
-                    <a asp-controller="PhucVu" asp-action="SoDo" class="@(tenAction == "SoDo" ? "dang-chon" : "")">Sơ đồ</a>
-                    <a asp-controller="PhucVu" asp-action="TraMon">Trả món</a>
-                    @if (tenAction != "SoDo")
-                    {
-                        <button type="button" data-toggle="phuc-vu-bep-bar">Bếp/Bar</button>
-                    }
-                </nav>
-                <div class="phuc-vu-tai-khoan"><strong>PHỤC VỤ · NHÀ HÀNG ENKANOMIYA</strong><span>@tenNguoiDung</span></div>
-            </header>
+            @* Thanh đầu máy bán hàng của Phục vụ (danh sách Order, gọi món, sơ đồ, trả món). *@
+            <partial name="_ThanhDauPhucVu" />
+        }
+        else if (daDangNhap && laManHinhBep)
+        {
+            <partial name="_ThanhDauBep" />
         }
         else
         {
@@ -152,13 +142,48 @@
                     @* Bố cục mục chính giữ chiều cao nhỏ, giống thanh trái CUKCUK; không thay đổi route hay quyền. *@
                     <a class="enka-muc-dieu-huong enka-muc-chinh @(laTongQuanQuanLy ? "is-active" : "")" asp-controller="QuanLy" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("layout-dashboard") Tổng quan</a>
                     <a class="enka-muc-dieu-huong enka-muc-chinh @(laBaoCaoQuanLy ? "is-active" : "")" asp-controller="QuanLy" asp-action="BaoCao">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("chart-column") Báo cáo</a>
-                    <details class="enka-nhom-menu">
+                    @* Danh mục mở thành bảng lớn chia nhóm (giống CUKCUK); đường dẫn các trang giữ nguyên. *@
+                    <details class="enka-nhom-menu enka-danh-muc-lon @(laDanhMucQuanLy ? "is-active" : "")" data-danh-muc-lon>
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("list") Danh mục</summary>
-                        <a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a>
-                        <a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Nguyên vật liệu</a>
-                        <a asp-controller="NhanDienThucDon" asp-action="Index">AI nhận diện thực đơn</a>
-                        <a asp-controller="QuanLy" asp-action="NhanVien">Nhân viên và phân quyền</a>
-                        <a asp-controller="QuanLy" asp-action="KhachHang">Khách hàng</a>
+                        <div class="enka-bang-danh-muc" aria-label="Danh mục">
+                            <div class="enka-cot-danh-muc">
+                                <section class="enka-nhom-danh-muc">
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("utensils") Thực đơn</h3>
+                                    <ul>
+                                        <li><a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a></li>
+                                        <li><a asp-controller="NhanDienThucDon" asp-action="Index">AI nhận diện thực đơn</a></li>
+                                    </ul>
+                                </section>
+                                <section class="enka-nhom-danh-muc">
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("users") Khách hàng, nhân viên</h3>
+                                    <ul>
+                                        <li><a asp-controller="QuanLy" asp-action="NhanVien">Nhân viên và phân quyền</a></li>
+                                        <li>
+                                            @* Bấm vào thì sổ xuống các vai trò; chọn vai trò để chỉnh quy định riêng của vai trò đó. *@
+                                            <details class="enka-muc-so-xuong" open="@laChucNangNhanVien">
+                                                <summary>Chức năng nhân viên</summary>
+                                                <ul>
+                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "LeTan" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a></li>
+                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "PhucVu" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="PhucVu">Phục vụ</a></li>
+                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "Bep" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="Bep">Bếp / Bar</a></li>
+                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "ChayBan" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="ChayBan">Chạy bàn</a></li>
+                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "ThuNgan" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="ThuNgan">Thu ngân</a></li>
+                                                </ul>
+                                            </details>
+                                        </li>
+                                        <li><a asp-controller="QuanLy" asp-action="KhachHang">Khách hàng</a></li>
+                                    </ul>
+                                </section>
+                            </div>
+                            <div class="enka-cot-danh-muc">
+                                <section class="enka-nhom-danh-muc">
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Nguyên vật liệu</h3>
+                                    <ul>
+                                        <li><a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Nguyên vật liệu</a></li>
+                                    </ul>
+                                </section>
+                            </div>
+                        </div>
                     </details>
                     <details class="enka-nhom-menu">
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("store") Quản lý bán hàng</summary>
@@ -214,13 +239,13 @@
             @RenderBody()
         </main>
     }
-    @if (laManHinhThuNgan || (daDangNhap && laManHinhPhucVu && tenAction == "SoDo"))
+    @if (laManHinhThuNgan || (daDangNhap && (laManHinhPhucVu || laManHinhBep)))
     {
         <partial name="_ThanhTrangThaiPos" />
     }
-    else if (!daDangNhap && !laManHinhChayBan && !laManHinhPhucVu)
+    else if (!daDangNhap && laTrangKhach)
     {
-        @* Chỉ trang chưa đăng nhập còn footer; trang nội bộ bỏ footer để chừa toàn bộ chiều cao cho nghiệp vụ. *@
+        @* Footer chỉ còn ở website khách; trang đăng nhập và trang nội bộ bỏ footer. *@
         <footer class="app-footer enka-chan-trang">Enkanomiya <span>Hệ thống quản lý một nhà hàng</span></footer>
     }
     <script src="~/util/bieu-tuong/bieu-tuong.js" asp-append-version="true"></script>
@@ -228,6 +253,7 @@
     <script src="~/js/giao-dien.js" asp-append-version="true"></script>
     <script src="~/js/util.js" asp-append-version="true"></script>
     <script src="~/util/popup/popup.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/danh-muc.js" asp-append-version="true"></script>
     <script src="~/lib/ag-grid-community/ag-grid-community.min.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

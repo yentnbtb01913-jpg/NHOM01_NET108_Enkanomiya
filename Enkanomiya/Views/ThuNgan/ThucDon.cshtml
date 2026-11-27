@@ -1,0 +1,31 @@
+@model List<MonAn>
+@{
+    ViewData["Title"] = "Thực đơn";
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    List<string> cacNhom = ViewBag.CacNhom;
+}
+@* Thu ngân tra cứu giá và tình trạng món (chỉ xem); thêm/sửa món thuộc quyền Quản lý. *@
+<section class="section-head"><h1>Thực đơn</h1><span class="muted">@Model.Count món</span></section>
+<form method="get" class="toolbar" data-tai-du-lieu>
+    <select name="nhom" onchange="this.form.requestSubmit()"><option value="">Tất cả nhóm</option>@foreach (var n in cacNhom) { <option value="@n" selected="@(ViewBag.Nhom == n)">@n</option> }</select>
+    <input name="tim" value="@ViewBag.Tim" placeholder="Tìm món (không dấu, chữ cái đầu)" />
+    <button type="submit">Tìm</button>
+</form>
+<section class="panel">
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Món</th><th>Nhóm</th><th>Đơn vị</th><th class="so">Đơn giá</th><th>Tình trạng</th></tr></thead>
+            <tbody>
+                @foreach (var m in Model)
+                {
+                    <tr>
+                        <td>@m.Ten</td><td>@m.Nhom</td><td>@m.DonVi</td><td class="so">@m.Gia.ToString("N0", vn)</td>
+                        <td>@(!m.DangBan ? "Ngừng bán" : m.HetMon ? "Hết món" : "Đang bán")</td>
+                    </tr>
+                }
+                @if (!Model.Any()) { <tr><td colspan="5" class="muted tc-rong">Không có món phù hợp.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>
+<link rel="stylesheet" href="~/css/le-tan.css" asp-append-version="true" />

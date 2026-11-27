@@ -4,6 +4,8 @@
     CaLamViec? ca = ViewBag.Ca;
     // Đơn đang chờ thanh toán được đẩy lên đầu để Thu ngân thấy ngay.
     var choThanhToan = Model.Where(x => x.TrangThai == "Chờ thanh toán").ToList();
+    // Order đã ghép: hiện đủ các bàn, ví dụ "2 + 8".
+    var banGhep = ViewBag.BanGhep as Dictionary<int, List<BanAn>>;
 }
 @* Danh sách Order của Thu ngân. Chuông báo nhận yêu cầu do nhân viên phục vụ
    gửi sang; danh sách được cập nhật tại chỗ, không tải lại toàn trang. *@
@@ -28,7 +30,7 @@
                         <a class="dong-thong-bao @(don.DaTiepNhan ? "yeu-cau-cu" : "yeu-cau-moi")" href="@Url.Action("TinhTien", new { id = don.Id })">
                             <span class="bieu-tuong-yeu-cau">▣</span>
                             <span class="noi-dung-thong-bao">
-                                <strong>@(don.BanAn == null ? (don.MangVe ? "Mang về" : "Chưa xếp bàn") : "Bàn " + don.BanAn.SoBan) · Order @don.Ma</strong>
+                                <strong>@(don.BanAn == null ? (don.MangVe ? "Mang về" : "Chưa xếp bàn") : "Bàn " + QuanLyNhaHangMVC.Util.GhepOrderUtil.NoiSoBan(don, banGhep)) · Order @don.Ma</strong>
                                 <small>@(don.NguoiYeuCau == null ? "" : "Phục vụ: " + don.NguoiYeuCau.HoTen + " · ")Yêu cầu thanh toán</small>
                                 <b>@don.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b>
                             </span>
@@ -69,7 +71,7 @@
                 }
             </div>
             <div class="order-body">
-                <div class="table-number">@(d.MangVe ? "Mang về" : d.BanAn == null ? "Chưa có bàn" : d.BanAn.SoBan.ToString())</div>
+                <div class="table-number">@(d.MangVe ? "Mang về" : d.BanAn == null ? "Chưa có bàn" : QuanLyNhaHangMVC.Util.GhepOrderUtil.NoiSoBan(d, banGhep))</div>
                 <div class="money" data-tien-tam-tinh>@d.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</div>
                 <small data-nhan-trang-thai>@d.TaoLuc.ToString("HH:mm") · @d.TrangThai</small>
             </div>

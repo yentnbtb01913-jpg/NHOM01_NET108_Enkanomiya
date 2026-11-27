@@ -1,0 +1,11 @@
+@* Thông báo từ máy chủ (TempData) được đặt vào thẻ ẩn; wwwroot/util/thong-bao/thong-bao.js
+   đọc và hiển thị ở góc phải phía trên. Đây là mẫu thông báo duy nhất của toàn website.
+   Cách dùng trong layout: <partial name="~/Views/Shared/Util/ThongBao/_ThongBao.cshtml" /> *@
+@if (TempData["ThongBao"] is string thongBao)
+{
+    <span hidden data-thong-bao-tu-may-chu="@thongBao" data-loai-thong-bao="thanh-cong"></span>
+}
+@if (TempData["Loi"] is string loi)
+{
+    <span hidden data-thong-bao-tu-may-chu="@loi" data-loai-thong-bao="loi"></span>
+}

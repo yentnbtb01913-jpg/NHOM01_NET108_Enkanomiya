@@ -1,0 +1,171 @@
+@model ChucNangNhanVienTrang
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Chức năng nhân viên · " + Model.TenVaiTro;
+    var laLeTan = Model.VaiTro == "LeTan";
+    // Dữ liệu từng quy định cho JavaScript (mở popup Sửa, kiểm tra trùng khung giờ trước khi gửi).
+    var duLieu = Model.DsQuyDinhGiuBan.Select(q => new
+    {
+        id = q.Id, ten = q.Ten, phutDungBan = q.PhutDungBan, phutChoBao = q.PhutChoBao, phutGiuToiDa = q.PhutGiuToiDa,
+        laMacDinh = q.LaMacDinh, dangApDung = q.DangApDung, ghiChu = q.GhiChu ?? "",
+        khung = q.CacKhungGio.OrderBy(k => k.Id).Select(k => new { thu = k.CacThu, tu = k.TuGio.ToString("HH:mm"), den = k.DenGio.ToString("HH:mm") })
+    });
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/chuc-nang-nhan-vien.css" asp-append-version="true" />
+
+@* Danh mục › Chức năng nhân viên: mỗi vai trò có quy định riêng do Quản lý thiết lập. *@
+<div class="enka-quan-ly enka-thuc-don cnnv">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Danh mục</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <span class="cnnv-muc-giua">Chức năng nhân viên</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>@Model.TenVaiTro</strong>
+            </nav>
+
+            @if (laLeTan)
+            {
+                <div class="cnnv-dau-muc">
+                    <h2>@BieuTuongUtil.Ve("calendar-check") Quy định giữ bàn
+                        <span class="enka-goi-y" tabindex="0" role="button" aria-label="Giải thích quy định giữ bàn"
+                              data-goi-y="Lễ tân làm theo các quy định này khi xếp bàn cho khách đặt trước và khi theo dõi khách sắp đến. Mỗi giờ hẹn chỉ thuộc đúng một quy định: giờ hẹn rơi vào khung giờ của quy định nào thì dùng quy định đó, không rơi vào khung nào thì dùng quy định mặc định.">?</span>
+                    </h2>
+                    <p>Lễ tân làm theo các quy định này khi xếp bàn và theo dõi khách đến. Giờ hẹn không thuộc khung giờ nào thì dùng <strong>quy định mặc định</strong>.</p>
+                </div>
+                <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ quy định giữ bàn">
+                    <button class="enka-nut-chinh" type="button" data-qd-them>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>Thêm
+                    </button>
+                    <button type="button" data-qd-sua disabled>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-4 7-7 3 3-7 7-4 1zM10 3l3 3" /></svg>Sửa
+                    </button>
+                    <button type="button" data-qd-xoa disabled>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l1 9h4l1-9M7 8v3M9 8v3" /></svg>Xóa
+                    </button>
+                    <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                    <button type="button" data-qd-nap>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
+                    </button>
+                    <button type="button" data-mo-popup="hop-giup-giu-ban">
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 013.5.5c0 1.4-1.8 1.5-1.8 3M8 12h.01" /></svg>Giúp
+                    </button>
+                </div>
+                <div class="panel enka-du-lieu enka-vung-bang-thuc-don cnnv-vung-bang">
+                    <div class="enka-bang-cuon-thuc-don">
+                        <table class="enka-bang" id="bang-quy-dinh-giu-ban">
+                            <thead>
+                                <tr>
+                                    <th>Tên quy định</th>
+                                    <th>Khung giờ áp dụng <span class="enka-goi-y" tabindex="0" data-goi-y="Những thứ trong tuần và khoảng giờ áp dụng quy định. Một quy định có thể có nhiều khung giờ, ví dụ cả trưa và tối.">?</span></th>
+                                    <th class="cot-so">Dùng bàn (phút) <span class="enka-goi-y" tabindex="0" data-goi-y="Thời gian một lượt khách ngồi ăn. Hệ thống dùng số này để không xếp hai khách chồng giờ vào cùng một bàn.">?</span></th>
+                                    <th class="cot-so">Chờ trước khi báo (phút) <span class="enka-goi-y" tabindex="0" data-goi-y="Quá giờ hẹn bao nhiêu phút mà khách chưa đến thì dòng trong Sổ đặt chỗ chuyển đỏ nhạt để Lễ tân gọi điện nhắc khách.">?</span></th>
+                                    <th class="cot-so">Giữ bàn tối đa (phút) <span class="enka-goi-y" tabindex="0" data-goi-y="Quá giờ hẹn bao nhiêu phút mà khách vẫn chưa đến thì nhả bàn: sơ đồ hiện bàn trống để xếp khách khác.">?</span></th>
+                                    <th class="cot-trang-thai">Trạng thái</th>
+                                    <th>Ghi chú</th>
+                                </tr>
+                                <tr class="enka-hang-loc">
+                                    <th><input type="search" aria-label="Lọc tên quy định" data-qd-loc="0" /></th>
+                                    <th><input type="search" aria-label="Lọc khung giờ" data-qd-loc="1" /></th>
+                                    <th><input type="search" aria-label="Lọc thời gian dùng bàn" data-qd-loc="2" /></th>
+                                    <th><input type="search" aria-label="Lọc thời gian chờ" data-qd-loc="3" /></th>
+                                    <th><input type="search" aria-label="Lọc thời gian giữ tối đa" data-qd-loc="4" /></th>
+                                    <th><select aria-label="Lọc trạng thái" data-qd-loc="5"><option value="">Tất cả</option><option>Đang áp dụng</option><option>Ngừng áp dụng</option></select></th>
+                                    <th><input type="search" aria-label="Lọc ghi chú" data-qd-loc="6" /></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var q in Model.DsQuyDinhGiuBan)
+                                {
+                                    <tr data-qd-id="@q.Id" data-qd-mac-dinh="@q.LaMacDinh.ToString().ToLowerInvariant()" tabindex="0">
+                                        <td><strong>@q.Ten</strong>@if (q.LaMacDinh) { <span class="cnnv-nhan">Mặc định</span> }</td>
+                                        <td>
+                                            @if (q.LaMacDinh)
+                                            {
+                                                <span class="cnnv-mo">Các giờ còn lại (không thuộc khung nào)</span>
+                                            }
+                                            else
+                                            {
+                                                foreach (var k in q.CacKhungGio.OrderBy(k => k.Id))
+                                                {
+                                                    <span class="cnnv-khung">@QuyDinhGiuBanUtil.MoTaKhung(k)</span>
+                                                }
+                                            }
+                                        </td>
+                                        <td class="cot-so">@q.PhutDungBan</td>
+                                        <td class="cot-so">@q.PhutChoBao</td>
+                                        <td class="cot-so">@q.PhutGiuToiDa</td>
+                                        <td class="cot-trang-thai"><span class="cnnv-trang-thai @(q.DangApDung ? "bat" : "tat")">@(q.DangApDung ? "Đang áp dụng" : "Ngừng áp dụng")</span></td>
+                                        <td class="cnnv-ghi-chu">@q.GhiChu</td>
+                                    </tr>
+                                }
+                                <tr class="cnnv-khong-ket-qua" hidden><td colspan="7">Không có quy định phù hợp bộ lọc.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <footer class="enka-phan-trang enka-phan-trang-thuc-don" aria-label="Kết quả">
+                    <output class="enka-ket-qua-thuc-don" data-qd-ket-qua>Hiển thị @Model.DsQuyDinhGiuBan.Count quy định</output>
+                </footer>
+                <script type="application/json" id="du-lieu-quy-dinh-giu-ban">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+                @if (TempData["MoLaiQuyDinhGiuBan"] is string moLai)
+                {
+                    <script type="application/json" id="mo-lai-quy-dinh-giu-ban">@Html.Raw(moLai)</script>
+                }
+                @if (TempData["MoLaiThemQuyDinhGiuBan"] != null)
+                {
+                    <span hidden data-qd-mo-lai-them></span>
+                }
+            }
+            else
+            {
+                <div class="cnnv-chua-co">
+                    @BieuTuongUtil.Ve("list-checks", "lon")
+                    <h2>Vai trò @Model.TenVaiTro chưa có thiết lập riêng</h2>
+                    <p>Khi nhà hàng có quy định dành cho vai trò này, Quản lý sẽ chỉnh tại đây. Hiện tại bạn có thể thiết lập quy định cho <a asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a>.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (laLeTan)
+{
+    <form id="form-xoa-quy-dinh-giu-ban" asp-action="XoaQuyDinhGiuBan" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+
+    @* Lớp phủ khi nạp lại dữ liệu. *@
+    <div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+        <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+    </div>
+
+    var cauHinhPopup = new PopUpCauHinh
+    {
+        Id = "hop-quy-dinh-giu-ban",
+        TieuDe = "Thêm quy định giữ bàn",
+        DuongDanNoiDung = "~/Views/ChucNangNhanVien/Util/PopUp/_NoiDungQuyDinhGiuBan.cshtml",
+        LopCuaSo = "cnnv-cua-so",
+        CanhBaoKhiDong = true
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-giu-ban",
+        TieuDe = "Hướng dẫn quy định giữ bàn",
+        DuongDanNoiDung = "~/Views/ChucNangNhanVien/Util/PopUp/_NoiDungGiupGiuBan.cshtml",
+        LopCuaSo = "cnnv-cua-so-giup"
+    };
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhPopup" />
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+}
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/js/quy-dinh-giu-ban.js" asp-append-version="true"></script>
+}

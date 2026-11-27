@@ -1,0 +1,50 @@
+/* ===========================================================================
+   ENKANOMIYA - LƯỚI TRONG POPUP CHUẨN + DẤU "?" GIẢI THÍCH
+   Lưới giống bảng "Đơn vị chuyển đổi" của popup CUKCUK: cột STT, kẻ ô,
+   bên dưới có nút "Thêm dòng" / "Xóa dòng". Dấu "?" cạnh tên ô: rê chuột
+   hoặc bấm để xem giải thích.
+   ======================================================================== */
+
+/* ----- Dấu ? giải thích ----- */
+.enka-goi-y {
+    display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 4px; flex: none;
+    border: 1px solid #0972b8; border-radius: 50%; color: #0972b8; background: #fff;
+    font-size: 11px; font-weight: 700; line-height: 1; cursor: help; vertical-align: middle;
+}
+.enka-goi-y:hover, .enka-goi-y:focus-visible { background: #0972b8; color: #fff; outline: none; }
+.enka-bong-goi-y {
+    position: fixed; z-index: 1900; max-width: 320px; padding: 9px 11px; border: 1px solid #0b5e94; border-radius: 3px;
+    background: #fffdf2; color: #2c3e48; font-size: 12.5px; line-height: 1.5; box-shadow: 0 6px 18px rgba(10, 39, 57, .22);
+    pointer-events: none;
+}
+.enka-bong-goi-y[hidden] { display: none; }
+.enka-bong-goi-y strong { color: #0b5e94; }
+
+/* ----- Lưới trong popup ----- */
+.enka-luoi-popup { border: 1px solid #c8c8c8; background: #fff; overflow: auto; max-height: 230px; min-height: 140px; }
+.enka-luoi-popup table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.enka-luoi-popup thead th {
+    position: sticky; top: 0; z-index: 1; height: 32px; padding: 0 8px; border: 1px solid #cdcdcd; border-top: 0;
+    background: #ececec; color: #333; font-weight: 600; text-align: center; white-space: nowrap;
+}
+.enka-luoi-popup tbody td { height: 32px; padding: 0 4px; border: 1px solid #dedede; vertical-align: middle; }
+.enka-luoi-popup tbody tr:nth-child(even) { background: #f9f9f9; }
+.enka-luoi-popup tbody tr { cursor: pointer; }
+.enka-luoi-popup tbody tr.dang-chon { background: #d7e8f0; }
+.enka-luoi-popup tbody tr.co-loi td { background: #fdecea; }
+.enka-luoi-popup .cot-stt { width: 48px; text-align: center; color: #555; }
+.enka-luoi-popup td input[type="time"],
+.enka-luoi-popup td input[type="text"],
+.enka-luoi-popup td input[type="number"] {
+    width: 100%; min-height: 26px; height: 26px; padding: 0 6px; border: 1px solid transparent; border-radius: 2px; background: transparent; font-size: 13px;
+}
+.enka-luoi-popup td input:focus { border-color: #0972b8; background: #fff; outline: none; }
+.enka-luoi-popup .enka-luoi-trong { margin: 0; padding: 26px 12px; color: #7a8a93; text-align: center; font-size: 12.5px; }
+.enka-luoi-popup-nut { display: flex; gap: 8px; margin-top: 8px; }
+.enka-luoi-popup-nut button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 1px solid #b9c4cb; border-radius: 2px; background: #fff; color: #333; font-size: 13px; cursor: pointer; }
+.enka-luoi-popup-nut button:hover:not(:disabled) { border-color: #0972b8; color: #0972b8; }
+.enka-luoi-popup-nut button:disabled { color: #a9b3b9; cursor: default; }
+.enka-luoi-popup-nut .bt { width: 15px; height: 15px; }
+
+/* Hộp xác nhận nội bộ luôn nằm trên popup chuẩn. */
+#hop-xac-nhan-nghiep-vu { z-index: 1800 !important; }

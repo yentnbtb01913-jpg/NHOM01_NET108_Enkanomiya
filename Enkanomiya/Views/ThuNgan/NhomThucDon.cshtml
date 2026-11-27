@@ -1,0 +1,19 @@
+@model List<QuanLyNhaHangMVC.Controllers.NhomThucDonDong>
+@{ ViewData["Title"] = "Nhóm thực đơn"; }
+@* Danh sách nhóm thực đơn và số món theo tình trạng (chỉ xem). *@
+<section class="section-head"><h1>Nhóm thực đơn</h1><span class="muted">@Model.Count nhóm</span></section>
+<section class="panel">
+    <div class="tc-bang">
+        <table>
+            <thead><tr><th>Nhóm</th><th class="so">Tổng số món</th><th class="so">Đang bán</th><th class="so">Hết món</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var n in Model)
+                {
+                    <tr><td>@n.Nhom</td><td class="so">@n.SoMon</td><td class="so">@n.DangBan</td><td class="so">@n.HetMon</td>
+                        <td><a asp-action="ThucDon" asp-route-nhom="@n.Nhom">Xem món</a></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+<link rel="stylesheet" href="~/css/le-tan.css" asp-append-version="true" />

@@ -9,7 +9,7 @@
 }
 <section class="section-head">
     <h1>Tính tiền · #@Model.Ma</h1>
-    <span>@(Model.MangVe?"Mang về":Model.BanAn==null?"Chưa có bàn":$"Bàn {Model.BanAn.SoBan}") · @Model.TrangThai</span><a asp-action="Index">← Danh sách Order</a></section>
+    <span>@(Model.MangVe?"Mang về":Model.BanAn==null?"Chưa có bàn":$"Bàn {ViewBag.TenBan}") · @Model.TrangThai</span><a asp-action="Index">← Danh sách Order</a></section>
 <div class="pos-layout cashier-layout">
     <section class="panel">
         <h2>Thông tin khách hàng</h2>

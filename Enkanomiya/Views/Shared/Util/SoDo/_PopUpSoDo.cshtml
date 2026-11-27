@@ -1,0 +1,16 @@
+@* Popup sơ đồ bàn dùng chung cho Lễ tân (chon-ban), Phục vụ (mo-order), Thu ngân và Quản lý (xem).
+   Cách dùng: <partial name="~/Views/Shared/Util/SoDo/_PopUpSoDo.cshtml" />
+   rồi gọi EnkaSoDo.mo({ cheDo, luc, boQuaDatChoId, soNguoi, banDangChon, khiDongY }) từ JavaScript. *@
+@using QuanLyNhaHangMVC.Util.PopUp
+<link rel="stylesheet" href="~/util/so-do/so-do.css" asp-append-version="true" />
+@{
+    var cauHinhSoDo = new PopUpCauHinh
+    {
+        Id = "popup-so-do",
+        TieuDe = "Sơ đồ bàn",
+        DuongDanNoiDung = "~/Views/Shared/Util/SoDo/_NoiDungSoDo.cshtml",
+        LopCuaSo = "enka-sd-cua-so"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhSoDo" />
+<script src="~/util/so-do/so-do.js" asp-append-version="true"></script>

@@ -1,0 +1,83 @@
+@model QuanLyNhaHangMVC.Util.SoDo.SoDoCauHinh
+@using QuanLyNhaHangMVC.Util
+@* Trang sơ đồ dùng chung cho mọi vai trò. Cách dùng:
+     <partial name="~/Views/Shared/Util/SoDo/_SoDo.cshtml" model="new SoDoCauHinh { CheDo = "thu-ngan" }" />
+   rồi trong script của trang: EnkaSoDo.khoiTao('#so-do', { cheDo: 'thu-ngan', khiBamBan: ban => ... }).
+   Chế độ "quan-ly" có thêm thanh công cụ và các popup dưới đây. Mọi thêm/sửa/xóa chỉ thay đổi
+   BẢN NHÁP trên màn hình; bấm "Lưu sơ đồ" (một lần xác nhận) mới ghi vào hệ thống. *@
+<link rel="stylesheet" href="~/util/so-do/so-do.css" asp-append-version="true" />
+<partial name="~/Views/Shared/Util/SoDo/_KhungSoDo.cshtml" model="Model" />
+
+@if (Model.CheDo == "quan-ly")
+{
+    @* ===== Popup khu vực ===== *@
+    <div class="enka-popup-chuan" id="sd-popup-khu" hidden>
+        <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="sd-tieu-de-khu">
+            <div class="enka-popup-dau"><h2 id="sd-tieu-de-khu">Khu vực</h2><button type="button" class="enka-popup-dong" data-dong-popup="sd-popup-khu" aria-label="Đóng">@BieuTuongUtil.Ve("x")</button></div>
+            <form data-sd-form="khu">
+                <div class="enka-popup-than sd-bieu-mau">
+                    <input type="hidden" name="id" value="0" />
+                    <label>Tên khu vực <input name="ten" maxlength="30" required placeholder="Ví dụ: Tầng 1, Sân vườn, VIP" /></label>
+                    <label>Tầng <input type="number" name="tang" min="1" max="50" value="1" required /></label>
+                </div>
+                <div class="enka-popup-chan">
+                    <button type="button" class="enka-nut" data-dong-popup="sd-popup-khu">Hủy bỏ</button>
+                    <button type="submit" class="enka-nut enka-nut-chinh">Đồng ý</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* ===== Popup bàn ===== *@
+    <div class="enka-popup-chuan" id="sd-popup-ban" hidden>
+        <div class="enka-popup-cua-so" role="dialog" aria-modal="true" aria-labelledby="sd-tieu-de-ban">
+            <div class="enka-popup-dau"><h2 id="sd-tieu-de-ban">Bàn</h2><button type="button" class="enka-popup-dong" data-dong-popup="sd-popup-ban" aria-label="Đóng">@BieuTuongUtil.Ve("x")</button></div>
+            <form data-sd-form="ban">
+                <div class="enka-popup-than sd-bieu-mau">
+                    <input type="hidden" name="id" value="0" />
+                    <label>Số bàn <input type="number" name="soBan" min="1" max="9999" required /></label>
+                    <label>Khu vực <select name="khuVucId" required data-sd-chon-khu-form></select></label>
+                    <label>Số chỗ ngồi
+                        <span class="sd-tang-giam">
+                            <button type="button" data-sd-buoc="-1" aria-label="Giảm">@BieuTuongUtil.Ve("chevron-down", "nho")</button>
+                            <input type="number" name="soCho" min="1" max="30" value="4" required />
+                            <button type="button" data-sd-buoc="1" aria-label="Tăng">@BieuTuongUtil.Ve("chevron-up", "nho")</button>
+                        </span>
+                    </label>
+                    <fieldset class="sd-hinh-dang">
+                        <legend>Hình dạng</legend>
+                        <label><input type="radio" name="hinhDang" value="Vuong" checked /><span class="sd-mau-hinh vuong"></span>Vuông</label>
+                        <label><input type="radio" name="hinhDang" value="ChuNhat" /><span class="sd-mau-hinh chu-nhat"></span>Chữ nhật</label>
+                        <label><input type="radio" name="hinhDang" value="Tron" /><span class="sd-mau-hinh tron"></span>Tròn</label>
+                    </fieldset>
+                    <p class="sd-goi-y">Bàn mới tự đặt vào chỗ trống trong phòng đầu tiên của khu. Thay đổi là bản nháp, chỉ ghi vào hệ thống khi bấm Lưu sơ đồ.</p>
+                </div>
+                <div class="enka-popup-chan">
+                    <button type="button" class="enka-nut" data-dong-popup="sd-popup-ban">Hủy bỏ</button>
+                    <button type="submit" class="enka-nut enka-nut-chinh">Đồng ý</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* ===== Popup đổi tên phòng / cửa ===== *@
+    <div class="enka-popup-chuan" id="sd-popup-vat-the" hidden>
+        <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="sd-tieu-de-vat-the">
+            <div class="enka-popup-dau"><h2 id="sd-tieu-de-vat-the">Đổi tên</h2><button type="button" class="enka-popup-dong" data-dong-popup="sd-popup-vat-the" aria-label="Đóng">@BieuTuongUtil.Ve("x")</button></div>
+            <form data-sd-form="vat-the">
+                <div class="enka-popup-than sd-bieu-mau">
+                    <input type="hidden" name="id" />
+                    <label class="toan-dong">Tên hiển thị <input name="ten" maxlength="50" placeholder="Ví dụ: Phòng VIP, Sảnh chính" /></label>
+                </div>
+                <div class="enka-popup-chan">
+                    <button type="button" class="enka-nut" data-dong-popup="sd-popup-vat-the">Hủy bỏ</button>
+                    <button type="submit" class="enka-nut enka-nut-chinh">Đồng ý</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* Mã chống giả mạo cho lệnh "Lưu sơ đồ" (gửi bằng JavaScript). *@
+    @Html.AntiForgeryToken()
+}
+<script src="~/util/so-do/so-do.js" asp-append-version="true"></script>

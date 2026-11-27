@@ -35,6 +35,8 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<HoiThoai> HoiThoais => Set<HoiThoai>();
     public DbSet<TinNhan> TinNhans => Set<TinNhan>();
     public DbSet<NhatKyThaoTac> NhatKyThaoTacs => Set<NhatKyThaoTac>();
+    public DbSet<QuyDinhGiuBan> QuyDinhGiuBans => Set<QuyDinhGiuBan>();
+    public DbSet<KhungGioGiuBan> KhungGioGiuBans => Set<KhungGioGiuBan>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Các mối quan hệ nhiều-nhiều dùng bảng trung gian, tránh lưu danh sách ID dạng chuỗi.
@@ -80,6 +82,16 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
             t.HasCheckConstraint("CK_GiaTheoKhungGio_Gia", "[GiaBan] >= 0");
             t.HasCheckConstraint("CK_GiaTheoKhungGio_ThoiGian", "[TuGio] < [DenGio]");
         });
+        // Ghép order: tra nhanh các order đã ghép vào một order chính.
+        b.Entity<DonHang>().HasIndex(x => x.GhepVaoDonId);
+        // Quy định giữ bàn: tên không trùng, ba mốc phút đúng thứ tự, khung giờ thuộc quy định (xóa theo).
+        b.Entity<QuyDinhGiuBan>().HasIndex(x => x.Ten).IsUnique();
+        b.Entity<QuyDinhGiuBan>().ToTable(t =>
+            t.HasCheckConstraint("CK_QuyDinhGiuBan_Phut", "[PhutChoBao] > 0 AND [PhutChoBao] < [PhutGiuToiDa] AND [PhutGiuToiDa] < [PhutDungBan]"));
+        b.Entity<KhungGioGiuBan>().HasOne(x => x.QuyDinh).WithMany(x => x.CacKhungGio)
+            .HasForeignKey(x => x.QuyDinhGiuBanId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<KhungGioGiuBan>().ToTable(t =>
+            t.HasCheckConstraint("CK_KhungGioGiuBan_ThoiGian", "[TuGio] < [DenGio]"));
         b.Entity<ThanhPhanCombo>().ToTable(t =>
         {
             t.HasCheckConstraint("CK_ThanhPhanCombo_SoLuong", "[SoLuong] > 0");

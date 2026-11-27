@@ -1,0 +1,138 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using QuanLyNhaHangMVC.Data;
+using QuanLyNhaHangMVC.Models;
+using QuanLyNhaHangMVC.Util;
+
+namespace QuanLyNhaHangMVC.Controllers;
+
+// Danh mục › Chức năng nhân viên: nơi Quản lý đặt quy định riêng cho từng vai trò.
+// Hiện có Lễ tân › Quy định giữ bàn; các vai trò khác chưa có thiết lập riêng.
+[Authorize(Roles = "QuanLy")]
+public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
+{
+    // Mã vai trò và tên hiển thị, theo đúng thứ tự trong menu sổ xuống.
+    public static readonly (string Ma, string Ten)[] DsVaiTro =
+        [("LeTan", "Lễ tân"), ("PhucVu", "Phục vụ"), ("Bep", "Bếp / Bar"), ("ChayBan", "Chạy bàn"), ("ThuNgan", "Thu ngân")];
+
+    public async Task<IActionResult> Index(string? vaiTro)
+    {
+        var vt = DsVaiTro.FirstOrDefault(x => x.Ma == vaiTro);
+        if (vt.Ma == null) vt = DsVaiTro[0];
+        var trang = new ChucNangNhanVienTrang { VaiTro = vt.Ma, TenVaiTro = vt.Ten };
+        if (vt.Ma == "LeTan")
+        {
+            await QuyDinhGiuBanUtil.BaoDamMacDinhAsync(db);
+            // Quy định mặc định luôn ở đầu, sau đó các quy định theo khung giờ.
+            trang.DsQuyDinhGiuBan = await db.QuyDinhGiuBans.AsNoTracking().Include(x => x.CacKhungGio)
+                .OrderByDescending(x => x.LaMacDinh).ThenBy(x => x.Ten).ToListAsync();
+        }
+        return View(trang);
+    }
+
+    // Lưu (thêm/sửa) một quy định giữ bàn. Khung giờ gửi lên dạng mảng song song:
+    // khungThu[i] = "T2,T3,...", khungTu[i] = "HH:mm", khungDen[i] = "HH:mm".
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LuuQuyDinhGiuBan(int? id, string? ten, int phutDungBan, int phutChoBao, int phutGiuToiDa,
+        bool dangApDung, string? ghiChu, List<string>? khungThu, List<string>? khungTu, List<string>? khungDen, bool luuVaThem)
+    {
+        ten = KiemTraUtil.ChuanHoa(ten, 80);
+        ghiChu = KiemTraUtil.ChuanHoa(ghiChu, 250);
+        khungThu ??= []; khungTu ??= []; khungDen ??= [];
+
+        IActionResult TraLoi(string loi)
+        {
+            // Mở lại popup với đúng dữ liệu vừa nhập để Quản lý sửa tiếp.
+            this.BaoLoi(loi);
+            TempData["MoLaiQuyDinhGiuBan"] = JsonSerializer.Serialize(new
+            {
+                id = id ?? 0, ten, phutDungBan, phutChoBao, phutGiuToiDa, dangApDung, ghiChu,
+                khung = khungThu.Select((t, i) => new { thu = t, tu = i < khungTu.Count ? khungTu[i] : "", den = i < khungDen.Count ? khungDen[i] : "" })
+            });
+            return RedirectToAction(nameof(Index), new { vaiTro = "LeTan" });
+        }
+
+        if (ten.Length == 0) return TraLoi("Tên quy định là bắt buộc.");
+        var loiPhut = QuyDinhGiuBanUtil.KiemTraSoPhut(phutDungBan, phutChoBao, phutGiuToiDa);
+        if (loiPhut != null) return TraLoi(loiPhut);
+        if (khungThu.Count != khungTu.Count || khungThu.Count != khungDen.Count) return TraLoi("Dữ liệu khung giờ không hợp lệ.");
+
+        QuyDinhGiuBan? qd = null;
+        if (id is > 0)
+        {
+            qd = await db.QuyDinhGiuBans.Include(x => x.CacKhungGio).FirstOrDefaultAsync(x => x.Id == id);
+            if (qd == null) return TraLoi("Không tìm thấy quy định cần sửa. Hãy bấm Nạp để tải lại danh sách.");
+        }
+        if (await db.QuyDinhGiuBans.AnyAsync(x => x.Ten == ten && x.Id != (id ?? 0)))
+            return TraLoi($"Đã có quy định tên \"{ten}\". Hãy đặt tên khác.");
+
+        // Đọc và kiểm tra từng dòng khung giờ.
+        var laMacDinh = qd?.LaMacDinh == true;
+        var dsKhung = new List<KhungGioGiuBan>();
+        for (var i = 0; i < khungThu.Count; i++)
+        {
+            var thu = QuyDinhGiuBanUtil.GhepThu((khungThu[i] ?? "").Split(','));
+            if (thu.Length == 0) return TraLoi($"Khung giờ dòng {i + 1}: hãy chọn ít nhất một thứ trong tuần.");
+            if (!TimeOnly.TryParse(khungTu[i], out var tu) || !TimeOnly.TryParse(khungDen[i], out var den))
+                return TraLoi($"Khung giờ dòng {i + 1}: hãy nhập đủ giờ bắt đầu và giờ kết thúc.");
+            if (tu >= den) return TraLoi($"Khung giờ dòng {i + 1}: giờ bắt đầu phải trước giờ kết thúc (khung qua nửa đêm thì tách thành 2 dòng).");
+            dsKhung.Add(new KhungGioGiuBan { CacThu = thu, TuGio = tu, DenGio = den });
+        }
+        if (laMacDinh && dsKhung.Count > 0) return TraLoi("Quy định mặc định áp dụng cho mọi giờ còn lại nên không có khung giờ.");
+        if (!laMacDinh && dsKhung.Count == 0) return TraLoi("Hãy thêm ít nhất một dòng khung giờ áp dụng (tab Khung giờ áp dụng › Thêm dòng).");
+
+        // Không cho khung giờ trùng nhau, kể cả giữa các dòng của cùng quy định.
+        for (var i = 0; i < dsKhung.Count; i++)
+            for (var j = i + 1; j < dsKhung.Count; j++)
+                if (QuyDinhGiuBanUtil.KhungTrungNhau(dsKhung[i], dsKhung[j]))
+                    return TraLoi($"Khung giờ dòng {i + 1} và dòng {j + 1} bị trùng nhau ({QuyDinhGiuBanUtil.MoTaKhung(dsKhung[j])}).");
+        if (!laMacDinh && dangApDung)
+        {
+            var dsKhac = await db.QuyDinhGiuBans.AsNoTracking().Include(x => x.CacKhungGio)
+                .Where(x => !x.LaMacDinh && x.DangApDung && x.Id != (id ?? 0)).ToListAsync();
+            for (var i = 0; i < dsKhung.Count; i++)
+                foreach (var khac in dsKhac)
+                    foreach (var k in khac.CacKhungGio)
+                        if (QuyDinhGiuBanUtil.KhungTrungNhau(dsKhung[i], k))
+                            return TraLoi($"Khung giờ dòng {i + 1} trùng với quy định \"{khac.Ten}\" ({QuyDinhGiuBanUtil.MoTaKhung(k)}). Mỗi giờ hẹn chỉ được thuộc một quy định.");
+        }
+
+        var laMoi = qd == null;
+        qd ??= new QuyDinhGiuBan();
+        qd.Ten = ten;
+        qd.PhutDungBan = phutDungBan;
+        qd.PhutChoBao = phutChoBao;
+        qd.PhutGiuToiDa = phutGiuToiDa;
+        // Quy định mặc định luôn đang áp dụng.
+        qd.DangApDung = laMacDinh || dangApDung;
+        qd.GhiChu = ghiChu.Length == 0 ? null : ghiChu;
+        qd.CapNhatLuc = DateTime.Now;
+        if (laMoi) db.QuyDinhGiuBans.Add(qd);
+        else db.KhungGioGiuBans.RemoveRange(qd.CacKhungGio);
+        qd.CacKhungGio = dsKhung;
+        KhoUtil.GhiNhatKy(db, NhanVienId, "LeTan", (laMoi ? "Thêm" : "Sửa") + $" quy định giữ bàn \"{ten}\" ({phutDungBan}/{phutChoBao}/{phutGiuToiDa} phút)");
+        await db.SaveChangesAsync();
+        this.ThanhCong($"Đã lưu quy định giữ bàn \"{ten}\".");
+        if (luuVaThem) TempData["MoLaiThemQuyDinhGiuBan"] = true;
+        return RedirectToAction(nameof(Index), new { vaiTro = "LeTan", chon = qd.Id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> XoaQuyDinhGiuBan(int id)
+    {
+        var qd = await db.QuyDinhGiuBans.FindAsync(id);
+        if (qd == null) { this.BaoLoi("Không tìm thấy quy định cần xóa."); return RedirectToAction(nameof(Index), new { vaiTro = "LeTan" }); }
+        if (qd.LaMacDinh)
+        {
+            this.BaoLoi("Không xóa được quy định mặc định. Bạn chỉ có thể sửa số phút của quy định này.");
+            return RedirectToAction(nameof(Index), new { vaiTro = "LeTan" });
+        }
+        db.QuyDinhGiuBans.Remove(qd);
+        KhoUtil.GhiNhatKy(db, NhanVienId, "LeTan", $"Xóa quy định giữ bàn \"{qd.Ten}\"");
+        await db.SaveChangesAsync();
+        this.ThanhCong($"Đã xóa quy định giữ bàn \"{qd.Ten}\". Các giờ hẹn thuộc khung giờ này sẽ dùng quy định mặc định.");
+        return RedirectToAction(nameof(Index), new { vaiTro = "LeTan" });
+    }
+}

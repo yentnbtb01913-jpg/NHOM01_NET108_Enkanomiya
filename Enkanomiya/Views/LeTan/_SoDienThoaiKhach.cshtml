@@ -1,0 +1,13 @@
+@model (string? DienThoai, bool QuaGio)
+@* Số điện thoại khách. Khi khách quá giờ hẹn mà chưa đến thì hiện nổi bật để Lễ tân gọi nhắc. *@
+@if (!string.IsNullOrWhiteSpace(Model.DienThoai))
+{
+    if (Model.QuaGio)
+    {
+        <a class="lt-goi-khach" href="tel:@Model.DienThoai" title="Gọi nhắc khách">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("phone", "nho") @Model.DienThoai</a>
+    }
+    else
+    {
+        <small>@Model.DienThoai</small>
+    }
+}

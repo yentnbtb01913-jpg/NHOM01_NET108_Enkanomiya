@@ -1,0 +1,1369 @@
+-- ===============================================================================
+-- ENKANOMIYA - 1 FILE SQL SERVER 2022 DE CHAY TEST HE THONG
+-- ===============================================================================
+-- HUONG DAN CHAY - DOC TRUOC KHI NHAN EXECUTE:
+-- 1. Mo SQL Server Management Studio (SSMS), ket noi SQL Server 2022.
+-- 2. Menu Query > SQLCMD Mode (PHAI BAT) vi file su dung :ON ERROR EXIT.
+-- 3. Mo file, nhan Execute (F5). Toan bo 6 script duoc chay theo dung thu tu.
+-- 4. Sau khi PASS, sua appsettings.json -> ConnectionStrings:DefaultConnection,
+--    doi Database=QuanLyNhaHangDemo thanh Database=Enkanomiya_Test.
+-- 5. Khong can chay 6 file goc rieng le sau khi da chay file gop nay.
+--
+-- BAO VE DU LIEU:
+-- - CHI TAO DATABASE TEST MOI: Enkanomiya_Test.
+-- - NEU DATABASE DA TON TAI: DUNG NGAY, KHONG GHI DE, KHONG SUA, KHONG XOA.
+-- - TUYET DOI KHONG CHAY TRONG DATABASE SAN XUAT CO DU LIEU QUAN TRONG.
+-- - KHONG CO LENH DROP DATABASE/TABLE, TRUNCATE HOAC DELETE DU LIEU.
+-- - CO DU LIEU MAU (TAI KHOAN DEMO, BAN, MON, ORDER, HOA DON, NGUYEN LIEU).
+-- - LOI TRONG BAT KY BATCH NAO SE DUNG SCRIPT (CAN SSMS SQLCMD MODE).
+-- - KHONG TU DONG CHAY LAI: NEU BI LOI, GHI NHAN THONG BAO VA KIEM TRA
+--   DATABASE TEST TRUOC KHI LAM THEM. KHONG DUOC TU Y XOA DB DE CHAY LAI.
+--
+-- LUU Y: FILE CHUA DUOC THUC THI TREN SQL SERVER THUC TE O MOI TRUONG NAY.
+-- ===============================================================================
+:ON ERROR EXIT
+USE [master];
+GO
+-- Ngăn tác động vào database demo đã tồn tại (kể cả khi dùng lại tên test).
+IF DB_ID(N'Enkanomiya_Test') IS NOT NULL
+    THROW 52000, N'Database Enkanomiya_Test đã tồn tại. Dừng để tránh ghi đè dữ liệu. Hãy chọn tên database TEST khác nếu cần.', 1;
+GO
+
+
+-- ===============================================================================
+-- BUOC 1/6: 01 - TẠO 14 BẢNG NỀN VÀ DỮ LIỆU DEMO
+-- NGUON: TaoBangVaDuLieuMau.sql
+-- SHA256 NGUON: 451e05e777f39878c25011c9a62beeeacc0fd24e477f730dfce1e8910087fd55
+-- ===============================================================================
+
+-- SQL SERVER 2022: TAO DAY DU 14 BANG + 50 BAN GHI NGHIEP VU MAU
+-- Tham chieu truc tiep: Models/DuLieu.cs + Data/NhaHangDbContext.cs
+-- Tao DATABASE: Enkanomiya_Test (neu da ton tai thi giu nguyen).
+-- Sua ten Enkanomiya_Test o 2 vi tri neu can dung ten CSDL khac.
+-- CHU Y: chay trong SSMS voi tai khoan co quyen CREATE DATABASE / CREATE TABLE.
+-- Khong DROP TABLE, khong xoa du lieu cu. Chay lai khong nhan doi MAU50.
+-- 6 nhan vien + 24 ban + 12 mon an + 1 khuyen mai la du lieu nen.
+-- 50 ban ghi nghiep vu khac se duoc them qua stored procedure o cuoi file.
+-- Tai khoan demo: letan / phucvu / bep / chayban / thungan / quanly
+-- Mat khau demo tat ca: Demo@123456 (hash PBKDF2-SHA256, khong luu password ro).
+-- Sau khi chay script, trong appsettings.json dat:
+-- "DefaultConnection": "Server=TEN_SERVER;Database=Enkanomiya_Test;Trusted_Connection=True;TrustServerCertificate=True;"
+-- Chay ung dung 'dotnet run' BINH THUONG, khong can --khoi-tao nua.
+
+USE [master];
+GO
+IF DB_ID(N'Enkanomiya_Test') IS NULL
+BEGIN
+    EXEC(N'CREATE DATABASE [Enkanomiya_Test]');
+END;
+GO
+USE [Enkanomiya_Test];
+GO
+
+-- ============================================================
+-- 01. DANH MUC NEN: NHAN VIEN / BAN / MON / KHACH
+-- ============================================================
+IF OBJECT_ID(N'dbo.NhanViens', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.NhanViens
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_NhanViens PRIMARY KEY,
+        TenDangNhap NVARCHAR(60) NOT NULL,
+        MatKhauHash NVARCHAR(MAX) NOT NULL,
+        HoTen NVARCHAR(100) NOT NULL,
+        VaiTro NVARCHAR(30) NOT NULL,
+        DangLamViec BIT NOT NULL CONSTRAINT DF_NhanViens_DangLamViec DEFAULT (1)
+    );
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.NhanViens') AND name=N'IX_NhanViens_TenDangNhap')
+    CREATE UNIQUE INDEX IX_NhanViens_TenDangNhap ON dbo.NhanViens(TenDangNhap);
+GO
+
+IF OBJECT_ID(N'dbo.BanAns', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.BanAns
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_BanAns PRIMARY KEY,
+        SoBan INT NOT NULL,
+        Tang INT NOT NULL CONSTRAINT DF_BanAns_Tang DEFAULT (1),
+        SoCho INT NOT NULL CONSTRAINT DF_BanAns_SoCho DEFAULT (4),
+        KhuVuc NVARCHAR(MAX) NOT NULL CONSTRAINT DF_BanAns_KhuVuc DEFAULT (N'T1')
+    );
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.BanAns') AND name=N'IX_BanAns_Tang_SoBan')
+    CREATE UNIQUE INDEX IX_BanAns_Tang_SoBan ON dbo.BanAns(Tang, SoBan);
+GO
+
+IF OBJECT_ID(N'dbo.MonAns', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.MonAns
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MonAns PRIMARY KEY,
+        Ten NVARCHAR(120) NOT NULL,
+        Nhom NVARCHAR(60) NOT NULL CONSTRAINT DF_MonAns_Nhom DEFAULT (N'Món ăn'),
+        Gia DECIMAL(18,2) NOT NULL,
+        DonVi NVARCHAR(MAX) NOT NULL CONSTRAINT DF_MonAns_DonVi DEFAULT (N'Suất'),
+        Anh NVARCHAR(MAX) NULL,
+        KhuCheBien NVARCHAR(MAX) NOT NULL CONSTRAINT DF_MonAns_KhuCheBien DEFAULT (N'Bếp'),
+        HetMon BIT NOT NULL CONSTRAINT DF_MonAns_HetMon DEFAULT (0),
+        DangBan BIT NOT NULL CONSTRAINT DF_MonAns_DangBan DEFAULT (1)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.KhachHangs', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.KhachHangs
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_KhachHangs PRIMARY KEY,
+        Ten NVARCHAR(100) NOT NULL,
+        DienThoai NVARCHAR(MAX) NULL,
+        DiaChi NVARCHAR(MAX) NULL,
+        VIP BIT NOT NULL CONSTRAINT DF_KhachHangs_VIP DEFAULT (0)
+    );
+END;
+GO
+
+-- ============================================================
+-- 02. LE TAN: DAT CHO VA MON DAT TRUOC
+-- ============================================================
+IF OBJECT_ID(N'dbo.DatChos', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DatChos
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DatChos PRIMARY KEY,
+        KhachHangId INT NULL,
+        GioDen DATETIME2(7) NOT NULL,
+        SoNguoi INT NOT NULL,
+        BanAnId INT NULL,
+        YeuCau NVARCHAR(MAX) NOT NULL CONSTRAINT DF_DatChos_YeuCau DEFAULT (N''),
+        MonDatTruoc NVARCHAR(MAX) NOT NULL CONSTRAINT DF_DatChos_MonDatTruoc DEFAULT (N''),
+        TrangThai NVARCHAR(MAX) NOT NULL CONSTRAINT DF_DatChos_TrangThai DEFAULT (N'Chờ xếp bàn'),
+        TienCoc DECIMAL(18,2) NOT NULL CONSTRAINT DF_DatChos_TienCoc DEFAULT (0),
+        DaGuiBep BIT NOT NULL CONSTRAINT DF_DatChos_DaGuiBep DEFAULT (0),
+        CONSTRAINT FK_DatChos_KhachHangs_KhachHangId FOREIGN KEY(KhachHangId) REFERENCES dbo.KhachHangs(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_DatChos_BanAns_BanAnId FOREIGN KEY(BanAnId) REFERENCES dbo.BanAns(Id) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.ChiTietDatChos', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChiTietDatChos
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChiTietDatChos PRIMARY KEY,
+        DatChoId INT NOT NULL,
+        MonAnId INT NOT NULL,
+        SoLuong INT NOT NULL CONSTRAINT DF_ChiTietDatChos_SoLuong DEFAULT (1),
+        CONSTRAINT FK_ChiTietDatChos_DatChos_DatChoId FOREIGN KEY(DatChoId) REFERENCES dbo.DatChos(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_ChiTietDatChos_MonAns_MonAnId FOREIGN KEY(MonAnId) REFERENCES dbo.MonAns(Id) ON DELETE NO ACTION
+    );
+END;
+GO
+
+-- ============================================================
+-- 03. PHUC VU + BEP/BAR + CHAY BAN: DON HANG VA MON
+-- ============================================================
+IF OBJECT_ID(N'dbo.DonHangs', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DonHangs
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DonHangs PRIMARY KEY,
+        Ma NVARCHAR(MAX) NOT NULL,
+        BanAnId INT NULL,
+        DatChoId INT NULL,
+        KhachHangId INT NULL,
+        SoNguoi INT NOT NULL CONSTRAINT DF_DonHangs_SoNguoi DEFAULT (1),
+        MangVe BIT NOT NULL CONSTRAINT DF_DonHangs_MangVe DEFAULT (0),
+        TrangThai NVARCHAR(MAX) NOT NULL CONSTRAINT DF_DonHangs_TrangThai DEFAULT (N'Đang phục vụ'),
+        TaoLuc DATETIME2(7) NOT NULL CONSTRAINT DF_DonHangs_TaoLuc DEFAULT (SYSDATETIME()),
+        ThanhToanLuc DATETIME2(7) NULL,
+        NhanVienId INT NOT NULL,
+        LyDoHuy NVARCHAR(MAX) NULL,
+        CONSTRAINT FK_DonHangs_BanAns_BanAnId FOREIGN KEY(BanAnId) REFERENCES dbo.BanAns(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_DonHangs_DatChos_DatChoId FOREIGN KEY(DatChoId) REFERENCES dbo.DatChos(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_DonHangs_KhachHangs_KhachHangId FOREIGN KEY(KhachHangId) REFERENCES dbo.KhachHangs(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_DonHangs_NhanViens_NhanVienId FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id) ON DELETE NO ACTION
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.ChiTietDons', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChiTietDons
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChiTietDons PRIMARY KEY,
+        DonHangId INT NOT NULL,
+        MonAnId INT NOT NULL,
+        SoLuong INT NOT NULL,
+        DaTra INT NOT NULL CONSTRAINT DF_ChiTietDons_DaTra DEFAULT (0),
+        SoLuongTraLai INT NOT NULL CONSTRAINT DF_ChiTietDons_SoLuongTraLai DEFAULT (0),
+        DonGia DECIMAL(18,2) NOT NULL,
+        TrangThai NVARCHAR(MAX) NOT NULL CONSTRAINT DF_ChiTietDons_TrangThai DEFAULT (N'Chưa gửi'),
+        GhiChu NVARCHAR(MAX) NULL,
+        LyDoHuy NVARCHAR(MAX) NULL,
+        GuiBepLuc DATETIME2(7) NULL,
+        HoanThanhLuc DATETIME2(7) NULL,
+        CONSTRAINT FK_ChiTietDons_DonHangs_DonHangId FOREIGN KEY(DonHangId) REFERENCES dbo.DonHangs(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_ChiTietDons_MonAns_MonAnId FOREIGN KEY(MonAnId) REFERENCES dbo.MonAns(Id) ON DELETE NO ACTION
+    );
+END;
+GO
+
+-- ============================================================
+-- 04. THU NGAN: CA LAM VIEC, HOA DON, THU TIEN
+-- ============================================================
+IF OBJECT_ID(N'dbo.CaLamViecs', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CaLamViecs
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CaLamViecs PRIMARY KEY,
+        NhanVienId INT NOT NULL,
+        TenCa NVARCHAR(MAX) NOT NULL CONSTRAINT DF_CaLamViecs_TenCa DEFAULT (N'Sáng'),
+        MoLuc DATETIME2(7) NOT NULL CONSTRAINT DF_CaLamViecs_MoLuc DEFAULT (SYSDATETIME()),
+        DongLuc DATETIME2(7) NULL,
+        TienDauCa DECIMAL(18,2) NOT NULL CONSTRAINT DF_CaLamViecs_TienDauCa DEFAULT (0),
+        TienThucDem DECIMAL(18,2) NOT NULL CONSTRAINT DF_CaLamViecs_TienThucDem DEFAULT (0),
+        SoHoaDonNhan INT NOT NULL CONSTRAINT DF_CaLamViecs_SoHoaDonNhan DEFAULT (0),
+        SoCuongTheNhan INT NOT NULL CONSTRAINT DF_CaLamViecs_SoCuongTheNhan DEFAULT (0),
+        SoVoucherNhan INT NOT NULL CONSTRAINT DF_CaLamViecs_SoVoucherNhan DEFAULT (0),
+        NguoiBanGiao NVARCHAR(MAX) NULL,
+        ChiTietKiemDem NVARCHAR(MAX) NOT NULL CONSTRAINT DF_CaLamViecs_ChiTietKiemDem DEFAULT (N'{}'),
+        CONSTRAINT FK_CaLamViecs_NhanViens_NhanVienId FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id) ON DELETE CASCADE
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.HoaDons', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HoaDons
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HoaDons PRIMARY KEY,
+        DonHangId INT NOT NULL,
+        TienHang DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_TienHang DEFAULT (0),
+        GiamGia DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_GiamGia DEFAULT (0),
+        PhiDichVu DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_PhiDichVu DEFAULT (0),
+        Thue DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_Thue DEFAULT (0),
+        TienCoc DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_TienCoc DEFAULT (0),
+        PhaiThu DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_PhaiThu DEFAULT (0),
+        DaThu DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_DaThu DEFAULT (0),
+        PhuongThuc NVARCHAR(MAX) NOT NULL CONSTRAINT DF_HoaDons_PhuongThuc DEFAULT (N'Tiền mặt'),
+        TrangThai NVARCHAR(MAX) NOT NULL CONSTRAINT DF_HoaDons_TrangThai DEFAULT (N'Chưa thanh toán'),
+        LapLuc DATETIME2(7) NOT NULL CONSTRAINT DF_HoaDons_LapLuc DEFAULT (SYSDATETIME()),
+        CONSTRAINT FK_HoaDons_DonHangs_DonHangId FOREIGN KEY(DonHangId) REFERENCES dbo.DonHangs(Id) ON DELETE NO ACTION
+    );
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.HoaDons') AND name=N'IX_HoaDons_DonHangId')
+    CREATE UNIQUE INDEX IX_HoaDons_DonHangId ON dbo.HoaDons(DonHangId);
+GO
+
+IF OBJECT_ID(N'dbo.ThuTiens', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ThuTiens
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ThuTiens PRIMARY KEY,
+        HoaDonId INT NULL,
+        KhachHangId INT NULL,
+        CaLamViecId INT NULL,
+        Loai NVARCHAR(MAX) NOT NULL CONSTRAINT DF_ThuTiens_Loai DEFAULT (N'Bán hàng'),
+        PhuongThuc NVARCHAR(MAX) NOT NULL CONSTRAINT DF_ThuTiens_PhuongThuc DEFAULT (N'Tiền mặt'),
+        SoTien DECIMAL(18,2) NOT NULL CONSTRAINT DF_ThuTiens_SoTien DEFAULT (0),
+        TienKhachDua DECIMAL(18,2) NOT NULL CONSTRAINT DF_ThuTiens_TienKhachDua DEFAULT (0),
+        TienTraLai DECIMAL(18,2) NOT NULL CONSTRAINT DF_ThuTiens_TienTraLai DEFAULT (0),
+        TaoLuc DATETIME2(7) NOT NULL CONSTRAINT DF_ThuTiens_TaoLuc DEFAULT (SYSDATETIME()),
+        CONSTRAINT FK_ThuTiens_HoaDons_HoaDonId FOREIGN KEY(HoaDonId) REFERENCES dbo.HoaDons(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_ThuTiens_KhachHangs_KhachHangId FOREIGN KEY(KhachHangId) REFERENCES dbo.KhachHangs(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_ThuTiens_CaLamViecs_CaLamViecId FOREIGN KEY(CaLamViecId) REFERENCES dbo.CaLamViecs(Id) ON DELETE NO ACTION
+    );
+END;
+GO
+
+-- ============================================================
+-- 05. QUAN LY: KHUYEN MAI / CHI PHI / QUY TIEN
+-- ============================================================
+IF OBJECT_ID(N'dbo.KhuyenMais', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.KhuyenMais
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_KhuyenMais PRIMARY KEY,
+        Ten NVARCHAR(MAX) NOT NULL,
+        TyLe DECIMAL(18,2) NOT NULL,
+        DangApDung BIT NOT NULL CONSTRAINT DF_KhuyenMais_DangApDung DEFAULT (1)
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.ChiPhis', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChiPhis
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChiPhis PRIMARY KEY,
+        Ten NVARCHAR(MAX) NOT NULL,
+        SoTien DECIMAL(18,2) NOT NULL,
+        Ngay DATETIME2(7) NOT NULL CONSTRAINT DF_ChiPhis_Ngay DEFAULT (SYSDATETIME())
+    );
+END;
+GO
+
+IF OBJECT_ID(N'dbo.GiaoDichQuys', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.GiaoDichQuys
+    (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_GiaoDichQuys PRIMARY KEY,
+        Loai NVARCHAR(MAX) NOT NULL CONSTRAINT DF_GiaoDichQuys_Loai DEFAULT (N'Thu'),
+        NoiDung NVARCHAR(MAX) NOT NULL,
+        Quy NVARCHAR(MAX) NOT NULL CONSTRAINT DF_GiaoDichQuys_Quy DEFAULT (N'Tiền mặt'),
+        SoTien DECIMAL(18,2) NOT NULL,
+        Ngay DATETIME2(7) NOT NULL CONSTRAINT DF_GiaoDichQuys_Ngay DEFAULT (SYSDATETIME())
+    );
+END;
+GO
+
+-- Index tren cac cot quan he hay dung, de truy van nhanh hon.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DatChos') AND name='IX_DatChos_KhachHangId') CREATE INDEX IX_DatChos_KhachHangId ON dbo.DatChos(KhachHangId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DatChos') AND name='IX_DatChos_BanAnId') CREATE INDEX IX_DatChos_BanAnId ON dbo.DatChos(BanAnId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ChiTietDatChos') AND name='IX_ChiTietDatChos_DatChoId') CREATE INDEX IX_ChiTietDatChos_DatChoId ON dbo.ChiTietDatChos(DatChoId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ChiTietDatChos') AND name='IX_ChiTietDatChos_MonAnId') CREATE INDEX IX_ChiTietDatChos_MonAnId ON dbo.ChiTietDatChos(MonAnId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DonHangs') AND name='IX_DonHangs_BanAnId') CREATE INDEX IX_DonHangs_BanAnId ON dbo.DonHangs(BanAnId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DonHangs') AND name='IX_DonHangs_DatChoId') CREATE INDEX IX_DonHangs_DatChoId ON dbo.DonHangs(DatChoId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DonHangs') AND name='IX_DonHangs_KhachHangId') CREATE INDEX IX_DonHangs_KhachHangId ON dbo.DonHangs(KhachHangId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.DonHangs') AND name='IX_DonHangs_NhanVienId') CREATE INDEX IX_DonHangs_NhanVienId ON dbo.DonHangs(NhanVienId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ChiTietDons') AND name='IX_ChiTietDons_DonHangId') CREATE INDEX IX_ChiTietDons_DonHangId ON dbo.ChiTietDons(DonHangId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ChiTietDons') AND name='IX_ChiTietDons_MonAnId') CREATE INDEX IX_ChiTietDons_MonAnId ON dbo.ChiTietDons(MonAnId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.CaLamViecs') AND name='IX_CaLamViecs_NhanVienId') CREATE INDEX IX_CaLamViecs_NhanVienId ON dbo.CaLamViecs(NhanVienId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ThuTiens') AND name='IX_ThuTiens_HoaDonId') CREATE INDEX IX_ThuTiens_HoaDonId ON dbo.ThuTiens(HoaDonId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ThuTiens') AND name='IX_ThuTiens_KhachHangId') CREATE INDEX IX_ThuTiens_KhachHangId ON dbo.ThuTiens(KhachHangId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('dbo.ThuTiens') AND name='IX_ThuTiens_CaLamViecId') CREATE INDEX IX_ThuTiens_CaLamViecId ON dbo.ThuTiens(CaLamViecId);
+GO
+
+-- ============================================================
+-- 06. DU LIEU NEN CAN THIET DE CHAY DUOC MVC (6 VAI TRO)
+-- ============================================================
+-- Script khong ghi de tai khoan neu da ton tai.
+IF NOT EXISTS (SELECT 1 FROM dbo.NhanViens WHERE TenDangNhap=N'letan')
+    INSERT INTO dbo.NhanViens(TenDangNhap,MatKhauHash,HoTen,VaiTro,DangLamViec) VALUES(N'letan',N'jBO4L8VZLz2SQ93nqJ4U6w==:LL9avMaGn8nRCMpxGNjFZDzHZhxqMXh+C5l8Fjj9tHM=',N'Mai Ngọc Sơn',N'LeTan',1);
+IF NOT EXISTS (SELECT 1 FROM dbo.NhanViens WHERE TenDangNhap=N'phucvu')
+    INSERT INTO dbo.NhanViens(TenDangNhap,MatKhauHash,HoTen,VaiTro,DangLamViec) VALUES(N'phucvu',N'U/jhYBArmkwLEVbVArF3Aw==:eMDyrFiwDO2jzskH8dS5vs7oj/H5Ws5Uq1PrPxn/k48=',N'Cao Bảo Trang',N'PhucVu',1);
+IF NOT EXISTS (SELECT 1 FROM dbo.NhanViens WHERE TenDangNhap=N'bep')
+    INSERT INTO dbo.NhanViens(TenDangNhap,MatKhauHash,HoTen,VaiTro,DangLamViec) VALUES(N'bep',N'whEf24PW2BRWpz763zSZHg==:vbj3VQtzxdFTSUdD6L0O6NoJnsRhdPGVP+VzvQnktNo=',N'Nguyễn Minh Tuấn',N'Bep',1);
+IF NOT EXISTS (SELECT 1 FROM dbo.NhanViens WHERE TenDangNhap=N'chayban')
+    INSERT INTO dbo.NhanViens(TenDangNhap,MatKhauHash,HoTen,VaiTro,DangLamViec) VALUES(N'chayban',N'JZL5aPw3PrfiEYmQALrFAA==:+A92xMoGSgn5/6zbHItfnZ0LQINW8ANrN1/OP/zJfbU=',N'Nhân viên chạy bàn',N'ChayBan',1);
+IF NOT EXISTS (SELECT 1 FROM dbo.NhanViens WHERE TenDangNhap=N'thungan')
+    INSERT INTO dbo.NhanViens(TenDangNhap,MatKhauHash,HoTen,VaiTro,DangLamViec) VALUES(N'thungan',N'ZQv8/WgfKvK441un5COHGg==:/iiVK55s7KK+nkRGKwDPPPpXmRIP2p2YGxV9aeY9m4I=',N'Hoàng Hiền',N'ThuNgan',1);
+IF NOT EXISTS (SELECT 1 FROM dbo.NhanViens WHERE TenDangNhap=N'quanly')
+    INSERT INTO dbo.NhanViens(TenDangNhap,MatKhauHash,HoTen,VaiTro,DangLamViec) VALUES(N'quanly',N'dLqRELAMdeEsjAausda1yg==:D9cnw6i/MTNExczAwFsFLSe7Ee8yzSXzYjCVOtP5QFM=',N'Chủ / Quản lý',N'QuanLy',1);
+
+GO
+
+-- 24 ban: tang 1, 2, 3, moi tang 8 ban.
+;WITH Tang AS (SELECT v.Tang FROM (VALUES(1),(2),(3)) v(Tang)),
+     So AS (SELECT v.SoBan FROM (VALUES(1),(2),(3),(4),(5),(6),(7),(8)) v(SoBan))
+INSERT INTO dbo.BanAns(SoBan,Tang,SoCho,KhuVuc)
+SELECT So.SoBan, Tang.Tang, CASE WHEN So.SoBan % 3 = 0 THEN 6 ELSE 4 END,
+       N'T' + CONVERT(NVARCHAR(10),Tang.Tang)
+FROM Tang CROSS JOIN So
+WHERE NOT EXISTS(SELECT 1 FROM dbo.BanAns b WHERE b.Tang=Tang.Tang AND b.SoBan=So.SoBan);
+GO
+
+-- 12 mon khop voi du lieu mau cua file Data/KhoiTaoDuLieu.cs.
+INSERT INTO dbo.MonAns(Ten,Gia,Nhom,DonVi,Anh,KhuCheBien,HetMon,DangBan)
+SELECT x.Ten,x.Gia,x.Nhom,x.DonVi,x.Anh,x.KhuCheBien,0,1
+FROM (VALUES
+ (N'Sushi cá hồi',249000,N'Sushi',N'Suất',N'sushi-ca-hoi.jpg',N'Bếp'),
+ (N'Sushi cá ngừ',690000,N'Sushi',N'Suất',N'sushi-ca-ngu.jpg',N'Bếp'),
+ (N'Bánh xèo nhật',135000,N'Món ăn',N'Suất',N'banh-xeo-nhat.jpg',N'Bếp'),
+ (N'Dưa muối tổng hợp',42000,N'Khai vị',N'Đĩa',N'dua-muoi.jpg',N'Bếp'),
+ (N'Cơm gà Nhật bản',69000,N'Món ăn',N'Suất',N'com-ga-nhat.jpg',N'Bếp'),
+ (N'Bạch tuộc ngâm dấm',69000,N'Khai vị',N'Đĩa',N'bach-tuoc-ngam-dam.jpg',N'Bếp'),
+ (N'Sushi bạch tuộc',70000,N'Sushi',N'Suất',N'sushi-bach-tuoc.jpg',N'Bếp'),
+ (N'Sushi cuốn cá hồi',115000,N'Sushi',N'Suất',N'sushi-cuon-ca-hoi.jpg',N'Bếp'),
+ (N'Cơm sushi trứng cá hồi',157000,N'Món ăn',N'Suất',N'com-sushi-trung-ca-hoi.jpg',N'Bếp'),
+ (N'Chanh dây',20000,N'Đồ uống',N'Cốc',N'chanh-day.jpg',N'Bar'),
+ (N'Khăn lạnh',3000,N'Khác',N'Cái',N'',N'Bar'),
+ (N'Khoai tây chiên',25000,N'Món ăn',N'Suất',N'khoai-tay-chien.jpg',N'Bếp')
+) AS x(Ten,Gia,Nhom,DonVi,Anh,KhuCheBien)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.MonAns a WHERE a.Ten=x.Ten);
+GO
+
+IF NOT EXISTS(SELECT 1 FROM dbo.KhuyenMais WHERE Ten=N'Giảm giá khách VIP 10%')
+    INSERT INTO dbo.KhuyenMais(Ten,TyLe,DangApDung) VALUES(N'Giảm giá khách VIP 10%',10,1);
+GO
+
+-- ============================================================
+-- 07. 50 BAN GHI NGHIEP VU (TU FILE SQL TRUOC DA SUA)
+-- ============================================================
+
+CREATE OR ALTER PROCEDURE dbo.TaoDuLieuMau50
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    IF OBJECT_ID(N'dbo.NhanViens', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.DonHangs', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.MonAns', N'U') IS NULL
+    BEGIN
+        THROW 50001, N'Chua co bang du lieu. Hay khoi tao database bang ung dung MVC truoc.', 1;
+    END;
+
+    -- Khong nhan doi du lieu neu nguoi dung chay nhieu lan.
+    IF EXISTS (SELECT 1 FROM dbo.DonHangs WHERE Ma LIKE N'MAU50-%')
+    BEGIN
+        SELECT N'Da co bo du lieu MAU50. Khong them trung.' AS KetQua;
+        RETURN;
+    END;
+
+    DECLARE @PhucVu INT = (SELECT TOP (1) Id FROM dbo.NhanViens WHERE VaiTro = N'PhucVu' ORDER BY Id);
+    DECLARE @ThuNgan INT = (SELECT TOP (1) Id FROM dbo.NhanViens WHERE VaiTro = N'ThuNgan' ORDER BY Id);
+
+    IF @PhucVu IS NULL OR @ThuNgan IS NULL
+       OR (SELECT COUNT(DISTINCT VaiTro) FROM dbo.NhanViens WHERE VaiTro IN
+           (N'LeTan', N'PhucVu', N'Bep', N'ChayBan', N'ThuNgan', N'QuanLy')) < 6
+        THROW 50002, N'Thieu tai khoan mau cho sau vai tro. Hay chay --khoi-tao truoc.', 1;
+
+    IF (SELECT COUNT(*) FROM dbo.BanAns WHERE Tang = 2 AND SoBan BETWEEN 1 AND 8) < 8
+       OR (SELECT COUNT(*) FROM dbo.BanAns WHERE Tang = 3 AND SoBan IN (2, 5, 6)) < 3
+        THROW 50003, N'Thieu ban an mau o tang 2 hoac tang 3.', 1;
+
+    -- Mon trong bang la mon da khoi tao san (khong phai du lieu moi).
+    DECLARE @Mon TABLE (Stt INT PRIMARY KEY, Id INT, Gia DECIMAL(18,2));
+    INSERT INTO @Mon (Stt, Id, Gia)
+    SELECT m.Stt, a.Id, a.Gia
+    FROM (VALUES
+       (1, N'Sushi cá hồi'),
+       (2, N'Bánh xèo nhật'),
+       (3, N'Cơm gà Nhật bản'),
+       (4, N'Bạch tuộc ngâm dấm'),
+       (5, N'Dưa muối tổng hợp'),
+       (6, N'Sushi cuốn cá hồi'),
+       (7, N'Chanh dây'),
+       (8, N'Khoai tây chiên')
+    ) AS m(Stt, Ten)
+    CROSS APPLY (SELECT TOP (1) Id, Gia FROM dbo.MonAns WHERE Ten = m.Ten ORDER BY Id) AS a;
+
+    IF (SELECT COUNT(*) FROM @Mon) <> 8
+        THROW 50004, N'Thieu mot trong tam mon an mau. Hay chay --khoi-tao truoc.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.CaLamViecs WHERE NhanVienId = @ThuNgan AND DongLuc IS NULL)
+        THROW 50005, N'Thu ngan da co ca dang mo; hay dong ca truoc khi nap du lieu mau.', 1;
+
+    DECLARE @Khach TABLE (Stt INT PRIMARY KEY, Id INT);
+    DECLARE @Dat TABLE (Stt INT PRIMARY KEY, Id INT);
+    DECLARE @Don TABLE (Stt INT PRIMARY KEY, Id INT);
+    DECLARE @HoaDon TABLE (Stt INT PRIMARY KEY, Id INT);
+    DECLARE @i INT, @Id INT, @KhachId INT, @BanId INT;
+    DECLARE @Tien DECIMAL(18,2), @DaThu DECIMAL(18,2);
+    DECLARE @CaCu INT, @CaMoi INT, @Dem INT = 0;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        -- 1/ Quan ly khach hang: 5 khach moi
+        SET @i = 1;
+        WHILE @i <= 5
+        BEGIN
+            INSERT INTO dbo.KhachHangs (Ten, DienThoai, DiaChi, VIP)
+            VALUES (CONCAT(N'Khách demo ', @i),
+                    CONCAT(N'090700', RIGHT('0000' + CAST(@i AS VARCHAR(4)), 4)),
+                    N'Biên Hòa, Đồng Nai',
+                    CASE WHEN @i IN (2, 4) THEN 1 ELSE 0 END);
+            INSERT INTO @Khach (Stt, Id) VALUES (@i, CONVERT(INT, SCOPE_IDENTITY()));
+            SET @Dem += 1;
+            SET @i += 1;
+        END;
+
+        -- 2/ Le tan: 6 phieu dat cho
+        SET @i = 1;
+        WHILE @i <= 6
+        BEGIN
+            SET @KhachId = (SELECT Id FROM @Khach WHERE Stt = ((@i - 1) % 5) + 1);
+            SET @BanId = NULL;
+            IF @i = 4
+                SET @BanId = (SELECT Id FROM dbo.BanAns WHERE Tang = 2 AND SoBan = 4);
+            ELSE IF @i IN (2, 5, 6)
+                SET @BanId = (SELECT Id FROM dbo.BanAns WHERE Tang = 3 AND SoBan = @i);
+
+            INSERT INTO dbo.DatChos
+                (KhachHangId, GioDen, SoNguoi, BanAnId, YeuCau,
+                 MonDatTruoc, TrangThai, TienCoc, DaGuiBep)
+            VALUES
+                (@KhachId,
+                 CASE WHEN @i = 4 THEN DATEADD(MINUTE, -70, GETDATE())
+                      ELSE DATEADD(DAY, @i, GETDATE()) END,
+                 2 + (@i % 4), @BanId,
+                 CASE WHEN @i % 2 = 0 THEN N'Bàn gần cửa sổ' ELSE N'Khu yên tĩnh' END,
+                 CASE WHEN @i = 4 THEN N'Bánh xèo nhật x 2' ELSE N'Sushi cá hồi x 1' END,
+                 CASE WHEN @i = 4 THEN N'Đã nhận bàn'
+                      WHEN @i = 6 THEN N'Đã hủy'
+                      WHEN @BanId IS NOT NULL THEN N'Đã xếp bàn'
+                      ELSE N'Chờ xếp bàn' END,
+                 CASE WHEN @i = 4 THEN 50000 ELSE 0 END,
+                 CASE WHEN @i = 4 THEN 1 ELSE 0 END);
+            INSERT INTO @Dat (Stt, Id) VALUES (@i, CONVERT(INT, SCOPE_IDENTITY()));
+            SET @Dem += 1;
+            SET @i += 1;
+        END;
+
+        -- 3/ Le tan: 6 dong mon dat truoc (1 dong/phieu)
+        INSERT INTO dbo.ChiTietDatChos (DatChoId, MonAnId, SoLuong)
+        SELECT d.Id, m.Id, CASE WHEN d.Stt = 4 THEN 2 ELSE 1 END
+        FROM @Dat AS d
+        JOIN @Mon AS m ON m.Stt = CASE WHEN d.Stt = 4 THEN 2 ELSE 1 END;
+        SET @Dem += @@ROWCOUNT;
+
+        -- 4/ Phuc vu: 8 order, co order mang ve va order dat cho truoc
+        SET @i = 1;
+        WHILE @i <= 8
+        BEGIN
+            SET @KhachId = (SELECT Id FROM @Khach WHERE Stt = ((@i - 1) % 5) + 1);
+            SET @BanId = CASE WHEN @i = 8 THEN NULL
+                ELSE (SELECT Id FROM dbo.BanAns WHERE Tang = 2 AND SoBan = @i) END;
+
+            INSERT INTO dbo.DonHangs
+               (Ma, BanAnId, DatChoId, KhachHangId, SoNguoi,
+                MangVe, TrangThai, TaoLuc, ThanhToanLuc, NhanVienId)
+            VALUES
+               (N'MAU50-' + RIGHT('00' + CAST(@i AS VARCHAR(2)), 2),
+                @BanId,
+                CASE WHEN @i = 4 THEN (SELECT Id FROM @Dat WHERE Stt = 4) ELSE NULL END,
+                @KhachId,
+                CASE WHEN @i = 8 THEN 1 ELSE 2 + (@i % 4) END,
+                CASE WHEN @i = 8 THEN 1 ELSE 0 END,
+                CASE WHEN @i IN (5, 6) THEN N'Đã thanh toán'
+                     WHEN @i IN (4, 8) THEN N'Chờ thanh toán'
+                     ELSE N'Đang phục vụ' END,
+                CASE WHEN @i IN (5,6) THEN DATEADD(HOUR, -5, GETDATE())
+                     ELSE DATEADD(MINUTE, -20 * @i, GETDATE()) END,
+                CASE WHEN @i IN (5, 6, 7) THEN GETDATE() ELSE NULL END,
+                @PhucVu);
+            INSERT INTO @Don (Stt, Id) VALUES (@i, CONVERT(INT, SCOPE_IDENTITY()));
+            SET @Dem += 1;
+            SET @i += 1;
+        END;
+
+        -- 5/ Phuc vu, Bep va Chay ban: 12 dong mon o nhieu trang thai
+        INSERT INTO dbo.ChiTietDons
+            (DonHangId, MonAnId, SoLuong, DaTra, SoLuongTraLai,
+             DonGia, TrangThai, GhiChu, GuiBepLuc, HoanThanhLuc)
+        SELECT d.Id, m.Id, v.SoLuong, v.DaTra, 0, m.Gia,
+               v.TrangThai, v.GhiChu,
+               CASE WHEN v.TrangThai = N'Chưa gửi' THEN NULL
+                    ELSE DATEADD(MINUTE, -15, GETDATE()) END,
+               CASE WHEN v.TrangThai IN (N'Đã xong', N'Đã trả')
+                    THEN DATEADD(MINUTE, -3, GETDATE()) ELSE NULL END
+        FROM (VALUES
+            (1, 1, 1, 0, N'Chưa gửi',       N'Ít cay'),
+            (1, 7, 2, 0, N'Chờ chế biến',   N'Không đường'),
+            (2, 3, 3, 0, N'Đang chế biến',  N''),
+            (2, 4, 1, 0, N'Đã xong',       N''),
+            (3, 6, 2, 0, N'Đã xong',       N''),
+            (3, 5, 3, 3, N'Đã trả',        N''),
+            (4, 2, 2, 2, N'Đã trả',        N'Khách đặt trước'),
+            (4, 5, 3, 3, N'Đã trả',        N''),
+            (5, 1, 1, 1, N'Đã trả',        N''),
+            (6, 2, 2, 2, N'Đã trả',        N''),
+            (7, 3, 3, 3, N'Đã trả',        N''),
+            (8, 6, 2, 2, N'Đã trả',        N'Mang về')
+        ) AS v(SttDon, SttMon, SoLuong, DaTra, TrangThai, GhiChu)
+        JOIN @Don AS d ON d.Stt = v.SttDon
+        JOIN @Mon AS m ON m.Stt = v.SttMon;
+        SET @Dem += @@ROWCOUNT;
+
+        -- 6/ Thu ngan: 2 ca (1 ca da dong, 1 ca dang mo)
+        INSERT INTO dbo.CaLamViecs
+            (NhanVienId, TenCa, MoLuc, DongLuc, TienDauCa, TienThucDem,
+             SoHoaDonNhan, SoCuongTheNhan, SoVoucherNhan, NguoiBanGiao, ChiTietKiemDem)
+        VALUES (@ThuNgan, N'Sáng', DATEADD(HOUR,-8,GETDATE()), DATEADD(HOUR,-3,GETDATE()),
+                500000, 0, 30, 10, 15, N'Thu ngân ca trước', N'{}');
+        SET @CaCu = CONVERT(INT, SCOPE_IDENTITY());
+        SET @Dem += 1;
+
+        INSERT INTO dbo.CaLamViecs
+            (NhanVienId, TenCa, MoLuc, DongLuc, TienDauCa, TienThucDem,
+             SoHoaDonNhan, SoCuongTheNhan, SoVoucherNhan, NguoiBanGiao, ChiTietKiemDem)
+        VALUES (@ThuNgan, N'Chiều', DATEADD(HOUR,-2,GETDATE()), NULL,
+                0, 0, 35, 12, 18, N'Hoàng Hiền', N'{}');
+        SET @CaMoi = CONVERT(INT, SCOPE_IDENTITY());
+        SET @Dem += 1;
+
+        -- 7/ Thu ngan: 4 hoa don. Gia tri lay truc tiep tu cac dong mon.
+        SET @i = 5;
+        WHILE @i <= 8
+        BEGIN
+            SET @Id = (SELECT Id FROM @Don WHERE Stt = @i);
+            SELECT @Tien = COALESCE(SUM(DonGia * (SoLuong - SoLuongTraLai)),0)
+            FROM dbo.ChiTietDons WHERE DonHangId = @Id AND TrangThai <> N'Đã hủy';
+            SET @DaThu = CASE WHEN @i = 7 THEN 0
+                              WHEN @i = 8 THEN IIF(@Tien > 100000, 100000, @Tien / 2)
+                              ELSE @Tien END;
+            INSERT INTO dbo.HoaDons
+                (DonHangId, TienHang, GiamGia, PhiDichVu, Thue, TienCoc,
+                 PhaiThu, DaThu, PhuongThuc, TrangThai, LapLuc)
+            VALUES
+                (@Id, @Tien, 0, 0, 0, 0,
+                 @Tien, @DaThu,
+                 CASE WHEN @i = 6 THEN N'QR/chuyển khoản' ELSE N'Tiền mặt' END,
+                 CASE WHEN @i IN (5,6) THEN N'Đã thanh toán'
+                      WHEN @i = 7 THEN N'Chưa thanh toán' ELSE N'Thanh toán một phần' END,
+                 CASE WHEN @i IN (5,6) THEN DATEADD(HOUR,-4,GETDATE())
+                      ELSE DATEADD(MINUTE,-20,GETDATE()) END);
+            INSERT INTO @HoaDon (Stt, Id) VALUES (@i, CONVERT(INT, SCOPE_IDENTITY()));
+            SET @Dem += 1;
+            SET @i += 1;
+        END;
+
+        -- 8/ Thu ngan: 3 lan thu tien (2 hoa don da tra, 1 tra mot phan)
+        INSERT INTO dbo.ThuTiens
+            (HoaDonId, KhachHangId, CaLamViecId, Loai, PhuongThuc,
+             SoTien, TienKhachDua, TienTraLai, TaoLuc)
+        SELECT h.Id, d.KhachHangId,
+               CASE WHEN hMap.Stt IN (5,6) THEN @CaCu ELSE @CaMoi END,
+               N'Bán hàng', h.PhuongThuc, h.DaThu,
+               CASE WHEN hMap.Stt = 5 THEN h.DaThu + 1000 ELSE h.DaThu END,
+               CASE WHEN hMap.Stt = 5 THEN 1000 ELSE 0 END,
+               CASE WHEN hMap.Stt IN (5,6) THEN DATEADD(MINUTE,-210,GETDATE())
+                    ELSE DATEADD(MINUTE,-5,GETDATE()) END
+        FROM @HoaDon AS hMap
+        JOIN dbo.HoaDons AS h ON h.Id = hMap.Id
+        JOIN dbo.DonHangs AS d ON d.Id = h.DonHangId
+        WHERE hMap.Stt IN (5, 6, 8);
+        SET @Dem += @@ROWCOUNT;
+
+        -- Doi chieu tien mat va chuyen so du dau ca moi.
+        UPDATE dbo.CaLamViecs
+        SET TienThucDem = TienDauCa +
+            COALESCE((SELECT SUM(SoTien) FROM dbo.ThuTiens
+                      WHERE CaLamViecId = @CaCu AND PhuongThuc = N'Tiền mặt'),0)
+        WHERE Id = @CaCu;
+        UPDATE dbo.CaLamViecs
+        SET TienDauCa = (SELECT TienThucDem FROM dbo.CaLamViecs WHERE Id = @CaCu)
+        WHERE Id = @CaMoi;
+
+        -- 9/ Quan ly: 2 khoan chi phi
+        INSERT INTO dbo.ChiPhis (Ten, SoTien, Ngay)
+        VALUES (N'Điện và nước trong ngày', 150000, GETDATE()),
+               (N'Vệ sinh nhà hàng', 80000, GETDATE());
+        SET @Dem += @@ROWCOUNT;
+
+        -- 10/ Quan ly: 2 giao dich quy tien
+        INSERT INTO dbo.GiaoDichQuys (Loai, NoiDung, Quy, SoTien, Ngay)
+        VALUES (N'Thu', N'Thu bổ sung quỹ đầu ca', N'Tiền mặt', 200000, GETDATE()),
+               (N'Chi', N'Vật dụng vệ sinh nhà hàng', N'Tiền mặt', 45000, GETDATE());
+        SET @Dem += @@ROWCOUNT;
+
+        IF @Dem <> 50
+            THROW 50006, N'Tong so ban ghi khong bang 50, giao dich duoc huy.', 1;
+
+        COMMIT TRANSACTION;
+        SELECT @Dem AS SoBanGhiDaThem,
+               N'5 khách hàng + 6 đặt chỗ + 6 món đặt trước + 8 order + 12 chi tiết món + 2 ca + 4 hóa đơn + 3 thu tiền + 2 chi phí + 2 quỹ tiền' AS ChiTiet,
+               N'Đã tạo dữ liệu cho 6 vai trò từ các tài khoản hiện có' AS KetQua;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- Chay ham tao du lieu mau:
+EXEC dbo.TaoDuLieuMau50;
+GO
+
+
+-- ============================================================
+-- 08. KIEM TRA TONG HOP
+-- ============================================================
+SELECT N'NhanViens' AS TenBang, COUNT(*) AS SoDong FROM dbo.NhanViens
+UNION ALL SELECT N'BanAns', COUNT(*) FROM dbo.BanAns
+UNION ALL SELECT N'MonAns', COUNT(*) FROM dbo.MonAns
+UNION ALL SELECT N'KhachHangs', COUNT(*) FROM dbo.KhachHangs
+UNION ALL SELECT N'DatChos', COUNT(*) FROM dbo.DatChos
+UNION ALL SELECT N'ChiTietDatChos', COUNT(*) FROM dbo.ChiTietDatChos
+UNION ALL SELECT N'DonHangs', COUNT(*) FROM dbo.DonHangs
+UNION ALL SELECT N'ChiTietDons', COUNT(*) FROM dbo.ChiTietDons
+UNION ALL SELECT N'CaLamViecs', COUNT(*) FROM dbo.CaLamViecs
+UNION ALL SELECT N'HoaDons', COUNT(*) FROM dbo.HoaDons
+UNION ALL SELECT N'ThuTiens', COUNT(*) FROM dbo.ThuTiens
+UNION ALL SELECT N'KhuyenMais', COUNT(*) FROM dbo.KhuyenMais
+UNION ALL SELECT N'ChiPhis', COUNT(*) FROM dbo.ChiPhis
+UNION ALL SELECT N'GiaoDichQuys', COUNT(*) FROM dbo.GiaoDichQuys;
+GO
+
+SELECT d.Ma, d.TrangThai, b.Tang, b.SoBan, d.MangVe, d.SoNguoi,
+       (SELECT SUM(c.DonGia * (c.SoLuong - c.SoLuongTraLai))
+          FROM dbo.ChiTietDons c WHERE c.DonHangId=d.Id) AS TongTienMon
+FROM dbo.DonHangs d
+LEFT JOIN dbo.BanAns b ON b.Id=d.BanAnId
+WHERE d.Ma LIKE N'MAU50-%'
+ORDER BY d.Ma;
+GO
+
+
+PRINT N'ENKANOMIYA: Hoàn thành bước 1/6.';
+GO
+
+
+-- ===============================================================================
+-- BUOC 2/6: 02 - BỔ SUNG 11 BẢNG/THUỘC TÍNH NGHIỆP VỤ
+-- NGUON: 01_BoSungEnkanomiya_KhongXoaDuLieu.sql
+-- SHA256 NGUON: 2e0dd2c5e9864db6227e1bae3f74c5eb40e1ee5d76ba6f9b55b8618bdd3207bf
+-- ===============================================================================
+
+-- ENKANOMIYA: Bổ sung cấu trúc cho một nhà hàng duy nhất.
+-- Theo nguyên tắc ERD trong Slide 2 và Slide 3: PK, FK và bảng trung gian N-N.
+-- Chạy SAU TaoBangVaDuLieuMau.sql trong DATABASE Enkanomiya_Test.
+-- Sao lưu database trước; script không DROP bảng, không xóa dữ liệu hiện có.
+USE [Enkanomiya_Test];
+GO
+
+-- Bổ sung thuộc tính cho những bảng đã có; không đổi tên khóa chính.
+IF COL_LENGTH('dbo.NhanViens','DienThoai') IS NULL ALTER TABLE dbo.NhanViens ADD DienThoai NVARCHAR(MAX) NULL;
+IF COL_LENGTH('dbo.NhanViens','Email') IS NULL ALTER TABLE dbo.NhanViens ADD Email NVARCHAR(MAX) NULL;
+IF COL_LENGTH('dbo.BanAns','ToaDoX') IS NULL ALTER TABLE dbo.BanAns ADD ToaDoX FLOAT NOT NULL CONSTRAINT DF_BanAns_ToaDoX DEFAULT(0);
+IF COL_LENGTH('dbo.BanAns','ToaDoY') IS NULL ALTER TABLE dbo.BanAns ADD ToaDoY FLOAT NOT NULL CONSTRAINT DF_BanAns_ToaDoY DEFAULT(0);
+IF COL_LENGTH('dbo.BanAns','HinhDang') IS NULL ALTER TABLE dbo.BanAns ADD HinhDang NVARCHAR(MAX) NOT NULL CONSTRAINT DF_BanAns_HinhDang DEFAULT(N'Vuong');
+IF COL_LENGTH('dbo.MonAns','MaMon') IS NULL ALTER TABLE dbo.MonAns ADD MaMon NVARCHAR(MAX) NULL;
+IF COL_LENGTH('dbo.MonAns','LoaiMon') IS NULL ALTER TABLE dbo.MonAns ADD LoaiMon NVARCHAR(MAX) NOT NULL CONSTRAINT DF_MonAns_LoaiMon DEFAULT(N'Món ăn');
+IF COL_LENGTH('dbo.MonAns','LoaiDoUong') IS NULL ALTER TABLE dbo.MonAns ADD LoaiDoUong NVARCHAR(MAX) NULL;
+IF COL_LENGTH('dbo.MonAns','MoTa') IS NULL ALTER TABLE dbo.MonAns ADD MoTa NVARCHAR(MAX) NULL;
+IF COL_LENGTH('dbo.MonAns','LoaiCombo') IS NULL ALTER TABLE dbo.MonAns ADD LoaiCombo NVARCHAR(MAX) NULL;
+GO
+
+
+-- Danh mục khu vực tách khỏi bàn; có thể tạo khu vực chưa có bàn.
+IF OBJECT_ID(N'dbo.KhuVucNhaHangs','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.KhuVucNhaHangs(
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_KhuVucNhaHangs PRIMARY KEY,
+        Ten NVARCHAR(30) NOT NULL,
+        Tang INT NOT NULL CONSTRAINT DF_KhuVuc_Tang DEFAULT(1),
+        CONSTRAINT CK_KhuVuc_Tang CHECK(Tang > 0)
+    );
+    CREATE UNIQUE INDEX IX_KhuVucNhaHangs_Ten ON dbo.KhuVucNhaHangs(Ten);
+END;
+GO
+INSERT INTO dbo.KhuVucNhaHangs(Ten,Tang)
+SELECT khu.KhuVuc, MIN(khu.Tang) FROM dbo.BanAns AS khu
+WHERE NOT EXISTS (SELECT 1 FROM dbo.KhuVucNhaHangs kv WHERE kv.Ten=khu.KhuVuc)
+GROUP BY khu.KhuVuc;
+GO
+
+-- Nguyên vật liệu và đơn vị quy đổi: số tồn được tính từ chi tiết phiếu.
+IF OBJECT_ID(N'dbo.NguyenVatLieux','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.NguyenVatLieux (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_NguyenVatLieux PRIMARY KEY,
+        Ma NVARCHAR(50) NOT NULL,
+        Ten NVARCHAR(150) NOT NULL,
+        DonVi NVARCHAR(30) NOT NULL,
+        DonViQuyDoi NVARCHAR(30) NULL,
+        TyLeQuyDoi DECIMAL(18,6) NOT NULL CONSTRAINT DF_NguyenVatLieux_TyLe DEFAULT(1),
+        GiaDonVi DECIMAL(18,2) NOT NULL CONSTRAINT DF_NguyenVatLieux_Gia DEFAULT(0),
+        CONSTRAINT CK_NguyenVatLieux_TyLe CHECK(TyLeQuyDoi > 0),
+        CONSTRAINT CK_NguyenVatLieux_Gia CHECK(GiaDonVi >= 0)
+    );
+    CREATE UNIQUE INDEX IX_NguyenVatLieux_Ma ON dbo.NguyenVatLieux(Ma);
+END;
+GO
+
+-- Định lượng mỗi món; lịch sử xuất kho sử dụng số lượng đã ghi vào chứng từ.
+IF OBJECT_ID(N'dbo.DinhLuongMons','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.DinhLuongMons (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DinhLuongMons PRIMARY KEY,
+        MonAnId INT NOT NULL,
+        NguyenVatLieuId INT NOT NULL,
+        SoLuong DECIMAL(18,6) NOT NULL,
+        CONSTRAINT FK_DinhLuong_Mon FOREIGN KEY(MonAnId) REFERENCES dbo.MonAns(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_DinhLuong_NguyenLieu FOREIGN KEY(NguyenVatLieuId) REFERENCES dbo.NguyenVatLieux(Id),
+        CONSTRAINT CK_DinhLuong_SoLuong CHECK(SoLuong > 0)
+    );
+    CREATE UNIQUE INDEX IX_DinhLuongMon ON dbo.DinhLuongMons(MonAnId, NguyenVatLieuId);
+END;
+GO
+
+-- Combo có nhiều thành phần; một món có thể thuộc nhiều combo.
+IF OBJECT_ID(N'dbo.ThanhPhanCombos','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ThanhPhanCombos (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ThanhPhanCombos PRIMARY KEY,
+        ComboId INT NOT NULL,
+        MonThanhPhanId INT NOT NULL,
+        SoLuong INT NOT NULL CONSTRAINT DF_ThanhPhanCombo_SoLuong DEFAULT(1),
+        ChoTuyChon BIT NOT NULL CONSTRAINT DF_ThanhPhanCombo_TuyChon DEFAULT(0),
+        CONSTRAINT FK_Combo_Mon FOREIGN KEY(ComboId) REFERENCES dbo.MonAns(Id),
+        CONSTRAINT FK_Combo_ThanhPhan FOREIGN KEY(MonThanhPhanId) REFERENCES dbo.MonAns(Id),
+        CONSTRAINT CK_ThanhPhanCombo_SoLuong CHECK(SoLuong > 0),
+        CONSTRAINT CK_ThanhPhanCombo_KhongTuThamChieu CHECK(ComboId <> MonThanhPhanId)
+    );
+END;
+GO
+
+-- Phiếu nhập/xuất một nhà hàng, không có đơn mua và không có nhà cung cấp.
+IF OBJECT_ID(N'dbo.PhieuKhos','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PhieuKhos (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PhieuKhos PRIMARY KEY,
+        SoPhieu NVARCHAR(50) NOT NULL,
+        Loai NVARCHAR(10) NOT NULL,
+        Ngay DATETIME2(7) NOT NULL CONSTRAINT DF_PhieuKhos_Ngay DEFAULT(SYSDATETIME()),
+        GhiChu NVARCHAR(500) NOT NULL CONSTRAINT DF_PhieuKhos_GhiChu DEFAULT(N''),
+        Nguon NVARCHAR(30) NOT NULL CONSTRAINT DF_PhieuKhos_Nguon DEFAULT(N'Thủ công'),
+        DonHangId INT NULL,
+        NhanVienId INT NOT NULL,
+        CONSTRAINT FK_PhieuKho_NhanVien FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id),
+        CONSTRAINT FK_PhieuKho_DonHang FOREIGN KEY(DonHangId) REFERENCES dbo.DonHangs(Id),
+        CONSTRAINT CK_PhieuKho_Loai CHECK(Loai IN (N'Nhập', N'Xuất'))
+    );
+    CREATE UNIQUE INDEX IX_PhieuKho_SoPhieu ON dbo.PhieuKhos(SoPhieu);
+    CREATE UNIQUE INDEX IX_PhieuKho_DonHang ON dbo.PhieuKhos(DonHangId) WHERE DonHangId IS NOT NULL;
+END;
+GO
+IF OBJECT_ID(N'dbo.ChiTietPhieuKhos','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ChiTietPhieuKhos (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ChiTietPhieuKhos PRIMARY KEY,
+        PhieuKhoId INT NOT NULL,
+        NguyenVatLieuId INT NOT NULL,
+        SoLuong DECIMAL(18,6) NOT NULL,
+        DonGia DECIMAL(18,2) NOT NULL,
+        CONSTRAINT FK_ChiTietPhieuKho_PhieuKho FOREIGN KEY(PhieuKhoId) REFERENCES dbo.PhieuKhos(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_ChiTietPhieuKho_NguyenLieu FOREIGN KEY(NguyenVatLieuId) REFERENCES dbo.NguyenVatLieux(Id),
+        CONSTRAINT CK_ChiTietPhieuKho_SoLuong CHECK(SoLuong > 0),
+        CONSTRAINT CK_ChiTietPhieuKho_DonGia CHECK(DonGia >= 0)
+    );
+    CREATE INDEX IX_ChiTietPhieuKho_NguyenLieu ON dbo.ChiTietPhieuKhos(NguyenVatLieuId);
+END;
+GO
+
+-- Tài khoản nhiều quyền không tạo nhiều hàng NhanVien khác nhau.
+IF OBJECT_ID(N'dbo.NhanVienVaiTros','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.NhanVienVaiTros (
+        NhanVienId INT NOT NULL,
+        VaiTro NVARCHAR(30) NOT NULL,
+        CONSTRAINT PK_NhanVienVaiTros PRIMARY KEY(NhanVienId,VaiTro),
+        CONSTRAINT FK_NhanVienVaiTro_NhanVien FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id) ON DELETE CASCADE
+    );
+END;
+GO
+INSERT INTO dbo.NhanVienVaiTros(NhanVienId,VaiTro)
+SELECT n.Id,n.VaiTro FROM dbo.NhanViens n
+WHERE NOT EXISTS (SELECT 1 FROM dbo.NhanVienVaiTros v WHERE v.NhanVienId=n.Id AND v.VaiTro=n.VaiTro);
+GO
+
+-- Cấu hình thông tin công khai của một nhà hàng.
+IF OBJECT_ID(N'dbo.CauHinhNhaHangs','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.CauHinhNhaHangs (
+        Id INT NOT NULL CONSTRAINT PK_CauHinhNhaHangs PRIMARY KEY,
+        Ten NVARCHAR(120) NOT NULL,
+        DiaChi NVARCHAR(250) NOT NULL CONSTRAINT DF_CauHinh_DiaChi DEFAULT(N''),
+        DienThoai NVARCHAR(25) NOT NULL CONSTRAINT DF_CauHinh_DienThoai DEFAULT(N''),
+        Email NVARCHAR(150) NOT NULL CONSTRAINT DF_CauHinh_Email DEFAULT(N''),
+        GioMo NVARCHAR(10) NOT NULL CONSTRAINT DF_CauHinh_GioMo DEFAULT(N'09:00'),
+        GioDong NVARCHAR(10) NOT NULL CONSTRAINT DF_CauHinh_GioDong DEFAULT(N'22:00'),
+        GioiThieu NVARCHAR(2000) NOT NULL CONSTRAINT DF_CauHinh_GioiThieu DEFAULT(N'')
+    );
+END;
+GO
+IF NOT EXISTS(SELECT 1 FROM dbo.CauHinhNhaHangs WHERE Id=1)
+    INSERT INTO dbo.CauHinhNhaHangs(Id,Ten,GioiThieu)
+    VALUES(1,N'Enkanomiya',N'Chào mừng đến với nhà hàng Enkanomiya.');
+GO
+
+-- Hội thoại khách hàng và nhân viên lễ tân, không dùng nền tảng chat bên ngoài.
+IF OBJECT_ID(N'dbo.HoiThoais','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HoiThoais (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HoiThoais PRIMARY KEY,
+        MaTraCuu NVARCHAR(64) NOT NULL,
+        TenKhach NVARCHAR(100) NOT NULL,
+        DienThoai NVARCHAR(25) NOT NULL,
+        Email NVARCHAR(100) NULL,
+        TrangThai NVARCHAR(30) NOT NULL CONSTRAINT DF_HoiThoai_TrangThai DEFAULT(N'Mới'),
+        TaoLuc DATETIME2(7) NOT NULL CONSTRAINT DF_HoiThoai_TaoLuc DEFAULT(SYSDATETIME()),
+        CapNhatLuc DATETIME2(7) NOT NULL CONSTRAINT DF_HoiThoai_CapNhat DEFAULT(SYSDATETIME())
+    );
+    CREATE UNIQUE INDEX IX_HoiThoai_MaTraCuu ON dbo.HoiThoais(MaTraCuu);
+END;
+GO
+IF OBJECT_ID(N'dbo.TinNhans','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.TinNhans (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_TinNhans PRIMARY KEY,
+        HoiThoaiId INT NOT NULL,
+        VaiTroNguoiGui NVARCHAR(20) NOT NULL,
+        NoiDung NVARCHAR(2000) NOT NULL,
+        TaoLuc DATETIME2(7) NOT NULL CONSTRAINT DF_TinNhan_TaoLuc DEFAULT(SYSDATETIME()),
+        NhanVienId INT NULL,
+        CONSTRAINT FK_TinNhan_HoiThoai FOREIGN KEY(HoiThoaiId) REFERENCES dbo.HoiThoais(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_TinNhan_NhanVien FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id),
+        CONSTRAINT CK_TinNhan_VaiTro CHECK(VaiTroNguoiGui IN (N'KhachHang',N'LeTan'))
+    );
+    CREATE INDEX IX_TinNhan_HoiThoai ON dbo.TinNhans(HoiThoaiId,TaoLuc);
+END;
+GO
+
+-- Nhật ký dùng để giải thích hành động quản trị, không lưu mật khẩu hoặc CCCD.
+IF OBJECT_ID(N'dbo.NhatKyThaoTacs','U') IS NULL
+BEGIN
+    CREATE TABLE dbo.NhatKyThaoTacs (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_NhatKyThaoTacs PRIMARY KEY,
+        NhanVienId INT NULL,
+        ChucNang NVARCHAR(50) NOT NULL,
+        NoiDung NVARCHAR(300) NOT NULL,
+        ThoiGian DATETIME2(7) NOT NULL CONSTRAINT DF_NhatKy_ThoiGian DEFAULT(SYSDATETIME()),
+        CONSTRAINT FK_NhatKy_NhanVien FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id)
+    );
+END;
+GO
+PRINT N'Đã rà soát các bảng bổ sung Enkanomiya. Không xóa bảng hoặc dữ liệu cũ.';
+GO
+
+
+PRINT N'ENKANOMIYA: Hoàn thành bước 2/6.';
+GO
+
+
+-- ===============================================================================
+-- BUOC 3/6: 03 - ĐỐI CHIẾU DỮ LIỆU TRƯỚC CHUẨN HÓA
+-- NGUON: 00_KiemTraTruocChuanHoa_AI.sql
+-- SHA256 NGUON: 64bbe9da10b15714e9460f9c23ea22ecd098617a6752dfa4f1522946d0378046
+-- ===============================================================================
+
+-- ENKANOMIYA: RÀ SOÁT DỮ LIỆU GỐC TRƯỚC KHI ÁP DỤNG SCRIPT 03.
+-- Chỉ SELECT, không chỉnh sửa database. Kết quả bất thường cần kiểm tra thủ công.
+USE [Enkanomiya_Test];
+GO
+SET NOCOUNT ON;
+
+-- Danh sách vai trò hiện có. Chỉ 6 mã nhân viên: QuanLy, LeTan, PhucVu, Bep, ChayBan, ThuNgan.
+SELECT VaiTro,COUNT_BIG(*) AS SoNhanVien FROM dbo.NhanViens GROUP BY VaiTro ORDER BY VaiTro;
+SELECT VaiTro,COUNT_BIG(*) AS SoVaiTroDuocGan FROM dbo.NhanVienVaiTros GROUP BY VaiTro ORDER BY VaiTro;
+
+-- Các khu vực hiện có và số bàn đang dùng; tầng không đồng nhất cần xử lý trước.
+SELECT KhuVuc,MIN(Tang) AS TangNhoNhat, MAX(Tang) AS TangLonNhat, COUNT_BIG(*) AS SoBan
+FROM dbo.BanAns GROUP BY KhuVuc ORDER BY KhuVuc;
+SELECT KhuVuc,Tang,COUNT_BIG(*) AS SoBan FROM dbo.BanAns
+WHERE LEN(LTRIM(RTRIM(KhuVuc)))=0 OR LEN(KhuVuc)>30
+GROUP BY KhuVuc,Tang;
+SELECT b.KhuVuc,b.Tang,k.Tang AS TangDaKhaiBao
+FROM dbo.BanAns b JOIN dbo.KhuVucNhaHangs k ON k.Ten=b.KhuVuc
+WHERE b.Tang <> k.Tang;
+
+-- Các mã món quá dài hoặc bị trùng; không tự sửa trước khi xác nhận dữ liệu.
+SELECT Id,MaMon,LEN(MaMon) AS DoDai FROM dbo.MonAns
+WHERE MaMon IS NOT NULL AND DATALENGTH(MaMon)>100;
+SELECT MaMon,COUNT_BIG(*) AS SoMon FROM dbo.MonAns WHERE MaMon IS NOT NULL
+GROUP BY MaMon HAVING COUNT_BIG(*)>1;
+SELECT ComboId,MonThanhPhanId,COUNT_BIG(*) AS SoDong
+FROM dbo.ThanhPhanCombos GROUP BY ComboId,MonThanhPhanId HAVING COUNT_BIG(*)>1;
+GO
+
+
+PRINT N'ENKANOMIYA: Hoàn thành bước 3/6.';
+GO
+
+
+-- ===============================================================================
+-- BUOC 4/6: 04 - CHUẨN HÓA 3 BẢNG VAI TRÒ VÀ AI
+-- NGUON: 03_ChuanHoaCSDL_Va_AI_KhongXoaDuLieu.sql
+-- SHA256 NGUON: c4055076161bd808e3dc2c422be7cb1f06fc730b78c72493147ecfa4595371bf
+-- ===============================================================================
+
+-- ENKANOMIYA: Chuẩn hóa quan hệ và bổ sung nhật ký nhận diện thực đơn bằng AI.
+-- Chạy SAU script 01. Sao lưu database trước. Tuyệt đối không chạy trên CSDL 39 bảng khác.
+-- Các bước kiểm tra làm trong TRANSACTION: lỗi thì ROLLBACK, KHÔNG xóa/sửa dữ liệu nghiệp vụ.
+-- Script chạy được nhiều lần; giữ các cột chuỗi cũ để không làm gãy các chức năng cũ.
+USE [Enkanomiya_Test];
+GO
+SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    -- Kiểm tra điều kiện trước khi nâng cấp; không âm thầm bỏ dữ liệu không hợp lệ.
+    IF OBJECT_ID(N'dbo.NhanViens', N'U') IS NULL OR OBJECT_ID(N'dbo.NhanVienVaiTros', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.KhuVucNhaHangs', N'U') IS NULL OR OBJECT_ID(N'dbo.BanAns', N'U') IS NULL
+       OR OBJECT_ID(N'dbo.MonAns', N'U') IS NULL OR OBJECT_ID(N'dbo.ThanhPhanCombos', N'U') IS NULL
+        THROW 51000, N'Chưa có đủ bảng gốc. Hãy áp dụng script 01 trước.', 1;
+
+    -- Vai trò được chuẩn hóa thành bảng danh mục dùng chung cho nhân viên và bảng trung gian.
+    IF OBJECT_ID(N'dbo.VaiTros', N'U') IS NULL
+        CREATE TABLE dbo.VaiTros
+        (
+            Ma NVARCHAR(30) NOT NULL CONSTRAINT PK_VaiTros PRIMARY KEY,
+            Ten NVARCHAR(100) NOT NULL
+        );
+    INSERT INTO dbo.VaiTros(Ma, Ten)
+    SELECT src.Ma, src.Ten FROM
+    (VALUES
+        (N'QuanLy', N'Quản lý'), (N'LeTan', N'Lễ tân'),
+        (N'PhucVu', N'Phục vụ'), (N'Bep', N'Bếp/Bar'),
+        (N'ChayBan', N'Chạy bàn'), (N'ThuNgan', N'Thu ngân')
+    ) src(Ma, Ten)
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.VaiTros v WHERE v.Ma = src.Ma);
+
+    IF EXISTS (SELECT 1 FROM dbo.NhanViens n LEFT JOIN dbo.VaiTros v ON v.Ma=n.VaiTro WHERE v.Ma IS NULL)
+        THROW 51001, N'Có nhân viên mang vai trò không hợp lệ. Hãy rà dữ liệu trước khi thêm khóa ngoại.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.NhanVienVaiTros n LEFT JOIN dbo.VaiTros v ON v.Ma=n.VaiTro WHERE v.Ma IS NULL)
+        THROW 51002, N'Bảng nhân viên-vai trò có mã không hợp lệ. Hãy rà dữ liệu trước khi thêm khóa ngoại.', 1;
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_NhanViens_VaiTros' AND parent_object_id=OBJECT_ID(N'dbo.NhanViens'))
+        ALTER TABLE dbo.NhanViens WITH CHECK ADD CONSTRAINT FK_NhanViens_VaiTros
+          FOREIGN KEY(VaiTro) REFERENCES dbo.VaiTros(Ma);
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_NhanVienVaiTros_VaiTros' AND parent_object_id=OBJECT_ID(N'dbo.NhanVienVaiTros'))
+        ALTER TABLE dbo.NhanVienVaiTros WITH CHECK ADD CONSTRAINT FK_NhanVienVaiTros_VaiTros
+          FOREIGN KEY(VaiTro) REFERENCES dbo.VaiTros(Ma);
+
+    -- Chuẩn hóa quan hệ Khu vực -> Bàn, giữ cột KhuVuc cũ cho các View hiện tại.
+    IF EXISTS (SELECT 1 FROM dbo.BanAns WHERE LEN(LTRIM(RTRIM(KhuVuc))) = 0 OR LEN(KhuVuc) > 30)
+        THROW 51009, N'Tên khu vực trong bàn bị trống hoặc dài hơn 30 ký tự.', 1;
+    IF COL_LENGTH('dbo.BanAns', 'KhuVucId') IS NULL
+        ALTER TABLE dbo.BanAns ADD KhuVucId INT NULL;
+    INSERT INTO dbo.KhuVucNhaHangs(Ten, Tang)
+    SELECT b.KhuVuc, MIN(b.Tang) FROM dbo.BanAns b
+    WHERE NOT EXISTS(SELECT 1 FROM dbo.KhuVucNhaHangs k WHERE k.Ten=b.KhuVuc)
+    GROUP BY b.KhuVuc;
+    -- sp_executesql tránh lỗi biên dịch cột mới khi ALTER và SELECT ở cùng một batch.
+    IF EXISTS (SELECT 1 FROM dbo.BanAns b
+               INNER JOIN dbo.KhuVucNhaHangs k ON k.Ten=b.KhuVuc
+               WHERE b.Tang <> k.Tang)
+        THROW 51003, N'Tầng bàn không trùng tầng khu vực. Hãy đối chiếu trước khi nâng cấp.', 1;
+    EXEC sys.sp_executesql N'
+        IF EXISTS (SELECT 1 FROM dbo.BanAns b
+                   JOIN dbo.KhuVucNhaHangs k ON k.Ten=b.KhuVuc
+                   WHERE b.KhuVucId IS NOT NULL AND b.KhuVucId <> k.Id)
+            THROW 51004, N''Mã khu vực bàn không khớp tên khu vực cũ.'', 1;
+        UPDATE b SET b.KhuVucId=k.Id
+        FROM dbo.BanAns b JOIN dbo.KhuVucNhaHangs k ON k.Ten=b.KhuVuc
+        WHERE b.KhuVucId IS NULL;
+        IF EXISTS(SELECT 1 FROM dbo.BanAns WHERE KhuVucId IS NULL)
+            THROW 51007, N''Có bàn chưa đối chiếu được khu vực.'', 1;
+    ';
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_BanAns_KhuVucNhaHangs' AND parent_object_id=OBJECT_ID(N'dbo.BanAns'))
+        EXEC(N'ALTER TABLE dbo.BanAns WITH CHECK ADD CONSTRAINT FK_BanAns_KhuVucNhaHangs
+               FOREIGN KEY(KhuVucId) REFERENCES dbo.KhuVucNhaHangs(Id)');
+    -- Dữ liệu đã được backfill: không cho phát sinh bàn không có khu vực nữa.
+    IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_BanAns_PhaiCoKhuVuc' AND parent_object_id=OBJECT_ID(N'dbo.BanAns'))
+        EXEC(N'ALTER TABLE dbo.BanAns WITH CHECK ADD CONSTRAINT CK_BanAns_PhaiCoKhuVuc CHECK (KhuVucId IS NOT NULL)');
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'IX_BanAns_KhuVucId' AND object_id=OBJECT_ID(N'dbo.BanAns'))
+        EXEC(N'CREATE INDEX IX_BanAns_KhuVucId ON dbo.BanAns(KhuVucId)');
+
+    -- Không cho tạo hai thành phần giống nhau trong một combo.
+    IF EXISTS(SELECT 1 FROM dbo.ThanhPhanCombos GROUP BY ComboId, MonThanhPhanId HAVING COUNT(*) > 1)
+        THROW 51005, N'Dữ liệu combo bị trùng thành phần. Cần đối chiếu trước khi thêm UNIQUE.', 1;
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'IX_ThanhPhanCombos_Unique' AND object_id=OBJECT_ID(N'dbo.ThanhPhanCombos'))
+        CREATE UNIQUE INDEX IX_ThanhPhanCombos_Unique ON dbo.ThanhPhanCombos(ComboId, MonThanhPhanId);
+
+    -- Ở script 01, MaMon là NVARCHAR(MAX) không thể đánh UNIQUE INDEX trực tiếp.
+    -- Trước khi đổi sang NVARCHAR(50), bắt buộc đối chiếu độ dài để không cắt dữ liệu.
+    IF EXISTS (SELECT 1 FROM dbo.MonAns WHERE MaMon IS NOT NULL AND DATALENGTH(MaMon) > 100)
+        THROW 51008, N'Có mã món dài hơn 50 ký tự. Không được thu hẹp cột và cắt dữ liệu.', 1;
+    IF COL_LENGTH('dbo.MonAns', 'MaMon') = -1
+        EXEC(N'ALTER TABLE dbo.MonAns ALTER COLUMN MaMon NVARCHAR(50) NULL');
+
+    -- Mã món duy nhất khi có giá trị; các món cũ không có mã vẫn được giữ nguyên.
+    IF EXISTS(SELECT 1 FROM dbo.MonAns WHERE MaMon IS NOT NULL GROUP BY MaMon HAVING COUNT(*) > 1)
+        THROW 51006, N'Có mã món bị trùng. Cần đối chiếu trước khi tạo chỉ mục duy nhất.', 1;
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MonAns_MaMon_Unique' AND object_id=OBJECT_ID(N'dbo.MonAns'))
+        EXEC(N'CREATE UNIQUE INDEX IX_MonAns_MaMon_Unique ON dbo.MonAns(MaMon) WHERE MaMon IS NOT NULL');
+
+    -- Phiên nhận diện: không lưu khóa API và không lưu nội dung ảnh trong CSDL.
+    IF OBJECT_ID(N'dbo.PhienNhanDienThucDons', N'U') IS NULL
+        CREATE TABLE dbo.PhienNhanDienThucDons
+        (
+            Id BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PhienNhanDienThucDons PRIMARY KEY,
+            NhanVienId INT NOT NULL,
+            TenTep NVARCHAR(150) NOT NULL,
+            MaBamAnh NVARCHAR(64) NOT NULL,
+            MoHinh NVARCHAR(80) NOT NULL,
+            TrangThai NVARCHAR(20) NOT NULL CONSTRAINT DF_PhienAi_TrangThai DEFAULT(N'ChoDuyet'),
+            TaoLuc DATETIME2 NOT NULL CONSTRAINT DF_PhienAi_TaoLuc DEFAULT(SYSDATETIME()),
+            DuyetLuc DATETIME2 NULL,
+            SoMonLuu INT NOT NULL CONSTRAINT DF_PhienAi_SoMonLuu DEFAULT(0),
+            PhienBan ROWVERSION NOT NULL,
+            CONSTRAINT FK_PhienAi_NhanVien FOREIGN KEY(NhanVienId) REFERENCES dbo.NhanViens(Id),
+            CONSTRAINT CK_PhienAi_TrangThai CHECK(TrangThai IN(N'ChoDuyet',N'DaDuyet')),
+            CONSTRAINT CK_PhienAi_SoMon CHECK(SoMonLuu >= 0),
+            CONSTRAINT CK_PhienAi_MaBam CHECK(LEN(MaBamAnh)=64)
+        );
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PhienAi_NhanVien_TaoLuc' AND object_id=OBJECT_ID(N'dbo.PhienNhanDienThucDons'))
+        CREATE INDEX IX_PhienAi_NhanVien_TaoLuc ON dbo.PhienNhanDienThucDons(NhanVienId,TaoLuc DESC);
+
+    -- Dòng nhận diện là dữ liệu chờ duyệt, chỉ liên kết món khi Quản lý xác nhận.
+    IF OBJECT_ID(N'dbo.DongNhanDienThucDons', N'U') IS NULL
+        CREATE TABLE dbo.DongNhanDienThucDons
+        (
+            Id BIGINT IDENTITY(1,1) NOT NULL CONSTRAINT PK_DongNhanDienThucDons PRIMARY KEY,
+            PhienNhanDienId BIGINT NOT NULL,
+            Ten NVARCHAR(120) NOT NULL,
+            GiaDuKien DECIMAL(18,2) NULL,
+            DonVi NVARCHAR(30) NOT NULL,
+            LoaiMon NVARCHAR(30) NOT NULL,
+            Nhom NVARCHAR(60) NOT NULL CONSTRAINT DF_DongAi_Nhom DEFAULT(N''),
+            MonAnId INT NULL,
+            CONSTRAINT FK_DongAi_Phien FOREIGN KEY(PhienNhanDienId) REFERENCES dbo.PhienNhanDienThucDons(Id) ON DELETE CASCADE,
+            CONSTRAINT FK_DongAi_Mon FOREIGN KEY(MonAnId) REFERENCES dbo.MonAns(Id),
+            CONSTRAINT CK_DongAi_Gia CHECK(GiaDuKien IS NULL OR GiaDuKien >= 0),
+            CONSTRAINT CK_DongAi_Loai CHECK(LoaiMon IN(N'Món ăn',N'Đồ uống',N'Chưa rõ'))
+        );
+    IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DongAi_Phien' AND object_id=OBJECT_ID(N'dbo.DongNhanDienThucDons'))
+        CREATE INDEX IX_DongAi_Phien ON dbo.DongNhanDienThucDons(PhienNhanDienId);
+
+    COMMIT TRANSACTION;
+    PRINT N'Đã nâng cấp quan hệ dữ liệu và bảng AI. Không xóa bản ghi cũ.';
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+GO
+
+
+PRINT N'ENKANOMIYA: Hoàn thành bước 4/6.';
+GO
+
+
+-- ===============================================================================
+-- BUOC 5/6: 05 - BỔ SUNG 6 NGUYÊN LIỆU VÀ PHIẾU NHẬP DEMO
+-- NGUON: 02_DuLieuMauNguyenLieu_TuyChon.sql
+-- SHA256 NGUON: 3d1cb27d44d82e5e35e0f840f2dbc6b4e1f2421d7673b1c928cfd749afe90226
+-- ===============================================================================
+
+-- ENKANOMIYA - DỮ LIỆU MINH HỌA KHO CƠ BẢN, CHỈ CHẠY TRÊN DATABASE DEMO.
+-- Chạy sau script 01. Script không xóa dữ liệu có sẵn.
+-- Không ghi phiếu mua hàng, nhà cung cấp hoặc chuyển kho từ chi nhánh khác.
+USE [Enkanomiya_Test];
+GO
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    -- Chỉ thêm những nguyên liệu chưa có mã tương ứng.
+    INSERT INTO dbo.NguyenVatLieux(Ma, Ten, DonVi, DonViQuyDoi, TyLeQuyDoi, GiaDonVi)
+    SELECT mau.Ma, mau.Ten, mau.DonVi, mau.DonViQuyDoi, mau.TyLe, mau.Gia
+    FROM (VALUES
+        (N'NVL001', N'Gạo', N'kg', N'g', 1000.0, 23000.0),
+        (N'NVL002', N'Thịt bò', N'kg', N'g', 1000.0, 210000.0),
+        (N'NVL003', N'Cà phê', N'kg', N'g', 1000.0, 185000.0),
+        (N'NVL004', N'Đường', N'kg', N'g', 1000.0, 19000.0),
+        (N'NVL005', N'Sữa tươi', N'lít', N'ml', 1000.0, 29000.0),
+        (N'NVL006', N'Rau cải', N'kg', N'g', 1000.0, 25000.0)
+    ) AS mau(Ma, Ten, DonVi, DonViQuyDoi, TyLe, Gia)
+    WHERE NOT EXISTS (SELECT 1 FROM dbo.NguyenVatLieux AS nl WHERE nl.Ma = mau.Ma);
+
+    -- Tạo một phiếu nhập DEMO nếu đã có tài khoản Quản lý và chưa có phiếu.
+    DECLARE @QuanLyId INT = (SELECT TOP 1 Id FROM dbo.NhanViens WHERE VaiTro = N'QuanLy' ORDER BY Id);
+    IF @QuanLyId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.PhieuKhos WHERE SoPhieu = N'MAU-KHO-001')
+    BEGIN
+        INSERT INTO dbo.PhieuKhos(SoPhieu, Loai, Ngay, GhiChu, Nguon, NhanVienId)
+        VALUES (N'MAU-KHO-001', N'Nhập', SYSDATETIME(), N'Phiếu nhập minh họa', N'Thủ công', @QuanLyId);
+
+        DECLARE @PhieuId INT = CONVERT(INT, SCOPE_IDENTITY());
+        INSERT INTO dbo.ChiTietPhieuKhos(PhieuKhoId, NguyenVatLieuId, SoLuong, DonGia)
+        SELECT @PhieuId, nl.Id, mau.SoLuong, nl.GiaDonVi
+        FROM (VALUES (N'NVL001', 30.0), (N'NVL002', 10.0),
+                     (N'NVL003', 8.0), (N'NVL004', 12.0),
+                     (N'NVL005', 20.0), (N'NVL006', 15.0)) AS mau(Ma, SoLuong)
+        JOIN dbo.NguyenVatLieux AS nl ON nl.Ma = mau.Ma;
+    END;
+
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+GO
+
+
+PRINT N'ENKANOMIYA: Hoàn thành bước 5/6.';
+GO
+
+
+-- ===============================================================================
+-- BUOC 6/6: 06 - KIỂM TRA TOÀN VẸN SAU NÂNG CẤP
+-- NGUON: 04_KiemTraToanVen_SauNangCap.sql
+-- SHA256 NGUON: 9b61cf6e65e462e98b2262924a614f8032e6caae9d94d1c37d261c3730a50bda
+-- ===============================================================================
+
+-- ENKANOMIYA: KIỂM TRA TOÀN VẸN CSDL SAU KHI NÂNG CẤP.
+-- Đây là truy vấn CHỈ ĐỌC. Không tạo, sửa hoặc xóa dữ liệu.
+-- Chạy SAU script 03 trong SQL Server Management Studio.
+USE [Enkanomiya_Test];
+GO
+SET NOCOUNT ON;
+
+-- Kiểm tra tồn tại các bảng và cột bắt buộc.
+IF OBJECT_ID(N'dbo.VaiTros',N'U') IS NULL
+ OR OBJECT_ID(N'dbo.PhienNhanDienThucDons',N'U') IS NULL
+ OR OBJECT_ID(N'dbo.DongNhanDienThucDons',N'U') IS NULL
+ OR COL_LENGTH('dbo.BanAns', 'KhuVucId') IS NULL
+    THROW 51100, N'Thiếu bảng hoặc cột từ script 03.', 1;
+
+-- Không được có nhân viên hoặc quyền không hợp lệ.
+IF EXISTS (SELECT 1 FROM dbo.NhanViens n LEFT JOIN dbo.VaiTros v ON n.VaiTro=v.Ma WHERE v.Ma IS NULL)
+ OR EXISTS (SELECT 1 FROM dbo.NhanVienVaiTros n LEFT JOIN dbo.VaiTros v ON n.VaiTro=v.Ma WHERE v.Ma IS NULL)
+    THROW 51101, N'Phát hiện vai trò không hợp lệ.', 1;
+
+-- Mỗi bàn phải tham chiếu khu vực và tên/tầng phải đồng bộ trong giai đoạn tương thích.
+IF EXISTS (SELECT 1 FROM dbo.BanAns b
+    LEFT JOIN dbo.KhuVucNhaHangs k ON k.Id=b.KhuVucId
+    WHERE k.Id IS NULL OR b.KhuVuc<>k.Ten OR b.Tang<>k.Tang)
+    THROW 51102, N'Có bàn chưa liên kết khu vực hoặc dữ liệu trùng lặp chưa đồng bộ.', 1;
+
+-- Không được có thành phần combo trùng, mã món trùng, dòng nhận diện mồ côi.
+IF EXISTS (SELECT 1 FROM dbo.ThanhPhanCombos GROUP BY ComboId,MonThanhPhanId HAVING COUNT(*)>1)
+ OR EXISTS (SELECT 1 FROM dbo.MonAns WHERE MaMon IS NOT NULL GROUP BY MaMon HAVING COUNT(*)>1)
+ OR EXISTS (SELECT 1 FROM dbo.DongNhanDienThucDons d
+    LEFT JOIN dbo.PhienNhanDienThucDons p ON p.Id=d.PhienNhanDienId WHERE p.Id IS NULL)
+    THROW 51103, N'Phát hiện dữ liệu trùng hoặc dòng AI mồ côi.', 1;
+
+-- Kiểm tra ĐỦ 6 khóa ngoại trước, tránh tình huống thiếu FK mà truy vấn trả về 0 lỗi.
+IF (SELECT COUNT_BIG(*) FROM sys.foreign_keys WHERE name IN (
+    N'FK_NhanViens_VaiTros',N'FK_NhanVienVaiTros_VaiTros',
+    N'FK_BanAns_KhuVucNhaHangs',N'FK_PhienAi_NhanVien',
+    N'FK_DongAi_Phien',N'FK_DongAi_Mon')) <> 6
+    THROW 51105, N'Thiếu khóa ngoại cần thiết sau khi nâng cấp.', 1;
+
+-- Các khóa ngoại vừa thêm phải đang được SQL Server tin cậy và không bị vô hiệu.
+IF EXISTS (SELECT 1 FROM sys.foreign_keys
+    WHERE name IN (N'FK_NhanViens_VaiTros',N'FK_NhanVienVaiTros_VaiTros',
+                   N'FK_BanAns_KhuVucNhaHangs',N'FK_PhienAi_NhanVien',
+                   N'FK_DongAi_Phien',N'FK_DongAi_Mon')
+      AND (is_disabled=1 OR is_not_trusted=1))
+    THROW 51104, N'Có khóa ngoại bị tắt hoặc chưa được SQL Server xác thực.', 1;
+
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name=N'CK_BanAns_PhaiCoKhuVuc'
+    AND parent_object_id=OBJECT_ID(N'dbo.BanAns') AND is_disabled=0 AND is_not_trusted=0)
+    THROW 51106, N'Ràng buộc bắt buộc khu vực cho bàn đang thiếu hoặc bị vô hiệu.', 1;
+
+-- Kết quả tổng hợp, dùng để đối chiếu với phiếu kiểm thử.
+SELECT N'VaiTros' AS Bang,COUNT_BIG(*) AS SoBanGhi FROM dbo.VaiTros
+UNION ALL SELECT N'NhanViens',COUNT_BIG(*) FROM dbo.NhanViens
+UNION ALL SELECT N'KhuVucNhaHangs',COUNT_BIG(*) FROM dbo.KhuVucNhaHangs
+UNION ALL SELECT N'BanAns',COUNT_BIG(*) FROM dbo.BanAns
+UNION ALL SELECT N'MonAns',COUNT_BIG(*) FROM dbo.MonAns
+UNION ALL SELECT N'PhienNhanDienThucDons',COUNT_BIG(*) FROM dbo.PhienNhanDienThucDons
+UNION ALL SELECT N'DongNhanDienThucDons',COUNT_BIG(*) FROM dbo.DongNhanDienThucDons;
+SELECT fk.name,OBJECT_NAME(fk.parent_object_id) AS BangCon,
+       fk.is_disabled,fk.is_not_trusted
+FROM sys.foreign_keys fk
+WHERE fk.name IN (N'FK_NhanViens_VaiTros',N'FK_NhanVienVaiTros_VaiTros',
+    N'FK_BanAns_KhuVucNhaHangs',N'FK_PhienAi_NhanVien',N'FK_DongAi_Phien',N'FK_DongAi_Mon')
+ORDER BY fk.name;
+PRINT N'PASS: Các điều kiện toàn vẹn được kiểm tra bằng SQL Server.';
+GO
+
+
+PRINT N'ENKANOMIYA: Hoàn thành bước 6/6.';
+GO
+
+
+-- ===============================================================================
+-- BUOC 07: KIEM TRA KET QUA CAI DAT DE TEST HE THONG ENKANOMIYA
+-- ===============================================================================
+USE [Enkanomiya_Test];
+GO
+SET NOCOUNT ON;
+
+DECLARE @DanhSachBang TABLE (Ten SYSNAME NOT NULL PRIMARY KEY);
+INSERT INTO @DanhSachBang (Ten) VALUES
+    (N'NhanViens'),
+    (N'BanAns'),
+    (N'MonAns'),
+    (N'KhachHangs'),
+    (N'DatChos'),
+    (N'ChiTietDatChos'),
+    (N'DonHangs'),
+    (N'ChiTietDons'),
+    (N'CaLamViecs'),
+    (N'HoaDons'),
+    (N'ThuTiens'),
+    (N'KhuyenMais'),
+    (N'ChiPhis'),
+    (N'GiaoDichQuys'),
+    (N'KhuVucNhaHangs'),
+    (N'NguyenVatLieux'),
+    (N'DinhLuongMons'),
+    (N'ThanhPhanCombos'),
+    (N'PhieuKhos'),
+    (N'ChiTietPhieuKhos'),
+    (N'NhanVienVaiTros'),
+    (N'CauHinhNhaHangs'),
+    (N'HoiThoais'),
+    (N'TinNhans'),
+    (N'NhatKyThaoTacs'),
+    (N'VaiTros'),
+    (N'PhienNhanDienThucDons'),
+    (N'DongNhanDienThucDons');
+
+-- Kiểm tra đầy đủ 28 bảng nghiệp vụ được định nghĩa trong 6 file nguồn.
+IF EXISTS (
+    SELECT 1 FROM @DanhSachBang AS d
+    WHERE OBJECT_ID(N'dbo.' + d.Ten, N'U') IS NULL
+)
+BEGIN
+    SELECT d.Ten AS BangConThieu
+    FROM @DanhSachBang AS d
+    WHERE OBJECT_ID(N'dbo.' + d.Ten, N'U') IS NULL;
+    THROW 52001, N'Thiếu bảng sau khi gộp script. Không sử dụng database test này.', 1;
+END;
+
+-- Kiểm tra toàn bộ khóa ngoại của database thử nghiệm đều được bật và xác thực.
+IF EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE is_disabled = 1 OR is_not_trusted = 1
+)
+    THROW 52002, N'Có khóa ngoại đang tắt hoặc chưa được xác thực.', 1;
+
+-- Kiểm tra các ràng buộc CHECK không bị vô hiệu hoặc chưa xác thực.
+IF EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE is_disabled = 1 OR is_not_trusted = 1
+)
+    THROW 52003, N'Có ràng buộc CHECK đang tắt hoặc chưa được xác thực.', 1;
+
+-- Kiểm tra tài khoản, thực đơn, bàn, vai trò và nguyên vật liệu demo.
+IF (SELECT COUNT(*) FROM dbo.VaiTros) <> 6
+    THROW 52004, N'Danh mục vai trò phải có đúng 6 vai trò nội bộ.', 1;
+IF (SELECT COUNT(*) FROM dbo.NhanViens) < 6
+    THROW 52005, N'Thiếu tài khoản demo.', 1;
+IF (SELECT COUNT(*) FROM dbo.BanAns) < 24
+    THROW 52006, N'Thiếu 24 bàn demo.', 1;
+IF (SELECT COUNT(*) FROM dbo.MonAns) < 12
+    THROW 52007, N'Thiếu 12 món demo.', 1;
+IF (SELECT COUNT(*) FROM dbo.NguyenVatLieux) < 6
+    THROW 52008, N'Thiếu 6 nguyên vật liệu demo.', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.PhieuKhos WHERE SoPhieu = N'MAU-KHO-001')
+    THROW 52009, N'Thiếu phiếu nhập kho demo.', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.DonHangs WHERE Ma LIKE N'MAU50-%')
+    THROW 52010, N'Thiếu dữ liệu Order demo MAU50.', 1;
+
+-- Lệnh đọc dữ liệu kiểm tra, không thay đổi dữ liệu nghiệp vụ.
+SELECT DB_NAME() AS DatabaseDangDung,
+       (SELECT COUNT(*) FROM @DanhSachBang) AS SoBangYeuCau,
+       (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped = 0) AS SoBangThucTe,
+       (SELECT COUNT(*) FROM sys.foreign_keys) AS SoKhoaNgoai,
+       (SELECT COUNT(*) FROM sys.check_constraints) AS SoRangBuocKiemTra;
+
+SELECT N'NhanViens' AS Bang, COUNT_BIG(*) AS SoBanGhi FROM dbo.NhanViens
+UNION ALL SELECT N'VaiTros', COUNT_BIG(*) FROM dbo.VaiTros
+UNION ALL SELECT N'NhanVienVaiTros', COUNT_BIG(*) FROM dbo.NhanVienVaiTros
+UNION ALL SELECT N'BanAns', COUNT_BIG(*) FROM dbo.BanAns
+UNION ALL SELECT N'MonAns', COUNT_BIG(*) FROM dbo.MonAns
+UNION ALL SELECT N'KhachHangs', COUNT_BIG(*) FROM dbo.KhachHangs
+UNION ALL SELECT N'DonHangs', COUNT_BIG(*) FROM dbo.DonHangs
+UNION ALL SELECT N'HoaDons', COUNT_BIG(*) FROM dbo.HoaDons
+UNION ALL SELECT N'NguyenVatLieux', COUNT_BIG(*) FROM dbo.NguyenVatLieux
+UNION ALL SELECT N'PhieuKhos', COUNT_BIG(*) FROM dbo.PhieuKhos
+UNION ALL SELECT N'PhienNhanDienThucDons', COUNT_BIG(*) FROM dbo.PhienNhanDienThucDons
+UNION ALL SELECT N'DongNhanDienThucDons', COUNT_BIG(*) FROM dbo.DongNhanDienThucDons;
+
+PRINT N'PASS: Đã tạo 28 bảng và dữ liệu demo; đã kiểm tra khóa ngoại, CHECK và các dữ liệu nền.';
+PRINT N'Bước tiếp theo: đổi tên database trong appsettings.json thành Enkanomiya_Test rồi chạy ứng dụng ASP.NET Core.';
+GO

@@ -74,10 +74,10 @@
         mon.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) + " đ" +
         (string.IsNullOrWhiteSpace(mon.DonVi) ? "" : "/" + mon.DonVi.Trim().ToLowerInvariant());
 
-    // Chỉ dùng ảnh món khi file thật sự tồn tại trong wwwroot/images/mon-an, tránh ảnh vỡ.
+    // Chỉ dùng ảnh món khi file thật sự tồn tại (ảnh mẫu trong images/mon-an hoặc ảnh Quản lý tải lên trong images/mon), tránh ảnh vỡ.
     private bool CoAnhMon(MonAn mon) =>
-        !string.IsNullOrWhiteSpace(mon.Anh) &&
-        System.IO.File.Exists(System.IO.Path.Combine(MoiTruong.WebRootPath, "images", "mon-an", System.IO.Path.GetFileName(mon.Anh)));
+        QuanLyNhaHangMVC.Util.TapTinUtil.DuongDanFileAnhMon(mon.Anh, MoiTruong.WebRootPath) is { } duongDanFile &&
+        System.IO.File.Exists(duongDanFile);
 
     // Ảnh bìa riêng của nhóm nếu có file td-nhom-{ma}.jpg, ngược lại dùng ảnh bìa mặc định.
     private string AnhBiaNhom(string ma) =>
@@ -184,7 +184,7 @@
                         <article class="khach-td-mon" data-hieu-ung="len">
                             @if (CoAnhMon(mon))
                             {
-                                <img class="khach-td-mon-anh" src="~/images/mon-an/@System.IO.Path.GetFileName(mon.Anh)" alt="@mon.Ten" loading="lazy" />
+                                <img class="khach-td-mon-anh" src="@QuanLyNhaHangMVC.Util.TapTinUtil.DuongDanAnhMon(mon.Anh)" alt="@mon.Ten" loading="lazy" />
                             }
                             else
                             {
@@ -199,7 +199,7 @@
                     {
                         <article class="khach-td-mon-noi-bat" data-hieu-ung="phong">
                             <span class="khach-td-nhan-nen-thu">Nên thử</span>
-                            <img src="~/images/mon-an/@System.IO.Path.GetFileName(monNoiBat.Anh)" alt="@monNoiBat.Ten" loading="lazy" />
+                            <img src="@QuanLyNhaHangMVC.Util.TapTinUtil.DuongDanAnhMon(monNoiBat.Anh)" alt="@monNoiBat.Ten" loading="lazy" />
                             <div class="khach-td-mon-noi-bat-chu">
                                 <h3>@monNoiBat.Ten</h3>
                                 @if (!string.IsNullOrWhiteSpace(monNoiBat.TenNgonNguKhac)) { <p class="khach-td-mon-phu" lang="en">@monNoiBat.TenNgonNguKhac</p> }

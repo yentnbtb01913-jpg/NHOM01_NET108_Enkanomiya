@@ -21,7 +21,7 @@
         </div>
         <input class="filter-box" data-filter-target="foodcards" placeholder="Nhập mã / Tên món cần tìm..."><div class="food-grid" id="foodcards">@foreach(var m in mons){
             <article class="food-card" data-filter-value="@m.Ten @m.Nhom" data-food-type="@((m.Nhom=="Đồ uống")?"drinks":m.Nhom=="Khác"?"other":"food")">
-                <div class="food-image">@if(!string.IsNullOrEmpty(m.Anh)){<img src="~/images/mon-an/@m.Anh" alt="@m.Ten">}else{<span>Món</span>}
+                <div class="food-image">@if(!string.IsNullOrEmpty(m.Anh)){<img src="@QuanLyNhaHangMVC.Util.TapTinUtil.DuongDanAnhMon(m.Anh)" alt="@m.Ten">}else{<span>Món</span>}
                 </div>
                 <strong>@m.Ten</strong><span>@m.Nhom · @m.Gia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</span><form asp-action="ThemMon" method="post">
                     <input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="monId" value="@m.Id"><input type="number" name="soLuong" value="1" min="1" aria-label="Số lượng"><input name="ghiChu" placeholder="Ghi chú chế biến"><button class="primary" disabled="@(m.HetMon||!active)">@(m.HetMon?"Hết nguyên liệu":"Chọn món")</button></form>

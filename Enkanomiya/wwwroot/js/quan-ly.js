@@ -18,6 +18,19 @@
         }
     }
 
+    // Chọn nhóm món trong ô "Nhóm thực đơn" (danh sách lấy từ Danh mục › Nhóm món).
+    // Món cũ mang tên nhóm chưa có trong danh sách thì thêm tạm lựa chọn đó để không mất nhóm khi lưu.
+    function chonNhomMon(form, tenNhom, themNeuThieu) {
+        const o = form.elements.namedItem('nhom');
+        if (!o || !tenNhom) return false;
+        const luaChon = [...o.options].find(x => x.value.toLocaleLowerCase('vi') === String(tenNhom).toLocaleLowerCase('vi'));
+        if (luaChon) { o.value = luaChon.value; return true; }
+        if (!themNeuThieu) return false;
+        o.add(new Option(tenNhom, tenNhom));
+        o.value = tenNhom;
+        return true;
+    }
+
     // Chuyển dữ liệu SQL sang dạng tên trường của biểu mẫu món.
     function hienThiLoaiMon() {
         const form = document.getElementById('form-mon');
@@ -38,7 +51,9 @@
         if (form.elements.namedItem('id').value === '0') {
             form.elements.namedItem('donVi').value = loai === 'Đồ uống' ? 'Ly' : loai === 'Combo' ? 'Combo' : loai === 'Khác' ? 'Cái' : 'Suất';
             form.elements.namedItem('khuCheBien').value = loai === 'Đồ uống' ? 'Bar' : 'Bếp';
-            form.elements.namedItem('nhom').value = loai === 'Đồ uống' ? 'Đồ uống' : loai === 'Khác' ? 'Khác' : 'Món ăn';
+            // Món mới: gợi ý nhóm cùng tên với loại món nếu danh mục có, không thì giữ nhóm đầu danh sách.
+            const oNhom = form.elements.namedItem('nhom');
+            if (!chonNhomMon(form, loai === 'Đồ uống' ? 'Đồ uống' : loai === 'Khác' ? 'Khác' : 'Món ăn', false) && oNhom && oNhom.selectedIndex < 0) oNhom.selectedIndex = 0;
         }
     }
 
@@ -85,7 +100,16 @@
     }
 
     // Cập nhật phần xem trước ảnh, không tải file người dùng lên cho đến lúc bấm Cất.
+    // Cùng quy tắc với TapTinUtil.DuongDanAnhMon: tên file ảnh mẫu nằm trong /images/mon-an,
+    // ảnh tải lên đã là đường dẫn "/images/mon/...", ảnh vừa chọn là blob: để xem trước.
+    function duongDanAnhMon(anh) {
+        if (!anh) return '';
+        if (/^(blob:|data:|\/images\/)/i.test(anh)) return anh;
+        return '/images/mon-an/' + String(anh).split(/[\\/]/).pop();
+    }
+
     function datAnhXemTruoc(duongDan) {
+        duongDan = duongDanAnhMon(duongDan);
         const anh = document.getElementById('anh-xem-truoc');
         const macDinh = document.getElementById('anh-mac-dinh');
         if (!anh || !macDinh) return;
@@ -133,6 +157,7 @@
             laMonDacTrung: mon.LaMonDacTrung, thayDoiTheoThoiGia: mon.ThayDoiTheoThoiGia,
             khongHienThiTrenThucDon: mon.KhongHienThiTrenThucDon
         });
+        chonNhomMon(form, mon.Nhom, true);
         datAnhXemTruoc(mon.Anh || '');
         document.getElementById('tieu-de-hop-mon').textContent = `Sửa món: ${mon.Ten}`;
         hienThiLoaiMon();
@@ -419,6 +444,20 @@
             formMon.elements.namedItem('xoaAnh').value = 'false';
         }
     });
+    // Thêm/Sửa món: dữ liệu hợp lệ thì hỏi xác nhận bằng popup chung (giao-dien.js) trước khi lưu.
+    // Gắn trực tiếp lên form để chạy trước bộ xác nhận chung ở cấp document.
+    const formMonXacNhan = document.getElementById('form-mon');
+    formMonXacNhan?.addEventListener('submit', e => {
+        if (formMonXacNhan.dataset.daXacNhan === '1') return;
+        delete formMonXacNhan.dataset.confirm;
+        // Còn trường chưa hợp lệ thì để util.js báo lỗi, chưa hỏi xác nhận.
+        if (!formMonXacNhan.checkValidity()) return;
+        const ten = formMonXacNhan.elements.namedItem('ten').value.trim();
+        const laSua = formMonXacNhan.elements.namedItem('id').value !== '0';
+        const them = e.submitter?.value === 'true' ? ' rồi mở popup để thêm món tiếp theo' : '';
+        formMonXacNhan.dataset.confirm = laSua ? `Lưu thay đổi món "${ten}"${them}?` : `Thêm món "${ten}" vào thực đơn${them}?`;
+    });
+
     document.addEventListener('submit', e => {
         if (e.target.id !== 'form-phieu-kho') return;
         const dongChuaChon = [...e.target.querySelectorAll('#danh-sach-phieu-kho .enka-kho-hang')]
@@ -691,21 +730,25 @@
             const nutSuaDong = layDongChon()?.querySelector('[data-sua-mon]');
             if (nutSuaDong) await suaMon(nutSuaDong);
         });
-        nutNhanBan?.addEventListener('click', () => {
-            const dong = layDongChon();
-            if (!dong || !tienIch.xacNhan('Nhân bản món đang chọn?')) return;
-            const form = document.getElementById('form-nhan-ban-mon');
+        // Nhân bản / Xóa hỏi xác nhận bằng popup chung của hệ thống (giao-dien.js), không dùng hộp thoại trình duyệt.
+        const tenMonCuaDong = dong => dong.cells[1]?.textContent.trim() || 'đang chọn';
+        function guiFormMon(idForm, dong) {
+            const form = document.getElementById(idForm);
             form.elements.namedItem('id').value = dong.dataset.monId;
             tienIch.hienThiDangTai('Đang lấy dữ liệu...');
             form.requestSubmit();
+        }
+        nutNhanBan?.addEventListener('click', () => {
+            const dong = layDongChon();
+            if (!dong) return;
+            window.moXacNhanNghiepVu(`Nhân bản món "${tenMonCuaDong(dong)}"? Bản sao giữ nguyên giá, nhóm, định lượng và các cấu hình của món.`,
+                () => guiFormMon('form-nhan-ban-mon', dong));
         });
         nutXoa?.addEventListener('click', () => {
             const dong = layDongChon();
-            if (!dong || !tienIch.xacNhan('Xóa món đang chọn khỏi danh mục bán?')) return;
-            const form = document.getElementById('form-xoa-mon');
-            form.elements.namedItem('id').value = dong.dataset.monId;
-            tienIch.hienThiDangTai('Đang lấy dữ liệu...');
-            form.requestSubmit();
+            if (!dong) return;
+            window.moXacNhanNghiepVu(`Xóa món "${tenMonCuaDong(dong)}" khỏi danh mục bán? Lịch sử đơn hàng của món vẫn được giữ.`,
+                () => guiFormMon('form-xoa-mon', dong));
         });
 
         taiDuLieu(1);

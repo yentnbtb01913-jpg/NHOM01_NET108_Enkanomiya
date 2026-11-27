@@ -1,0 +1,74 @@
+/* ===========================================================================
+   ENKANOMIYA - DANH MỤC › NHÓM MÓN
+   Bố cục trang dùng lại khung trang Thực đơn (đường dẫn, thanh công cụ, lưới, chân lưới).
+   ======================================================================== */
+/* Danh sách nhóm ít cột nên vùng nội dung giữ đủ bề ngang như trang Thực đơn, không co theo bảng. */
+.enka-khung-noi-bo:has(.nm) > .enka-vung-noi-bo { width: 100%; }
+.nm-dau-muc { padding: 8px 12px 6px; border-bottom: 1px solid #e3e8eb; }
+.nm-dau-muc p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; color: #5a6b75; font-size: 13px; }
+
+/* Lưới danh sách nhóm */
+.nm-vung-bang { min-height: 360px; }
+#bang-nhom-mon { min-width: 720px; }
+#bang-nhom-mon th { white-space: nowrap; }
+#bang-nhom-mon .cot-ma { width: 150px; }
+#bang-nhom-mon th:nth-child(2) { min-width: 220px; }
+#bang-nhom-mon .cot-so { width: 150px; text-align: right; }
+#bang-nhom-mon td.cot-so { padding-right: 14px; font-variant-numeric: tabular-nums; }
+#bang-nhom-mon tbody tr[data-nm-id] { cursor: pointer; }
+#bang-nhom-mon tbody tr.enka-dong-duoc-chon td { background: #cfe8f5 !important; }
+#bang-nhom-mon tbody tr[hidden] { display: none; }
+#bang-nhom-mon tbody tr:focus-visible { outline: 2px solid #0972b8; outline-offset: -2px; }
+#bang-nhom-mon td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; height: auto; }
+.nm-khong-ket-qua td { padding: 24px !important; color: #7a8a93; text-align: center; }
+.nm-ghi-chu { color: #4a5c68; white-space: normal !important; min-width: 220px; line-height: 1.5 !important; }
+
+/* ===== Popup Thêm/Sửa/Xem nhóm món (theo mẫu popup chuẩn của hệ thống) ===== */
+.enka-popup-cua-so.nm-cua-so { width: min(760px, 100%); }
+.enka-popup-cua-so.nm-cua-so-giup { width: min(620px, 100%); }
+.nm-than { padding: 14px 16px; }
+.nm-luoi-truong { display: grid; grid-template-columns: 140px minmax(0, 1fr) 150px minmax(0, 1fr); gap: 9px 12px; align-items: center; }
+.nm-luoi-truong .nm-nhan-truong { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 2px; margin: 0; color: #333; font-size: 13px; font-weight: 400; text-align: left; white-space: nowrap; }
+.nm-nhan-truong .enka-bat-buoc { margin-left: 3px; color: #d0021b; font-weight: 400; }
+.nm-o-nhap { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.nm-o-nhap.nm-o-rong { grid-column: span 3; }
+.nm-o-nhap input, .nm-o-nhap textarea {
+    width: 100%; min-height: 28px; padding: 3px 8px; border: 1px solid #b9c4cb; border-radius: 2px; background: #fff; font-family: inherit; font-size: 13px;
+}
+.nm-o-nhap input[type=number] { max-width: 150px; text-align: right; }
+.nm-o-nhap input:focus, .nm-o-nhap textarea:focus { border-color: #0972b8; outline: none; box-shadow: 0 0 0 2px rgba(9, 114, 184, .15); }
+.nm-o-nhap input[readonly], .nm-o-nhap textarea[readonly] { background: #f5f7f8; color: #333; }
+.nm-o-nhap textarea { resize: vertical; min-height: 52px; }
+.nm-o-nhap .co-loi { border-color: #d9534f !important; background: #fff6f5 !important; }
+
+.nm-canh-bao { margin: 12px 0 0; padding: 8px 11px; border-left: 3px solid #e8a33d; background: #fff8e6; color: #6b4a10; font-size: 12.5px; line-height: 1.55; }
+.nm-canh-bao[hidden] { display: none; }
+
+.nm-the { margin-top: 12px; }
+.nm-the-noi-dung { padding-top: 8px; }
+.nm-luoi-mon { max-height: 260px; overflow: auto; }
+.nm-luoi-mon table { min-width: 520px; }
+.nm-luoi-mon .cot-tien { width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
+.nm-luoi-mon .enka-luoi-trong[hidden] { display: none; }
+.nm-het-mon td { color: #8b979e; }
+.nm-nhan-het { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #fdecea; color: #b3261e; font-size: 11px; font-weight: 600; }
+.nm-ghi-chu-the { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: #5a6b75; font-size: 12.5px; }
+
+.nm-chan { justify-content: space-between; }
+.nm-chan .enka-nut { display: inline-flex; align-items: center; gap: 6px; }
+.nm-chan .bt { width: 15px; height: 15px; }
+
+/* Hướng dẫn */
+.nm-giup { font-size: 13px; color: #2c3e48; line-height: 1.55; }
+.nm-giup h3 { margin: 4px 0 6px; color: #0972b8; font-size: 14px; }
+.nm-giup h3:not(:first-child) { margin-top: 14px; }
+.nm-giup dl { margin: 0; }
+.nm-giup dt { font-weight: 700; }
+.nm-giup dd { margin: 0 0 6px 14px; }
+.nm-giup ul { margin: 0; padding-left: 18px; }
+
+@media (max-width: 760px) {
+    .nm-luoi-truong { grid-template-columns: 130px minmax(0, 1fr); }
+    .nm-o-nhap.nm-o-rong { grid-column: span 1; }
+    .nm-chan { flex-wrap: wrap; }
+}

@@ -41,4 +41,25 @@ public static class TapTinUtil
         await luong.CopyToAsync(dich);
         return "/images/mon/" + tenFile;
     }
+
+    // MonAn.Anh có 2 dạng: tên file của ảnh mẫu (nằm trong wwwroot/images/mon-an)
+    // hoặc đường dẫn "/images/mon/..." do LuuAnhMonAsync trả về khi Quản lý tải ảnh lên.
+    // Hàm này đổi cả 2 dạng thành đường dẫn web để mọi màn hình hiển thị cùng một cách.
+    public static string? DuongDanAnhMon(string? anh)
+    {
+        if (string.IsNullOrWhiteSpace(anh)) return null;
+        var giaTri = anh.Trim().Replace('\\', '/');
+        // Chỉ nhận đường dẫn trong thư mục ảnh của hệ thống, không cho "..".
+        if (giaTri.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) && !giaTri.Contains(".."))
+            return giaTri;
+        return "/images/mon-an/" + Path.GetFileName(giaTri);
+    }
+
+    // Đường dẫn file thật trên ổ đĩa của ảnh món, dùng để kiểm tra ảnh còn tồn tại trước khi hiển thị.
+    public static string? DuongDanFileAnhMon(string? anh, string thuMucWwwroot)
+    {
+        var duongDan = DuongDanAnhMon(anh);
+        return duongDan == null ? null
+            : Path.Combine(thuMucWwwroot, duongDan.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+    }
 }

@@ -204,6 +204,9 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         ViewBag.ComboMap = await db.ThanhPhanCombos
             .Select(x => new { x.ComboId, x.MonThanhPhanId, x.SoLuong })
             .ToListAsync();
+        // Ô "Nhóm thực đơn" của popup món lấy từ Danh mục › Nhóm món (tự bổ sung nhóm đang có trong thực đơn).
+        await NhomMonUtil.DongBoTuThucDonAsync(db);
+        ViewBag.DsNhomMon = await NhomMonUtil.LayDanhSachTenAsync(db);
         return View(new List<MonAn>());
     }
 

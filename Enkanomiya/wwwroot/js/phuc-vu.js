@@ -128,19 +128,57 @@
         veNhap();
     }
 
-    // Lọc nhanh danh sách món theo tab và theo từ khóa, không tải lại màn hình POS.
+    // Cột nhóm món bên trái lưới món (Danh mục › Nhóm món). Tên nhóm so khớp không phân biệt hoa thường.
+    const vungMon = document.querySelector('[data-pv-vung-mon]');
+    const chuThuong = s => String(s || '').trim().toLocaleLowerCase('vi');
+    const cacNutNhom = () => [...document.querySelectorAll('[data-pv-nhom]')];
+    function chonNhom(nutNhom) {
+        cacNutNhom().forEach(nut => {
+            const dangChon = nut === nutNhom;
+            nut.classList.toggle('dang-chon', dangChon);
+            nut.setAttribute('aria-pressed', dangChon ? 'true' : 'false');
+        });
+    }
+
+    // Lọc nhanh danh sách món theo tab, theo nhóm và theo từ khóa, không tải lại màn hình POS.
     function locMon() {
         const loai = document.querySelector('.phuc-vu-tab-mon button.dang-chon')?.dataset.phucVuLoai || 'tatca';
         const tuKhoa = document.getElementById('phuc-vu-tim-mon')?.value || '';
         const cacThe = [...(luoiMon?.querySelectorAll('[data-phuc-vu-mon]') || [])];
+        // "Đặc trưng" lấy theo cờ món đặc trưng do Quản lý đánh dấu trong thực đơn.
+        const duocTheoLoai = theMon => loai === 'tatca' || (loai === 'dac-trung' ? theMon.dataset.phucVuDacTrung === '1' : theMon.dataset.phucVuLoaiMon === loai);
+        // Cột nhóm chỉ hiện các nhóm có món thuộc tab đang chọn; nhóm đang chọn bị ẩn thì quay về "Tất cả".
+        const nhomTrongTab = new Set(cacThe.filter(duocTheoLoai).map(theMon => chuThuong(theMon.dataset.phucVuNhom)));
+        cacNutNhom().forEach(nut => { if (nut.dataset.pvNhom) nut.hidden = !nhomTrongTab.has(chuThuong(nut.dataset.pvNhom)); });
+        let nutNhom = document.querySelector('[data-pv-nhom].dang-chon');
+        if (!nutNhom || nutNhom.hidden) { nutNhom = document.querySelector('[data-pv-nhom=""]'); chonNhom(nutNhom); }
+        const nhom = chuThuong(nutNhom?.dataset.pvNhom);
         cacThe.forEach(theMon => {
-            // "Đặc trưng" lấy theo cờ món đặc trưng do Quản lý đánh dấu trong thực đơn.
-            const duocTheoLoai = loai === 'tatca' || (loai === 'dac-trung' ? theMon.dataset.phucVuDacTrung === '1' : theMon.dataset.phucVuLoaiMon === loai);
             const chuoiTim = theMon.dataset.phucVuTim || theMon.dataset.phucVuTen || '';
             const duocTheoTuKhoa = window.EnkaTimKiem ? window.EnkaTimKiem.khopTuKhoa(chuoiTim, tuKhoa) : chuoiTim.toLowerCase().includes(tuKhoa.trim().toLowerCase());
-            theMon.hidden = !(duocTheoLoai && duocTheoTuKhoa);
+            const duocTheoNhom = !nhom || chuThuong(theMon.dataset.phucVuNhom) === nhom;
+            theMon.hidden = !(duocTheoLoai(theMon) && duocTheoNhom && duocTheoTuKhoa);
         });
     }
+
+    // Thu gọn / mở cột nhóm; trình duyệt nhớ lựa chọn cho lần mở sau.
+    const nutThuGonNhom = document.querySelector('[data-pv-thu-gon-nhom]');
+    const khoaThuGonNhom = 'enka-phuc-vu-thu-gon-nhom';
+    function datThuGonNhom(thuGon) {
+        if (!vungMon || !nutThuGonNhom) return;
+        vungMon.classList.toggle('pv-an-nhom', thuGon);
+        nutThuGonNhom.setAttribute('aria-expanded', thuGon ? 'false' : 'true');
+        const nhan = thuGon ? 'Mở cột nhóm món' : 'Thu gọn cột nhóm món';
+        nutThuGonNhom.title = nhan;
+        nutThuGonNhom.setAttribute('aria-label', nhan);
+        nutThuGonNhom.innerHTML = bieuTuong(thuGon ? 'chevrons-right' : 'chevrons-left', 'lon');
+    }
+    nutThuGonNhom?.addEventListener('click', () => {
+        const thuGon = !vungMon.classList.contains('pv-an-nhom');
+        datThuGonNhom(thuGon);
+        try { localStorage.setItem(khoaThuGonNhom, thuGon ? '1' : '0'); } catch { /* Trình duyệt chặn lưu trữ: chỉ áp dụng cho lần này. */ }
+    });
+    try { if (localStorage.getItem(khoaThuGonNhom) === '1') datThuGonNhom(true); } catch { /* Bỏ qua khi không đọc được. */ }
 
     // Đặt các dòng nháp thành trường biểu mẫu để máy chủ kiểm tra và lưu Order thật.
     function datDuLieuGui() {
@@ -257,28 +295,78 @@
         }));
     }
 
+    // ===== Popup "Thêm món vào Order" (Order đã lưu): chọn số lượng, ghi chú rồi xác nhận thêm =====
+    const formThemMon = document.getElementById('pv-form-them-mon');
+    const oSoLuongThem = formThemMon?.elements.soLuong;
+    const docSoLuongThem = () => {
+        const so = Number(oSoLuongThem.value);
+        return Number.isInteger(so) && so >= 1 && so <= 99 ? so : 0;
+    };
+    function capNhatThanhTienThem() {
+        const so = docSoLuongThem();
+        formThemMon.querySelector('[data-pv-tm-thanh-tien]').textContent = so
+            ? dinhDangTien.format(so * Number(formThemMon.dataset.gia || 0)) + ' đ' : '—';
+    }
+    function moPopupThemMon(theMon) {
+        if (!formThemMon) return;
+        formThemMon.reset();
+        formThemMon.elements.monId.value = theMon.dataset.phucVuMon || '';
+        formThemMon.dataset.gia = theMon.dataset.phucVuGia || '0';
+        formThemMon.dataset.ten = theMon.dataset.phucVuTen || '';
+        formThemMon.querySelector('[data-pv-tm-ten]').textContent = theMon.dataset.phucVuTen || '';
+        formThemMon.querySelector('[data-pv-tm-gia]').textContent =
+            `${dinhDangTien.format(Number(theMon.dataset.phucVuGia || 0))} đ / ${theMon.dataset.phucVuDonVi || 'Suất'}`;
+        // Dùng lại ảnh của thẻ món; món chưa có ảnh thì giữ biểu tượng mặc định.
+        const oAnh = formThemMon.querySelector('[data-pv-tm-anh]');
+        const anh = theMon.querySelector('.pv-mon-anh img');
+        oAnh.innerHTML = anh ? `<img src="${anh.getAttribute('src')}" alt="">` : bieuTuong('utensils-crossed', 'lon');
+        capNhatThanhTienThem();
+        window.EnkaPopup?.mo('phuc-vu-them-mon');
+        oSoLuongThem.focus();
+        oSoLuongThem.select();
+    }
+    if (formThemMon) {
+        formThemMon.addEventListener('click', suKien => {
+            const nut = suKien.target.closest('[data-pv-tm-buoc]');
+            if (!nut) return;
+            const so = Math.min(99, Math.max(1, (docSoLuongThem() || 1) + Number(nut.dataset.pvTmBuoc)));
+            oSoLuongThem.value = so;
+            capNhatThanhTienThem();
+        });
+        oSoLuongThem.addEventListener('input', capNhatThanhTienThem);
+        // Chạy trước hộp xác nhận chung (giao-dien.js): số lượng sai thì chặn, đúng thì đặt câu hỏi xác nhận.
+        formThemMon.addEventListener('submit', suKien => {
+            if (formThemMon.dataset.daXacNhan === '1') return;
+            const so = docSoLuongThem();
+            if (!so) {
+                suKien.preventDefault();
+                suKien.stopImmediatePropagation();
+                window.EnkaUtil?.thongBao('Số lượng phải là số nguyên từ 1 đến 99.', 'loi');
+                oSoLuongThem.focus();
+                return;
+            }
+            const ghiChu = formThemMon.elements.ghiChu.value.trim();
+            formThemMon.dataset.confirm = `Thêm ${so} × ${formThemMon.dataset.ten} vào Order${ghiChu ? ` (ghi chú: ${ghiChu})` : ''}?`;
+        });
+    }
+
     // Xử lý các nút món, tab và dòng nháp bằng một điểm lắng nghe để tránh bỏ sót món mới.
     document.addEventListener('click', suKien => {
         const theMon = suKien.target.closest('[data-phuc-vu-mon]');
         if (theMon && !theMon.disabled) {
             if (dangNhapMoi) themMonNhap(theMon);
-            else {
-                const hop = document.getElementById('phuc-vu-them-mon');
-                const truongMon = document.getElementById('phuc-vu-mon-id');
-                const nhanMon = document.getElementById('phuc-vu-ten-mon-chon');
-                if (hop && truongMon && nhanMon) {
-                    truongMon.value = theMon.dataset.phucVuMon || '';
-                    nhanMon.textContent = theMon.dataset.phucVuTen || '';
-                    hop.classList.remove('hidden');
-                    hop.classList.add('enka-modal-thao-tac');
-                    hop.querySelector('[name="soLuong"]')?.focus();
-                }
-            }
+            else moPopupThemMon(theMon);
             return;
         }
         const nutLoai = suKien.target.closest('[data-phuc-vu-loai]');
         if (nutLoai) {
             document.querySelectorAll('[data-phuc-vu-loai]').forEach(nut => nut.classList.toggle('dang-chon', nut === nutLoai));
+            locMon();
+            return;
+        }
+        const nutNhom = suKien.target.closest('[data-pv-nhom]');
+        if (nutNhom) {
+            chonNhom(nutNhom);
             locMon();
             return;
         }
@@ -337,6 +425,10 @@
     });
 
     // Lọc món ngay khi nhập để thao tác gọi món không bị gián đoạn.
-    document.getElementById('phuc-vu-tim-mon')?.addEventListener('input', locMon);
+    // Đang tìm theo tên/mã thì tìm trong mọi nhóm của tab: bỏ chọn nhóm để không sót món.
+    document.getElementById('phuc-vu-tim-mon')?.addEventListener('input', suKien => {
+        if (suKien.target.value.trim()) chonNhom(document.querySelector('[data-pv-nhom=""]'));
+        locMon();
+    });
     locMon();
 })();

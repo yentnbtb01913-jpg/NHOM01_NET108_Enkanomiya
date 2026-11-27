@@ -37,6 +37,7 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<NhatKyThaoTac> NhatKyThaoTacs => Set<NhatKyThaoTac>();
     public DbSet<QuyDinhGiuBan> QuyDinhGiuBans => Set<QuyDinhGiuBan>();
     public DbSet<KhungGioGiuBan> KhungGioGiuBans => Set<KhungGioGiuBan>();
+    public DbSet<NhomMon> NhomMons => Set<NhomMon>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Các mối quan hệ nhiều-nhiều dùng bảng trung gian, tránh lưu danh sách ID dạng chuỗi.
@@ -92,6 +93,10 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
             .HasForeignKey(x => x.QuyDinhGiuBanId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<KhungGioGiuBan>().ToTable(t =>
             t.HasCheckConstraint("CK_KhungGioGiuBan_ThoiGian", "[TuGio] < [DenGio]"));
+        // Nhóm món: mã và tên đều không trùng, thứ tự không âm.
+        b.Entity<NhomMon>().HasIndex(x => x.MaNhom).IsUnique();
+        b.Entity<NhomMon>().HasIndex(x => x.TenNhom).IsUnique();
+        b.Entity<NhomMon>().ToTable(t => t.HasCheckConstraint("CK_NhomMon_ThuTu", "[ThuTu] >= 0"));
         b.Entity<ThanhPhanCombo>().ToTable(t =>
         {
             t.HasCheckConstraint("CK_ThanhPhanCombo_SoLuong", "[SoLuong] > 0");

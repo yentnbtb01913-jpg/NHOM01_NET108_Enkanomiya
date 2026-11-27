@@ -1,8 +1,16 @@
 @{ViewData["Title"]="Nhân viên chạy bàn TV";}
+@using QuanLyNhaHangMVC.Util
 <div class="tv-full">
     <header class="tv-header">
         <h1>MÓN ĐÃ CHẾ BIẾN XONG</h1>
-        <span id="tv-page"></span></header>
+        <div class="tv-dau-phai">
+            <span id="tv-page"></span>
+            @* Màn TV không có thanh trên cùng nên đặt nút đăng xuất riêng, có hỏi xác nhận để tránh bấm nhầm. *@
+            <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post" data-confirm="Đăng xuất khỏi màn hình chạy bàn?">
+                <button type="submit" class="tv-dang-xuat" title="Đăng xuất" aria-label="Đăng xuất">@BieuTuongUtil.Ve("log-out") <span>Đăng xuất</span></button>
+            </form>
+        </div>
+    </header>
     <div class="tv-columns" id="tv-columns">
     </div>
     <div class="tv-bottom">

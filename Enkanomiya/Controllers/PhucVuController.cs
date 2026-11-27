@@ -32,6 +32,9 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         if(!donId.HasValue&&!taoMoi)return View(moHinh);
         // Bàn được chọn sẵn khi mở Order mới từ sơ đồ.
         ViewBag.BanChon=banId;
+        // Cột nhóm món bên trái màn hình gọi món, theo thứ tự Quản lý đặt tại Danh mục › Nhóm món.
+        await NhomMonUtil.DongBoTuThucDonAsync(db);
+        ViewBag.DsNhomMon=await NhomMonUtil.LayDanhSachTenAsync(db);
         return View("Order",moHinh);
     }
     // Sau thao tác từ thẻ Order ở danh sách thì quay lại danh sách, còn lại giữ màn hình gọi món.

@@ -237,6 +237,24 @@ public static class NangCapCauTruc
                 );
             END
             """);
+        // Danh mục Nhóm món. Bảng mới tạo rỗng; danh sách nhóm được lấy từ thực đơn đang có
+        // ở lần mở đầu tiên (NhomMonUtil.DongBoTuThucDonAsync), nên không mất dữ liệu cũ.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.NhomMons', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.NhomMons (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    MaNhom NVARCHAR(20) NOT NULL,
+                    TenNhom NVARCHAR(60) NOT NULL,
+                    ThuTu INT NOT NULL CONSTRAINT DF_NhomMons_ThuTu DEFAULT (0),
+                    GhiChu NVARCHAR(250) NULL,
+                    CapNhatLuc DATETIME2(7) NOT NULL CONSTRAINT DF_NhomMons_CapNhatLuc DEFAULT (SYSDATETIME()),
+                    CONSTRAINT CK_NhomMon_ThuTu CHECK (ThuTu >= 0),
+                    CONSTRAINT UX_NhomMons_MaNhom UNIQUE (MaNhom),
+                    CONSTRAINT UX_NhomMons_TenNhom UNIQUE (TenNhom)
+                );
+            END
+            """);
         // Ràng buộc dữ liệu cho cột mới, tạo một lần.
         await db.Database.ExecuteSqlRawAsync("""
             IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_TienCocYeuCau')

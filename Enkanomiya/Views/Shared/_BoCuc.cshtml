@@ -29,7 +29,8 @@
     var laDanhMucQuanLy = laChucNangNhanVien
         || (tenController == "QuanLy" && (tenAction == "ThucDon" || tenAction == "NhanVien" || tenAction == "KhachHang"))
         || (tenController == "QuanLyMoRong" && tenAction == "NguyenLieu")
-        || tenController == "NhanDienThucDon";
+        || tenController == "NhanDienThucDon"
+        || (tenController == "NhomMon" && vaiTro.Contains("QuanLy"));
     var tenVaiTro = vaiTroChinh switch
     {
         "QuanLy" => "Quản lý",
@@ -151,6 +152,7 @@
                                     <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("utensils") Thực đơn</h3>
                                     <ul>
                                         <li><a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a></li>
+                                        <li><a class="@(tenController == "NhomMon" ? "dang-xem" : "")" asp-controller="NhomMon" asp-action="Index">Nhóm món</a></li>
                                         <li><a asp-controller="NhanDienThucDon" asp-action="Index">AI nhận diện thực đơn</a></li>
                                     </ul>
                                 </section>

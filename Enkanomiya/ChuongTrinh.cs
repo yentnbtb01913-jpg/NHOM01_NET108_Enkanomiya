@@ -39,7 +39,16 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         luaChon.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
 
-builder.Services.AddAuthorization();
+// Phân quyền theo policy (Lab 4): đặt tên cho nhóm vai trò để Controller khai báo gọn.
+// - NhanVienHoacQuanLy: mọi nhân viên nội bộ đã đăng nhập (xem dữ liệu danh mục).
+// - ChiQuanLy: chỉ Quản lý (thêm, sửa, xóa danh mục).
+// Các Controller cũ vẫn dùng [Authorize(Roles = ...)] như trước, không thay đổi quyền đang chạy.
+builder.Services.AddAuthorization(luaChon =>
+{
+    luaChon.AddPolicy("NhanVienHoacQuanLy", chinhSach =>
+        chinhSach.RequireRole("QuanLy", "LeTan", "PhucVu", "Bep", "ChayBan", "ThuNgan"));
+    luaChon.AddPolicy("ChiQuanLy", chinhSach => chinhSach.RequireRole("QuanLy"));
+});
 var app = builder.Build();
 
 // Thứ tự middleware: định tuyến, xác thực, sau đó mới phân quyền.

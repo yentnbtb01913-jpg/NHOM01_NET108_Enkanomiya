@@ -1,6 +1,8 @@
 @{
     var monGoc = ViewBag.DsMon as List<MonAn> ?? new List<MonAn>();
     var nguyenLieu = ViewBag.DsNguyenLieu as List<NguyenVatLieu> ?? new List<NguyenVatLieu>();
+    // Nhóm món do Quản lý thiết lập; CSDL chưa sẵn sàng thì dùng tạm các nhóm cơ bản để popup vẫn dùng được.
+    var dsNhomMon = ViewBag.DsNhomMon as List<string> is { Count: > 0 } dsCo ? dsCo : new List<string> { "Món ăn", "Đồ uống", "Khác" };
 }
 @* Nội dung nghiệp vụ riêng của popup món; vỏ popup được dùng chung ở Shared/Util/PopUp. *@
 <form asp-controller="QuanLyMoRong" asp-action="LuuMon" method="post" enctype="multipart/form-data" id="form-mon" novalidate data-canh-bao-thay-doi>
@@ -27,7 +29,7 @@
                     <label><span class="enka-ten-truong">Tên món ngôn ngữ khác</span><input name="tenNgonNguKhac" maxlength="120" /></label>
                     <label><span class="enka-ten-truong">Mã vạch</span><input name="maVach" maxlength="50" placeholder="Tự sinh khi lưu nếu bỏ trống" /></label>
                     <label><span class="enka-ten-truong">Thứ tự món</span><input name="thuTuHienThi" type="number" min="0" value="0" required /></label>
-                    <label><span class="enka-ten-truong">Nhóm thực đơn</span><select name="nhom"><option value="Món ăn">Món ăn</option><option value="Khai vị">Khai vị</option><option value="Món chính">Món chính</option><option value="Đồ uống">Đồ uống</option><option value="Khác">Khác</option></select></label>
+                    <label><span class="enka-ten-truong">Nhóm thực đơn <span class="enka-goi-y" tabindex="0" data-goi-y="Danh sách lấy từ Danh mục › Nhóm món. Cần nhóm mới thì thêm tại Danh mục › Nhóm món.">?</span></span><select name="nhom" required>@foreach (var tenNhom in dsNhomMon) { <option value="@tenNhom">@tenNhom</option> }</select></label>
                     <label><span class="enka-ten-truong">Đơn vị tính <b class="enka-bat-buoc">*</b></span><input name="donVi" value="Suất" maxlength="30" required /></label>
                     <label><span class="enka-ten-truong">Giá bán <b class="enka-bat-buoc">*</b></span><input name="gia" type="number" step="100" min="0" value="0" required /><span class="enka-tuy-chon-cung-hang"><input name="thayDoiTheoThoiGia" type="checkbox" value="true" /> Thay đổi theo thời giá</span></label>
                     <label class="rong"><span class="enka-ten-truong">Mô tả</span><textarea name="moTa" rows="2" maxlength="1000" placeholder="Mô tả hiển thị cho nhân viên và khách hàng"></textarea></label>

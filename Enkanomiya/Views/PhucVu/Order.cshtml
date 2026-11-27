@@ -12,6 +12,13 @@
         .Concat(banGhep.Values.SelectMany(x => x).Select(x => x.Id)).ToHashSet();
     var tongTien = donHienTai?.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien) ?? 0;
     var banChon = ViewBag.BanChon as int?;
+    // Cột nhóm món bên trái: theo thứ tự ở Danh mục › Nhóm món, chỉ giữ nhóm có món đang hiện trên thực đơn.
+    // Món mang tên nhóm chưa có trong danh mục (hiếm) vẫn có nút nhóm ở cuối cột.
+    string TenNhom(string? ten) => QuanLyNhaHangMVC.Util.KiemTraUtil.ChuanHoa(ten, 60);
+    var nhomCoMon = Model.DanhSachMon.Select(x => TenNhom(x.Nhom)).Where(x => x.Length > 0)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var dsNhomMon = (ViewBag.DsNhomMon as List<string> ?? new()).Where(nhomCoMon.Contains).ToList();
+    dsNhomMon.AddRange(nhomCoMon.Where(x => !dsNhomMon.Contains(x, StringComparer.OrdinalIgnoreCase)).OrderBy(x => x));
     // Giá trên thẻ món viết gọn theo nghìn đồng như máy bán hàng: 45.000 -> 45K, 2.100.000 -> 2.100K.
     string GiaK(decimal gia) => (gia / 1000m).ToString("#,##0.##", vn) + "K";
     // Icon trạng thái của dòng món trong phiếu Order.
@@ -40,15 +47,32 @@
             <input id="phuc-vu-tim-mon" autocomplete="off" placeholder="Nhập mã/Tên món cần tìm..." aria-label="Tìm món">
             @BieuTuongUtil.Ve("search", "lon")
         </label>
+        <div class="pv-vung-mon" data-pv-vung-mon>
+            @* Cột nhóm món như máy bán hàng: bấm nhóm để chỉ xem món của nhóm, có nút thu gọn cột. *@
+            <nav class="pv-nhom-mon" aria-label="Nhóm món">
+                <button type="button" class="pv-nhom-cuon" data-pv-cuon="pv-ds-nhom" data-huong="-1" aria-label="Cuộn danh sách nhóm lên">@BieuTuongUtil.Ve("chevron-up", "lon")</button>
+                <div class="pv-ds-nhom" id="pv-ds-nhom">
+                    <button type="button" class="dang-chon" data-pv-nhom="" aria-pressed="true">Tất cả</button>
+                    @foreach (var tenNhom in dsNhomMon)
+                    {
+                        <button type="button" data-pv-nhom="@tenNhom" aria-pressed="false">@tenNhom</button>
+                    }
+                </div>
+                <button type="button" class="pv-nhom-cuon" data-pv-cuon="pv-ds-nhom" data-huong="1" aria-label="Cuộn danh sách nhóm xuống">@BieuTuongUtil.Ve("chevron-down", "lon")</button>
+            </nav>
+            <button type="button" class="pv-thu-gon-nhom" data-pv-thu-gon-nhom aria-expanded="true" aria-controls="pv-ds-nhom" title="Thu gọn cột nhóm món" aria-label="Thu gọn cột nhóm món">@BieuTuongUtil.Ve("chevrons-left", "lon")</button>
         <div class="pv-luoi-mon" id="phuc-vu-luoi-mon">
             @foreach (var mon in Model.DanhSachMon)
             {
-                var loai = mon.Nhom == "Đồ uống" ? "douong" : mon.Nhom == "Khác" ? "khac" : mon.LoaiMon == "Combo" ? "combo" : "monan";
-                <button type="button" class="pv-mon" data-phuc-vu-mon="@mon.Id" data-phuc-vu-loai-mon="@loai" data-phuc-vu-dac-trung="@(mon.LaMonDacTrung ? "1" : "")" data-phuc-vu-ten="@mon.Ten" data-phuc-vu-tim="@mon.Ten @mon.MaMon @mon.Nhom" data-phuc-vu-gia="@mon.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-phuc-vu-don-vi="@mon.DonVi" @(mon.HetMon || !dangHoatDong ? "disabled" : null)>
+                @* Tab trên cùng chia theo loại món; dữ liệu cũ chưa có loại đúng thì dựa vào tên nhóm như trước. *@
+                var loai = mon.LoaiMon == "Combo" ? "combo"
+                    : mon.LoaiMon == "Đồ uống" || mon.Nhom == "Đồ uống" ? "douong"
+                    : mon.LoaiMon is "Khác" or "Món khác" || mon.Nhom == "Khác" ? "khac" : "monan";
+                <button type="button" class="pv-mon" data-phuc-vu-mon="@mon.Id" data-phuc-vu-loai-mon="@loai" data-phuc-vu-nhom="@TenNhom(mon.Nhom)" data-phuc-vu-dac-trung="@(mon.LaMonDacTrung ? "1" : "")" data-phuc-vu-ten="@mon.Ten" data-phuc-vu-tim="@mon.Ten @mon.MaMon @mon.Nhom" data-phuc-vu-gia="@mon.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-phuc-vu-don-vi="@mon.DonVi" @(mon.HetMon || !dangHoatDong ? "disabled" : null)>
                     <span class="pv-mon-anh">
                         @if (!string.IsNullOrWhiteSpace(mon.Anh))
                         {
-                            <img src="~/images/mon-an/@mon.Anh" alt="" loading="lazy" onerror="this.remove()">
+                            <img src="@TapTinUtil.DuongDanAnhMon(mon.Anh)" alt="" loading="lazy" onerror="this.remove()">
                         }
                         <span class="pv-mon-khong-anh">@BieuTuongUtil.Ve("utensils-crossed")</span>
                     </span>
@@ -57,6 +81,7 @@
                     @if (mon.HetMon) { <span class="pv-mon-het">Hết món</span> }
                 </button>
             }
+        </div>
         </div>
         <div class="pv-trai-chan">
             <button type="button" class="pv-phim-tat" disabled title="Phím tắt">@BieuTuongUtil.Ve("square-pen") Phím tắt</button>
@@ -204,10 +229,15 @@
     @* Thêm món vào Order đang mở được nhập qua hộp thoại để có số lượng và ghi chú rõ ràng. *@
     @if (donHienTai != null)
     {
-        <section class="panel hidden phuc-vu-hop-thoai" id="phuc-vu-them-mon">
-            <h2>Thêm món vào Order</h2>
-            <form asp-action="ThemMon" method="post" class="phuc-vu-bieu-mau"><input type="hidden" name="id" value="@donHienTai.Id"><input type="hidden" id="phuc-vu-mon-id" name="monId"><p id="phuc-vu-ten-mon-chon">Chọn món từ danh mục bên trái.</p><label>Số lượng<input name="soLuong" type="number" min="1" max="99" value="1"></label><label>Ghi chú<textarea name="ghiChu" placeholder="Yêu cầu chế biến"></textarea></label><div class="phuc-vu-chan-hop"><button type="submit" class="primary">Thêm món</button><button type="button" data-toggle="phuc-vu-them-mon">Hủy bỏ</button></div></form>
-        </section>
+        ViewData["PvDonThemMonId"] = donHienTai.Id;
+        var cauHinhThemMon = new QuanLyNhaHangMVC.Util.PopUp.PopUpCauHinh
+        {
+            Id = "phuc-vu-them-mon",
+            TieuDe = "Thêm món vào Order #" + donHienTai.Ma,
+            DuongDanNoiDung = "~/Views/PhucVu/Util/PopUp/_NoiDungThemMon.cshtml",
+            LopCuaSo = "nho pv-cua-so-them-mon"
+        };
+        <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhThemMon" />
     }
 
     @* Món khác được lưu riêng cho Order, không xuất hiện lại trong danh mục bán chung. *@

@@ -640,6 +640,11 @@
 .enka-man-hinh-tv .tv-total { min-width: 105px; background: #f18b18; color: #fff; font-size: 31px; }
 .enka-man-hinh-tv .tv-ticker { color: #fff; font-size: 17px; }
 .enka-man-hinh-tv .tv-empty { grid-column: 1 / -1; align-self: center; justify-self: center; font-size: 24px; }
+/* Nút đăng xuất của màn TV: nhỏ, viền mờ để không lấn chữ lớn của danh sách món. */
+.enka-man-hinh-tv .tv-dau-phai { display: flex; align-items: center; gap: 18px; }
+.enka-man-hinh-tv .tv-dau-phai form { margin: 0; }
+.enka-man-hinh-tv .tv-dang-xuat { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, .45); border-radius: 4px; font-size: 15px; cursor: pointer; }
+.enka-man-hinh-tv .tv-dang-xuat:hover, .enka-man-hinh-tv .tv-dang-xuat:focus-visible { background: rgba(255, 255, 255, .14); border-color: #fff; outline: none; }
 
 @media (max-width: 900px) {
     .enka-thong-tin-don-vi { min-width: 0; padding: 0 10px; }
@@ -657,6 +662,9 @@
     .le-tan-the, .bep-the, .phuc-vu-the { max-width: 100%; overflow: auto; }
     .le-tan-thanh-cong-cu input, .bep-thanh-cong-cu input, .phuc-vu-thanh-cong-cu input { min-width: 160px; }
     .enka-man-hinh-tv .tv-columns { grid-template-columns: 1fr; }
+    .enka-man-hinh-tv .tv-header { padding: 12px 14px; gap: 10px; }
+    .enka-man-hinh-tv .tv-dau-phai { gap: 10px; }
+    .enka-man-hinh-tv .tv-dang-xuat span { display: none; }
 }
 
 /* Lễ tân dùng toàn bộ bề ngang như sổ đặt chỗ CUKCUK; không lồng thêm menu trái. */
@@ -829,6 +837,31 @@
 .phuc-vu-chan-hop button.primary { color: #fff; border-color: #0574b4; background: #0a83c5; }
 .phuc-vu-chan-hop button.danger { color: #fff; border-color: #ad474c; background: #ba4d53; }
 .phuc-vu-hop-rong.enka-modal-thao-tac { width: min(900px, calc(100vw - 24px)); }
+/* Hộp thoại POS của Phục vụ hiển thị như popup chuẩn: nền mờ phủ cả màn hình, khung nằm giữa.
+   Lớp nền chính là thẻ section nên dùng lưới 1 cột: tiêu đề và nút × cùng hàng 1 (nút × nằm góc phải tiêu đề),
+   phần nội dung xếp các hàng tiếp theo; mọi hàng nền trắng để thành một khung liền. */
+.phuc-vu-hop-thoai.enka-modal-thao-tac {
+    display: grid !important; grid-template-columns: min(640px, 100%); align-content: center; justify-content: center;
+    width: auto; max-height: none; padding: 14px; overflow: auto; border: 0; box-shadow: none; background: rgba(12, 37, 57, .48);
+}
+.phuc-vu-hop-rong.enka-modal-thao-tac { grid-template-columns: min(900px, 100%); width: auto; }
+.phuc-vu-hop-thoai.enka-modal-thao-tac > * {
+    width: auto; max-height: none; overflow: visible; margin: 0; background: #fff;
+    border-left: 1px solid #5eaccf; border-right: 1px solid #5eaccf;
+}
+.phuc-vu-hop-thoai.enka-modal-thao-tac > *:last-child:not(.enka-dong-panel), .phuc-vu-hop-thoai.enka-modal-thao-tac > *:nth-last-child(2):has(+ .enka-dong-panel) {
+    border-bottom: 1px solid #5eaccf; box-shadow: 0 12px 34px #0005;
+}
+.phuc-vu-hop-thoai.enka-modal-thao-tac > h2 {
+    grid-row: 1; grid-column: 1; position: static; transform: none; top: auto; left: auto; width: auto;
+    min-height: 47px; padding: 14px 52px 14px 16px; border: 1px solid #0c7bbb; color: #fff; background: #0c7bbb; font-size: 15px;
+}
+.phuc-vu-hop-thoai.enka-modal-thao-tac > h2 + form { padding-top: 16px; }
+.phuc-vu-hop-thoai.enka-modal-thao-tac > .enka-dong-panel {
+    grid-row: 1; grid-column: 1; justify-self: end; align-self: center; position: static; z-index: 2;
+    width: 32px; height: 32px; margin-right: 8px; border: 0; background: transparent; color: #fff; font-size: 24px;
+}
+.phuc-vu-hop-thoai.enka-modal-thao-tac > .enka-dong-panel:hover { background: rgba(255, 255, 255, .18); }
 .phuc-vu-danh-sach-order-popup { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; padding: 16px; }
 .phuc-vu-danh-sach-order-popup a { display: grid; gap: 5px; min-height: 96px; padding: 12px; border: 1px solid #cddde4; color: #314853; background: #fff; text-decoration: none; }
 .phuc-vu-danh-sach-order-popup a:hover { border-color: #1792be; background: #e6f7ff; }

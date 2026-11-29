@@ -1,0 +1,17 @@
+@* Bước 2 (Kiểm tra dữ liệu: bảng kéo ngang) và bước 3 (Kết quả nhập khẩu) của popup nhập khẩu thực đơn; nhap-thuc-don.js vẽ nội dung. *@
+<section class="ntd-pane" data-ntd-pane="2" hidden>
+    <h3>Bước 2: Kiểm tra dữ liệu</h3>
+    <div class="ntd-thong-ke" data-ntd-thong-ke></div>
+    <div class="ntd-can-chon" data-ntd-can-chon></div>
+    <div class="ntd-loc" data-ntd-loc role="tablist" aria-label="Lọc dòng"></div>
+    <div class="ntd-luoi" data-ntd-luoi></div>
+    <div class="ntd-tai-loi" data-ntd-tai-loi hidden>
+        Tải về tập tin chứa các món nhập khẩu không thành công
+        <a data-ntd-link-loi>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("cloud-download", "nho") tại đây</a>
+        <span>Tải file để xem nguyên nhân nhập khẩu không thành công và sửa (nếu cần)</span>
+    </div>
+</section>
+<section class="ntd-pane" data-ntd-pane="3" hidden>
+    <h3>Bước 3: Kết quả nhập khẩu</h3>
+    <div data-ntd-ket-qua></div>
+</section>

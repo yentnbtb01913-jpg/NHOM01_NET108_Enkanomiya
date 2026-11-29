@@ -17,15 +17,87 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     ];
 
     // Hiển thị trang tổng quan hoặc danh sách theo vai trò đang đăng nhập.
+    // Trang Tổng quan: số liệu ban đầu được nhúng sẵn vào trang, các khối tự tải lại qua DuLieuTongQuan.
     public async Task<IActionResult> Index()
     {
-        // Tong quan trong ngay: chi lay giao dich thuc te cua ngay hien tai.
-        var tu=DateTime.Today;var den=tu.AddDays(1);
-        ViewBag.DonHangs=await db.DonHangs.Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).Where(x=>x.TaoLuc>=tu&&x.TaoLuc<den).ToListAsync();
-        ViewBag.HoaDons=await db.HoaDons.Where(x=>x.LapLuc>=tu&&x.LapLuc<den).ToListAsync();
-        ViewBag.ThuTiens=await db.ThuTiens.Where(x=>x.TaoLuc>=tu&&x.TaoLuc<den).ToListAsync();
-        ViewBag.ChiPhis=await db.ChiPhis.Where(x=>x.Ngay>=tu&&x.Ngay<den).ToListAsync();
+        var bayGio = DateTime.Now;
+        ViewBag.DuLieuTongQuan = new
+        {
+            hoatDong = await DuLieuHoatDongAsync(bayGio),
+            doanhThu = await DuLieuDoanhThuAsync("ThangNay", bayGio),
+            thuChi = await DuLieuThuChiAsync("ThangNay", bayGio),
+            bieuDo = await DuLieuBieuDoAsync("ThangNay", bayGio)
+        };
         return View();
+    }
+
+    // Tải lại một khối của trang Tổng quan (nút làm mới hoặc đổi kỳ). khoi: hoat-dong | doanh-thu | thu-chi | bieu-do.
+    [HttpGet]
+    public async Task<IActionResult> DuLieuTongQuan(string khoi, string? ky)
+    {
+        var bayGio = DateTime.Now;
+        var kyChuan = TongQuanUtil.ChuanHoaKy(ky);
+        object? duLieu = khoi switch
+        {
+            "hoat-dong" => await DuLieuHoatDongAsync(bayGio),
+            "doanh-thu" => await DuLieuDoanhThuAsync(kyChuan, bayGio),
+            "thu-chi" => await DuLieuThuChiAsync(kyChuan, bayGio),
+            "bieu-do" => await DuLieuBieuDoAsync(kyChuan, bayGio),
+            _ => null
+        };
+        return duLieu == null ? BadRequest(new { thongBao = "Khối dữ liệu không hợp lệ." }) : Json(duLieu);
+    }
+
+    private async Task<object> DuLieuHoatDongAsync(DateTime bayGio)
+    {
+        var x = await TongQuanUtil.LayHoatDongAsync(db, bayGio);
+        return new
+        {
+            luc = x.Luc.ToString("dd/MM/yyyy - HH:mm"), ngay = x.Luc.ToString("yyyy-MM-dd"),
+            doanhThuUocTinh = x.DoanhThuUocTinh, doanhThuDaThanhToan = x.DoanhThuDaThanhToan, doanhThuDangPhucVu = x.DoanhThuDangPhucVu,
+            tienThu = x.TienThu, thuBanHang = x.ThuBanHang, thuDatCoc = x.ThuDatCoc,
+            soDonDaThanhToan = x.SoDonDaThanhToan, soDonDangPhucVu = x.SoDonDangPhucVu, soDonHuy = x.SoDonHuy, tienDonHuy = x.TienDonHuy,
+            soKhach = x.SoKhach, khachDaPhucVuXong = x.KhachDaPhucVuXong, khachDangPhucVu = x.KhachDangPhucVu,
+            khachDangNgoi = x.KhachDangNgoi, tongSoCho = x.TongSoCho, congSuat = x.CongSuat
+        };
+    }
+
+    private async Task<object> DuLieuDoanhThuAsync(string ky, DateTime bayGio)
+    {
+        var x = await TongQuanUtil.LayTongQuanDoanhThuAsync(db, ky, bayGio);
+        object ChiSo(decimal hienTai, decimal truoc) => new { giaTri = hienTai, kyTruoc = truoc, phanTram = TongQuanUtil.PhanTramThayDoi(hienTai, truoc) };
+        return new
+        {
+            ky = x.Ky, tenKy = x.TenKy, moTaKyTruoc = x.MoTaKyTruoc,
+            doanhThu = ChiSo(x.HienTai.DoanhThu, x.KyTruoc.DoanhThu),
+            hoaDon = ChiSo(x.HienTai.SoHoaDon, x.KyTruoc.SoHoaDon),
+            soKhach = ChiSo(x.HienTai.SoKhach, x.KyTruoc.SoKhach),
+            chiPhi = ChiSo(x.HienTai.ChiPhi, x.KyTruoc.ChiPhi),
+            trungBinhHoaDon = x.HienTai.TrungBinhHoaDon, trungBinhKhach = x.HienTai.TrungBinhKhach,
+            duong = x.DuongDoanhThu.Select(d => new { nhan = d.Nhan, giaTri = d.GiaTri })
+        };
+    }
+
+    private async Task<object> DuLieuThuChiAsync(string ky, DateTime bayGio)
+    {
+        var cot = await TongQuanUtil.LayThuChiAsync(db, ky, bayGio);
+        return new
+        {
+            ky = TongQuanUtil.ChuanHoaKy(ky),
+            tongDoanhThu = cot.Sum(c => c.DoanhThu), tongChiPhi = cot.Sum(c => c.ChiPhi), tongLoiNhuan = cot.Sum(c => c.LoiNhuan),
+            cot = cot.Select(c => new { nhan = c.Nhan, doanhThu = c.DoanhThu, chiPhi = c.ChiPhi, loiNhuan = c.LoiNhuan })
+        };
+    }
+
+    private async Task<object> DuLieuBieuDoAsync(string ky, DateTime bayGio)
+    {
+        var (doanhThu, matHang) = await TongQuanUtil.LayBieuDoAsync(db, ky, bayGio);
+        return new
+        {
+            ky = TongQuanUtil.ChuanHoaKy(ky),
+            doanhThu = doanhThu.Select(d => new { nhan = d.Nhan, giaTri = d.GiaTri }),
+            matHang = matHang.Select(d => new { nhan = d.Nhan, giaTri = d.GiaTri })
+        };
     }
     // Báo cáo lấy số liệu từ chứng từ đã có; không có báo cáo kho trong phạm vi hệ thống này.
     public async Task<IActionResult> BaoCao(string loai = "DoanhThuThoiGian", DateTime? tuNgay = null,

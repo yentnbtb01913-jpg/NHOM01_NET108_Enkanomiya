@@ -1,0 +1,34 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup thêm món vào Order đang mở (bấm vào thẻ món ở lưới bên trái).
+   JavaScript (phuc-vu.js) điền món được chọn; Thêm món hỏi xác nhận trước khi lưu. *@
+<form asp-controller="PhucVu" asp-action="ThemMon" method="post" id="pv-form-them-mon" novalidate data-confirm="">
+    <input type="hidden" name="id" value="@ViewData["PvDonThemMonId"]" />
+    <input type="hidden" name="monId" id="phuc-vu-mon-id" />
+    <div class="enka-popup-than pv-tm-than">
+        <div class="pv-tm-mon">
+            <span class="pv-tm-anh" data-pv-tm-anh>@BieuTuongUtil.Ve("utensils-crossed", "lon")</span>
+            <div class="pv-tm-thong-tin">
+                <strong data-pv-tm-ten>—</strong>
+                <span data-pv-tm-gia></span>
+            </div>
+        </div>
+        <div class="pv-tm-truong">
+            <label class="pv-tm-nhan" for="pv-tm-so-luong">Số lượng <b class="enka-bat-buoc">(*)</b></label>
+            <div class="pv-tm-so-luong">
+                <button type="button" data-pv-tm-buoc="-1" aria-label="Giảm số lượng">@BieuTuongUtil.Ve("minus")</button>
+                <input id="pv-tm-so-luong" name="soLuong" type="number" min="1" max="99" step="1" value="1" required inputmode="numeric" />
+                <button type="button" data-pv-tm-buoc="1" aria-label="Tăng số lượng">@BieuTuongUtil.Ve("plus")</button>
+            </div>
+
+            <label class="pv-tm-nhan" for="pv-tm-ghi-chu">Ghi chú</label>
+            <textarea id="pv-tm-ghi-chu" name="ghiChu" rows="2" maxlength="250" placeholder="Yêu cầu chế biến, ví dụ: ít cay, không hành"></textarea>
+
+            <span class="pv-tm-nhan">Thành tiền</span>
+            <strong class="pv-tm-thanh-tien" data-pv-tm-thanh-tien>0</strong>
+        </div>
+    </div>
+    <div class="enka-popup-chan pv-tm-chan">
+        <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("plus") Thêm món</button>
+        <button type="button" class="enka-nut" data-dong-popup="phuc-vu-them-mon">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+    </div>
+</form>

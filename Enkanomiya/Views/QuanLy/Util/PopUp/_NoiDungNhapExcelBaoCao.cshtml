@@ -12,9 +12,10 @@
     <input type="hidden" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" />
     <input type="hidden" name="denNgay" value="@den.ToString("yyyy-MM-dd")" />
     <div class="enka-popup-than">
-        <p>Chỉ nhập <strong>chi phí vận hành</strong> theo file mẫu. Doanh thu và hóa đơn luôn được lấy từ nghiệp vụ bán hàng.</p>
+        <p>Tải file mẫu, nhập dữ liệu theo cột và chọn file Excel để hệ thống kiểm tra.</p>
+        <p><a asp-controller="QuanLy" asp-action="TaiMauNhapExcelBaoCao">Tải mẫu Excel .xlsx</a></p>
         <label>Chọn file Excel <span class="enka-bat-buoc">*</span><input type="file" name="tepExcel" accept=".xlsx" required /></label>
-        <p class="enka-chu-thich">Hệ thống kiểm tra toàn bộ tệp trước khi thêm dữ liệu; nếu một dòng sai, không dòng nào được nhập.</p>
+        <p class="enka-chu-thich">Chỉ nhập <strong>chi phí vận hành</strong>; doanh thu và hóa đơn luôn lấy từ nghiệp vụ bán hàng. Nếu một dòng sai, không dòng nào được nhập.</p>
     </div>
-    <div class="enka-popup-chan"><button type="submit" class="enka-nut enka-nut-chinh">Nhập Excel</button><button type="button" class="enka-nut" data-dong-popup="hop-nhap-excel-bao-cao">Hủy bỏ</button></div>
+    <div class="enka-popup-chan"><button type="submit" class="enka-nut enka-nut-chinh">Nhập dữ liệu</button><button type="button" class="enka-nut" data-dong-popup="hop-nhap-excel-bao-cao">Hủy bỏ</button></div>
 </form>

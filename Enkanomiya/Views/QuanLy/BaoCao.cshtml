@@ -19,8 +19,15 @@
     var cauHinhNhapExcel = new PopUpCauHinh
     {
         Id = "hop-nhap-excel-bao-cao",
-        TieuDe = "Nhập Excel chi phí",
+        TieuDe = "Nhập khẩu chi phí",
         DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungNhapExcelBaoCao.cshtml",
+        LopCuaSo = "nho"
+    };
+    var cauHinhTroGiupBaoCao = new PopUpCauHinh
+    {
+        Id = "hop-tro-giup-bao-cao",
+        TieuDe = "Hướng dẫn báo cáo",
+        DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungTroGiupBaoCao.cshtml",
         LopCuaSo = "nho"
     };
 }
@@ -41,20 +48,28 @@
                 <span aria-hidden="true"></span>
             </header>
 
-            <form method="get" asp-action="BaoCao" class="enka-thanh-cong-cu enka-thanh-cong-cu-bao-cao" data-form-bao-cao>
+            @* Thanh công cụ cùng kiểu với Danh mục > Thực đơn: lọc kỳ, Nhập khẩu (popup), Nạp, Giúp. *@
+            <form method="get" asp-action="BaoCao" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don enka-thanh-cong-cu-bao-cao" role="toolbar" aria-label="Nghiệp vụ báo cáo" data-form-bao-cao>
                 <input type="hidden" name="loai" value="@loai" />
-                <label>Tháng này
+                <label class="enka-o-loc-bao-cao"><span>Kỳ báo cáo</span>
                     <select name="ky" data-ky-bao-cao>
                         <option value="ThangNay" selected="@(ky == "ThangNay")">Tháng này</option>
                         <option value="TuChon" selected="@(ky == "TuChon")">Tùy chọn</option>
                     </select>
                 </label>
-                <label>Từ ngày<input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" data-tu-ngay /></label>
-                <label>Đến ngày<input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" data-den-ngay /></label>
-                <button type="submit" class="enka-nut enka-nut-chinh">Lấy dữ liệu</button>
+                <label class="enka-o-loc-bao-cao"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" data-tu-ngay /></label>
+                <label class="enka-o-loc-bao-cao"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" data-den-ngay /></label>
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
-                <a class="enka-nut" asp-action="TaiMauNhapExcelBaoCao">Tải Excel mẫu</a>
-                <button type="button" class="enka-nut" data-mo-popup="hop-nhap-excel-bao-cao">Nhập Excel</button>
+                <button type="button" data-mo-popup="hop-nhap-excel-bao-cao">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 12v2h10v-2" /></svg>Nhập khẩu
+                </button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="submit" data-nap-bao-cao title="Lấy lại số liệu theo kỳ đang chọn">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
+                </button>
+                <button type="button" data-mo-popup="hop-tro-giup-bao-cao">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 013.5.5c0 1.4-1.8 1.5-1.8 3M8 12h.01" /></svg>Giúp
+                </button>
             </form>
 
             <section class="enka-khung-bao-cao" aria-label="Dữ liệu báo cáo">
@@ -70,6 +85,7 @@
 </div>
 
 <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhapExcel" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhTroGiupBaoCao" />
 
 @section Scripts {
     <script src="~/js/bang-du-lieu.js" asp-append-version="true"></script>

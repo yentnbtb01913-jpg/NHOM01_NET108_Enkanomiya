@@ -9,7 +9,7 @@ namespace QuanLyNhaHangMVC.Util;
 public static class BieuTuongUtil
 {
     // Đổi số phiên bản khi cập nhật sprite để trình duyệt tải lại file mới.
-    public const string DuongDanSprite = "/util/bieu-tuong/bieu-tuong.svg?v=6";
+    public const string DuongDanSprite = "/util/bieu-tuong/bieu-tuong.svg?v=7";
 
     public static IHtmlContent Ve(string ten, string? lopThem = null)
     {

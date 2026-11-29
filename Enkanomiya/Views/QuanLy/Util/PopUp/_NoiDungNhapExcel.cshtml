@@ -1,10 +1,49 @@
-@* Nội dung nghiệp vụ nhập Excel, dùng chung vỏ popup chuẩn. *@
-<form asp-controller="QuanLyMoRong" asp-action="NhapThucDonExcel" method="post" enctype="multipart/form-data" data-tai-du-lieu>
-    @Html.AntiForgeryToken()
-    <div class="enka-popup-than">
-        <p>Tải file mẫu, nhập dữ liệu theo cột và chọn file Excel để hệ thống kiểm tra.</p>
-        <p><a asp-controller="QuanLyMoRong" asp-action="XuatMauThucDon">Tải mẫu Excel .xlsx</a></p>
-        <label>Chọn file Excel <span class="enka-bat-buoc">*</span><input type="file" name="tepExcel" accept=".xlsx" required /></label>
+@using QuanLyNhaHangMVC.Util.Excel
+@* Nhập khẩu thực đơn theo 3 bước như CUKCUK: Chọn tệp nguồn → Kiểm tra dữ liệu → Kết quả nhập khẩu.
+   Bước 1 nằm ở đây; bước 2 và 3 nằm trong _NoiDungXemTruocNhap. Dùng chung vỏ popup chuẩn. *@
+<div class="ntd-khung" data-ntd-khung>
+    <aside class="ntd-buoc" aria-label="Các bước nhập khẩu">
+        <ol>
+            <li data-ntd-buoc="1" class="dang-o">1. Chọn tệp nguồn</li>
+            <li data-ntd-buoc="2">2. Kiểm tra dữ liệu</li>
+            <li data-ntd-buoc="3">3. Kết quả nhập khẩu</li>
+        </ol>
+    </aside>
+    <div class="ntd-noi-dung">
+        <div class="ntd-huong-dan" data-ntd-huong-dan hidden>
+            <b>Cách nhập khẩu thực đơn</b>
+            <p>1. Tải tệp mẫu, điền món theo cột (cột có dấu (*) là bắt buộc), lưu lại. File CUKCUK đã điền sẵn cũng dùng được.</p>
+            <p>2. Chọn tệp → Tiếp tục: hệ thống kiểm tra từng dòng. Kéo ngang bảng để xem đủ các cột; ô tô vàng là ô sẽ thay đổi, ô viền đỏ là ô lỗi (rê chuột để xem chi tiết).</p>
+            <p>3. Thực hiện: chỉ món hợp lệ được nhập. Món lỗi được bỏ qua và có thể tải về tệp riêng (kèm nguyên nhân) để sửa rồi nhập lại.</p>
+        </div>
+
+        <form asp-controller="QuanLyMoRong" asp-action="XemTruocNhapThucDon" method="post" enctype="multipart/form-data" class="ntd-pane" data-ntd-pane="1" data-nhap-thuc-don-excel>
+            @Html.AntiForgeryToken()
+            <h3>Bước 1: Chọn tệp nguồn</h3>
+            <p>Chọn tệp thực đơn đã chuẩn bị để nhập khẩu vào phần mềm</p>
+            <div class="ntd-chon-tep">
+                <input type="text" readonly data-ntd-ten-tep placeholder="Chưa chọn tệp (.xlsx, .xls, .csv)" aria-label="Tệp đã chọn" />
+                <label class="enka-nut">Chọn<input type="file" name="tepExcel" accept="@DocExcelUtil.DinhDangChapNhan" hidden /></label>
+            </div>
+            <div class="ntd-khi-trung">
+                <span>Khi gặp món đã có trong hệ thống thì</span>
+                <label><input type="radio" name="khiTrung" value="capNhat" checked /> Cập nhật</label>
+                <label><input type="radio" name="khiTrung" value="boQua" /> Bỏ qua</label>
+            </div>
+            <div class="ntd-loi-tep" data-ntd-loi-tep hidden></div>
+            <p class="ntd-mau">Chưa có tệp mẫu để chuẩn bị dữ liệu?<br />Tải tệp excel mẫu mà phần mềm cung cấp để chuẩn bị dữ liệu nhập khẩu
+                <a asp-controller="QuanLyMoRong" asp-action="XuatMauThucDon">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("cloud-download", "nho") Tại đây</a></p>
+            <p class="enka-chu-thich">Nhận .xlsx, .xls (Excel 97-2003, tệp xuất từ CUKCUK) và .csv. Món hợp lệ được nhập; dòng lỗi được bỏ qua và có thể tải về kèm nguyên nhân để sửa.</p>
+        </form>
+
+        <partial name="~/Views/QuanLy/Util/PopUp/_NoiDungXemTruocNhap.cshtml" />
     </div>
-    <div class="enka-popup-chan"><button type="submit" class="enka-nut enka-nut-chinh">Nhập dữ liệu</button><button type="button" class="enka-nut" data-dong-popup="hop-nhap-excel">Hủy bỏ</button></div>
-</form>
+</div>
+<div class="enka-popup-chan ntd-chan">
+    <span class="ntd-tom-tat" data-ntd-tom-tat></span>
+    <button type="button" class="enka-nut" data-ntd-huy>Hủy</button>
+    <button type="button" class="enka-nut" data-ntd-quay-lai hidden>Quay lại</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-ntd-tiep-tuc disabled>Tiếp tục</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-ntd-thuc-hien hidden>Thực hiện</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-ntd-dong hidden>Đóng</button>
+</div>

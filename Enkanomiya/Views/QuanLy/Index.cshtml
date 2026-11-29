@@ -1,79 +1,181 @@
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
 @{
-    ViewData["Title"]="Tổng quan quản lý";
-    List<DonHang> don=ViewBag.DonHangs;
-    List<HoaDon> hd=ViewBag.HoaDons;
-    List<ThuTien> thu=ViewBag.ThuTiens;
-    List<ChiPhi> cp=ViewBag.ChiPhis;
-    var tien=thu.Sum(x=>x.SoTien);
-    var doanhthu=hd.Where(x=>x.TrangThai=="Đã thanh toán").Sum(x=>x.PhaiThu);
-    var chips=cp.Sum(x=>x.SoTien);
+    ViewData["Title"] = "Tổng quan";
+    // Số liệu ban đầu của mọi khối; JavaScript vẽ lại từng khối khi bấm làm mới hoặc đổi kỳ.
+    var duLieu = JsonSerializer.Serialize((object)ViewBag.DuLieuTongQuan, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+    string LuaChonKy(string macDinh) => string.Join("", TongQuanUtil.CacKy.Select(k =>
+        $"<option value=\"{k}\"{(k == macDinh ? " selected" : "")}>{TongQuanUtil.TenKy(k)}</option>"));
 }
-<div class="manager-layout">
-    <div class="manager-content">
-        <section class="section-head">
-            <h1>Tổng quan</h1>
-            <span>Hoạt động trong ngày · @DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span></section>
-        <section class="metric-grid">
-            <div class="metric">
-                <span>TIỀN THU</span><strong>@tien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong><small>Tiền mặt và QR/chuyển khoản</small></div>
-            <div class="metric">
-                <span>ORDER</span><strong>@don.Count</strong><small>Đang phục vụ @don.Count(x=>x.TrangThai=="Đang phục vụ") · Đã thanh toán @don.Count(x=>x.TrangThai=="Đã thanh toán") · Hủy @don.Count(x=>x.TrangThai=="Đã hủy")</small></div>
-            <div class="metric">
-                <span>DOANH THU ƯỚC TÍNH</span><strong>@((doanhthu+don.Where(x=>x.TrangThai=="Đang phục vụ"||x.TrangThai=="Chờ thanh toán").Sum(x=>x.ChiTiets.Sum(c=>c.ThanhTien))).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong></div>
-            <div class="metric">
-                <span>KHÁCH HÀNG</span><strong>@don.Sum(x=>x.SoNguoi)</strong><small>Khách ghi nhận trong các order</small></div>
-        </section>
-        <section class="panel">
-            <h2>Doanh thu, chi phí, lợi nhuận</h2>
-            <div class="metric-grid">
-                <div class="metric">
-                    <span>Doanh thu</span><strong>@doanhthu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
-                <div class="metric">
-                    <span>Chi phí đã ghi nhận</span><strong>@chips.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</strong></div>
-                <div class="metric">
-                    <span>Lợi nhuận ước tính</span><strong>@((doanhthu-chips).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))</strong></div>
-            </div>
-            <p class="muted">Lợi nhuận minh họa dựa trên doanh thu và chi phí đã ghi nhận; không bao gồm chi phí nguyên vật liệu chưa nhập liệu.</p><a class="primary" asp-action="BaoCao" asp-route-loai="LoiNhuan">Xem kết quả kinh doanh</a></section>
-        <section class="dashboard-charts">
-            <div class="panel">
-                <h2>Doanh thu theo thời gian <small>— hóa đơn đã thanh toán</small></h2>
-                <div class="report-chart" data-chart-kind="line" data-chart-table="dashboardDailyTable" data-chart-value="1">
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tong-quan.css" asp-append-version="true" />
+
+@* Tổng quan của Quản lý: ghép bố cục CukCuk bản mới (số to, so sánh kỳ trước, đồng hồ công suất)
+   với phần chi tiết của bản cũ (các dòng con có mũi tên, biểu đồ doanh thu - chi phí - lợi nhuận).
+   Mọi khối luôn hiển thị; thanh tìm kiếm giúp nhảy nhanh tới phần cần xem. *@
+<div class="tq" id="tong-quan">
+    <header class="tq-dau">
+        <h1>Tổng quan</h1>
+        <div class="tq-tim" data-tq-tim>
+            <span class="tq-tim-bieu-tuong" aria-hidden="true">@BieuTuongUtil.Ve("search")</span>
+            <input type="search" placeholder="Tìm phần trong trang tổng quan..." autocomplete="off" aria-label="Tìm phần trong trang tổng quan"
+                   role="combobox" aria-expanded="false" aria-controls="tq-ds-tim" data-tq-o-tim />
+            <ul class="tq-ds-tim" id="tq-ds-tim" role="listbox" hidden></ul>
+        </div>
+    </header>
+
+    @* ===== 1. HOẠT ĐỘNG TRONG NGÀY ===== *@
+    <section class="tq-the" id="tq-hoat-dong" data-tq-muc="Hoạt động trong ngày" data-tq-khoi="hoat-dong">
+        <div class="tq-the-dau">
+            <h2>Hoạt động trong ngày <span data-tq-luc></span></h2>
+            <button type="button" class="tq-nut-icon" data-tq-lam-moi title="Làm mới" aria-label="Làm mới hoạt động trong ngày">@BieuTuongUtil.Ve("refresh-cw")</button>
+        </div>
+        <div class="tq-hd">
+            <div class="tq-hd-trai">
+                <div class="tq-hd-lon">
+                    <div class="tq-chi-so-lon" id="tq-doanh-thu-uoc-tinh" data-tq-muc="Doanh thu ước tính">
+                        <span class="tq-icon tq-cam">@BieuTuongUtil.Ve("circle-dollar-sign")</span>
+                        <span class="tq-nhan">Doanh thu ước tính
+                            <span class="enka-goi-y" tabindex="0" data-goi-y="Tiền của các order đã thanh toán hôm nay cộng tạm tính của các order đang phục vụ (đã trừ món hủy và món trả lại).">?</span></span>
+                        <strong data-tq="doanhThuUocTinh">0</strong>
+                        <a class="tq-dong-con" data-tq-link="baocao-doanh-thu"><span>Đã thanh toán</span><b data-tq="doanhThuDaThanhToan">0</b>@BieuTuongUtil.Ve("chevron-right")</a>
+                        <a class="tq-dong-con" href="/PhucVu/Index"><span>Đang phục vụ</span><b data-tq="doanhThuDangPhucVu">0</b>@BieuTuongUtil.Ve("chevron-right")</a>
+                    </div>
+                    <div class="tq-chi-so-lon" id="tq-tien-thu" data-tq-muc="Tiền thu trong ngày">
+                        <span class="tq-icon tq-xanh-la">@BieuTuongUtil.Ve("hand-coins")</span>
+                        <span class="tq-nhan">Tiền thu trong ngày
+                            <span class="enka-goi-y" tabindex="0" data-goi-y="Tiền thực thu hôm nay theo phiếu thu của Thu ngân: tiền bán hàng và tiền đặt cọc (đã trừ tiền cọc hoàn lại khách).">?</span></span>
+                        <strong data-tq="tienThu">0</strong>
+                        <a class="tq-dong-con" data-tq-link="baocao-thu"><span>Bán hàng</span><b data-tq="thuBanHang">0</b>@BieuTuongUtil.Ve("chevron-right")</a>
+                        <a class="tq-dong-con" data-tq-link="baocao-thu"><span>Khách đặt cọc</span><b data-tq="thuDatCoc">0</b>@BieuTuongUtil.Ve("chevron-right")</a>
+                    </div>
                 </div>
-                <table class="chart-source" id="dashboardDailyTable">
-                    <tr>
-                        <th>Ngày</th>
-                        <th>Doanh thu</th>
-                    </tr>@foreach(var g in hd.Where(x=>x.TrangThai=="Đã thanh toán").GroupBy(x=>x.LapLuc.Date).OrderBy(x=>x.Key)){
-                    <tr>
-                        <td>@g.Key.ToString("dd/MM")</td>
-                        <td>@g.Sum(x=>x.PhaiThu).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
-                    </tr>}
-                </table>
-                <a asp-action="BaoCao" asp-route-loai="DoanhThuThoiGian">Xem báo cáo chi tiết</a>
-            </div>
-            <div class="panel">
-                <h2>Các mặt hàng bán chạy</h2>
-                <div class="report-chart" data-chart-kind="bar" data-chart-table="dashboardItemTable" data-chart-value="1">
+                <div class="tq-hd-nho">
+                    <div class="tq-chi-so-nho" id="tq-don-da-thanh-toan" data-tq-muc="Đơn đã thanh toán">
+                        <span class="tq-icon tq-xanh-la">@BieuTuongUtil.Ve("receipt")</span>
+                        <span class="tq-nhan">Đơn đã thanh toán</span>
+                        <span class="tq-so"><b data-tq="soDonDaThanhToan">0</b> <span data-tq="doanhThuDaThanhToan">0</span></span>
+                    </div>
+                    <div class="tq-chi-so-nho" id="tq-don-dang-phuc-vu" data-tq-muc="Đơn đang phục vụ">
+                        <span class="tq-icon tq-xanh">@BieuTuongUtil.Ve("concierge-bell")</span>
+                        <span class="tq-nhan">Đơn đang phục vụ</span>
+                        <span class="tq-so"><b data-tq="soDonDangPhucVu">0</b> <span data-tq="doanhThuDangPhucVu">0</span></span>
+                    </div>
+                    <div class="tq-chi-so-nho" id="tq-don-huy" data-tq-muc="Đơn hủy">
+                        <span class="tq-icon tq-do">@BieuTuongUtil.Ve("file-x")</span>
+                        <span class="tq-nhan">Đơn hủy
+                            <span class="enka-goi-y" tabindex="0" data-goi-y="Các order tạo trong hôm nay đã bị hủy và tổng tiền món của các order đó.">?</span></span>
+                        <span class="tq-so tq-chu-do"><b data-tq="soDonHuy">0</b> <span data-tq="tienDonHuy">0</span></span>
+                    </div>
                 </div>
-                <table class="chart-source" id="dashboardItemTable">
-                    <tr>
-                        <th>Món</th>
-                        <th>Số lượng</th>
-                    </tr>@foreach(var g in don.Where(x=>x.TrangThai=="Đã thanh toán").SelectMany(x=>x.ChiTiets).Where(x=>x.TrangThai!="Đã hủy").GroupBy(x=>x.MonAn.Ten).OrderByDescending(x=>x.Sum(m=>m.SoLuongTinhTien)).Take(8)){
-                    <tr>
-                        <td>@g.Key</td>
-                        <td>@g.Sum(x=>x.SoLuongTinhTien)</td>
-                    </tr>}
-                </table>
-                <a asp-action="BaoCao" asp-route-loai="DoanhThuMatHang">Xem doanh thu mặt hàng</a>
             </div>
-        </section>
-        <section class="panel">
-            <h2>Phân tích kinh doanh</h2>
-            <div class="cards">
-                <a class="link-card" asp-action="BaoCao" asp-route-loai="DoanhThuThoiGian">Doanh thu theo thời gian</a><a class="link-card" asp-action="BaoCao" asp-route-loai="DoanhThuMatHang">Doanh thu theo mặt hàng</a><a class="link-card" asp-action="BaoCao" asp-route-loai="SoLuongKhach">Lượng khách theo thời gian</a><a class="link-card" asp-action="BaoCao" asp-route-loai="HuyOrderMon">Hủy món / Order</a></div>
-        </section>
-    </div>
+            <div class="tq-hd-khach" id="tq-so-khach" data-tq-muc="Số khách và công suất phục vụ">
+                <span class="tq-icon tq-do">@BieuTuongUtil.Ve("utensils")</span>
+                <span class="tq-nhan">Số khách</span>
+                <strong data-tq="soKhach">0</strong>
+                <div class="tq-dong-ho" data-tq-dong-ho aria-label="Công suất phục vụ"></div>
+                <span class="tq-nhan-dong-ho">Công suất phục vụ
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Số khách đang ngồi tại bàn chia cho tổng số chỗ ngồi của tất cả các bàn (không tính order mang về)." data-tq-goi-y-cong-suat>?</span></span>
+                <span class="tq-khach-chi-tiet">Đã phục vụ xong: <b data-tq="khachDaPhucVuXong">0</b> &nbsp; Đang phục vụ: <b data-tq="khachDangPhucVu">0</b></span>
+            </div>
+        </div>
+    </section>
+
+    @* ===== 2. TỔNG QUAN DOANH THU ===== *@
+    <section class="tq-the" id="tq-tong-quan-doanh-thu" data-tq-muc="Tổng quan doanh thu" data-tq-khoi="doanh-thu">
+        <div class="tq-the-dau">
+            <h2>Tổng quan doanh thu</h2>
+            <div class="tq-cong-cu">
+                <select data-tq-ky aria-label="Chọn kỳ tổng quan doanh thu">@Html.Raw(LuaChonKy("ThangNay"))</select>
+                <button type="button" class="tq-nut-icon" data-tq-lam-moi title="Làm mới" aria-label="Làm mới tổng quan doanh thu">@BieuTuongUtil.Ve("refresh-cw")</button>
+            </div>
+        </div>
+        <div class="tq-dt">
+            <div class="tq-dt-chinh" id="tq-dt-doanh-thu" data-tq-muc="Doanh thu theo kỳ">
+                <span class="tq-nhan">Doanh thu</span>
+                <div class="tq-dt-so"><strong data-tq="doanhThu.giaTri">0</strong><span data-tq-huy-hieu="doanhThu"></span></div>
+                <span class="tq-so-sanh">so với kỳ trước <span class="enka-goi-y" tabindex="0" data-tq-ky-truoc data-goi-y="">?</span></span>
+                <div class="tq-duong" data-tq-duong></div>
+            </div>
+            <div class="tq-dt-phu">
+                <div class="tq-dt-muc" id="tq-dt-hoa-don" data-tq-muc="Hóa đơn trong kỳ">
+                    <span class="tq-nhan">Hóa đơn</span>
+                    <div class="tq-dt-so-nho"><strong data-tq="hoaDon.giaTri" data-tq-kieu="so">0</strong><span data-tq-huy-hieu="hoaDon"></span><span class="tq-so-sanh">so với kỳ trước</span></div>
+                    <span class="tq-trung-binh">Trung bình <b data-tq="trungBinhHoaDon">0</b>/hóa đơn</span>
+                </div>
+                <div class="tq-dt-muc" id="tq-dt-so-khach" data-tq-muc="Số khách trong kỳ">
+                    <span class="tq-nhan">Số khách</span>
+                    <div class="tq-dt-so-nho"><strong data-tq="soKhach.giaTri" data-tq-kieu="so">0</strong><span data-tq-huy-hieu="soKhach"></span><span class="tq-so-sanh">so với kỳ trước</span></div>
+                    <span class="tq-trung-binh">Trung bình <b data-tq="trungBinhKhach">0</b>/khách</span>
+                </div>
+                <div class="tq-dt-muc" id="tq-dt-chi-phi" data-tq-muc="Tổng chi phí trong kỳ">
+                    <span class="tq-nhan">Tổng chi phí</span>
+                    <div class="tq-dt-so-nho"><strong data-tq="chiPhi.giaTri">0</strong><span data-tq-huy-hieu="chiPhi" data-tq-nguoc></span><span class="tq-so-sanh">so với kỳ trước</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ===== 3. DOANH THU, CHI PHÍ, LỢI NHUẬN ===== *@
+    <section class="tq-the" id="tq-thu-chi" data-tq-muc="Doanh thu, chi phí, lợi nhuận" data-tq-khoi="thu-chi">
+        <div class="tq-the-dau">
+            <h2>Doanh thu, chi phí, lợi nhuận
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Doanh thu từ hóa đơn đã thanh toán, chi phí đã ghi nhận ở mục Chi phí; lợi nhuận = doanh thu - chi phí (chưa tính giá vốn nguyên vật liệu). Cách tính giống báo cáo Thu chi theo thời gian.">?</span></h2>
+            <div class="tq-cong-cu">
+                <select data-tq-ky aria-label="Chọn kỳ doanh thu, chi phí, lợi nhuận">@Html.Raw(LuaChonKy("ThangNay"))</select>
+                <button type="button" class="tq-nut-icon" data-tq-lam-moi title="Làm mới" aria-label="Làm mới doanh thu, chi phí, lợi nhuận">@BieuTuongUtil.Ve("refresh-cw")</button>
+            </div>
+        </div>
+        <div class="tq-chu-giai">
+            <span><i class="tq-cham tq-nen-xanh"></i>Doanh thu <b data-tq="tongDoanhThu">0</b></span>
+            <span><i class="tq-cham tq-nen-cam"></i>Chi phí <b data-tq="tongChiPhi">0</b></span>
+            <span><i class="tq-cham tq-nen-xanh-la"></i>Lợi nhuận <b data-tq="tongLoiNhuan">0</b></span>
+        </div>
+        <div class="tq-bieu-do" data-tq-bieu-do-thu-chi></div>
+        <a class="tq-xem-them" href="/QuanLy/BaoCao?loai=ThuChiThoiGian">Xem báo cáo Thu chi theo thời gian @BieuTuongUtil.Ve("chevron-right")</a>
+    </section>
+
+    @* ===== 4. BIỂU ĐỒ BÁN HÀNG ===== *@
+    <section class="tq-the" id="tq-bieu-do-ban-hang" data-tq-muc="Biểu đồ bán hàng" data-tq-khoi="bieu-do">
+        <div class="tq-the-dau">
+            <h2>Biểu đồ bán hàng</h2>
+            <div class="tq-cong-cu">
+                <select data-tq-ky aria-label="Chọn kỳ biểu đồ bán hàng">@Html.Raw(LuaChonKy("ThangNay"))</select>
+                <button type="button" class="tq-nut-icon" data-tq-lam-moi title="Làm mới" aria-label="Làm mới biểu đồ bán hàng">@BieuTuongUtil.Ve("refresh-cw")</button>
+            </div>
+        </div>
+        <div class="tq-hai-cot">
+            <div class="tq-o-bieu-do" id="tq-bd-doanh-thu" data-tq-muc="Doanh thu theo thời gian">
+                <h3>Doanh thu theo thời gian <small>hóa đơn đã thanh toán</small></h3>
+                <div class="tq-bieu-do" data-tq-bieu-do-doanh-thu></div>
+                <a class="tq-xem-them" href="/QuanLy/BaoCao?loai=DoanhThuThoiGian">Xem báo cáo chi tiết @BieuTuongUtil.Ve("chevron-right")</a>
+            </div>
+            <div class="tq-o-bieu-do" id="tq-bd-mat-hang" data-tq-muc="Các mặt hàng bán chạy">
+                <h3>Các mặt hàng bán chạy <small>theo số lượng</small></h3>
+                <div class="tq-bieu-do" data-tq-bieu-do-mat-hang></div>
+                <a class="tq-xem-them" href="/QuanLy/BaoCao?loai=DoanhThuMatHang">Xem doanh thu mặt hàng @BieuTuongUtil.Ve("chevron-right")</a>
+            </div>
+        </div>
+    </section>
+
+    @* ===== 5. PHÂN TÍCH KINH DOANH ===== *@
+    <section class="tq-the" id="tq-phan-tich" data-tq-muc="Phân tích kinh doanh">
+        <div class="tq-the-dau"><h2>Phân tích kinh doanh</h2></div>
+        <div class="tq-o-lien-ket">
+            <a href="/QuanLy/BaoCao?loai=DoanhThuThoiGian">@BieuTuongUtil.Ve("chart-line")<span><b>Doanh thu theo thời gian</b><small>Số hóa đơn và doanh thu từng ngày</small></span></a>
+            <a href="/QuanLy/BaoCao?loai=DoanhThuMatHang">@BieuTuongUtil.Ve("utensils")<span><b>Doanh thu theo mặt hàng</b><small>Món bán chạy, số lượng, doanh thu</small></span></a>
+            <a href="/QuanLy/BaoCao?loai=DoanhThuKhuVuc">@BieuTuongUtil.Ve("layout-grid")<span><b>Doanh thu theo khu vực</b><small>Theo khu vực bàn và mang về</small></span></a>
+            <a href="/QuanLy/BaoCao?loai=SoLuongKhach">@BieuTuongUtil.Ve("users")<span><b>Lượng khách theo thời gian</b><small>Số order, số khách mỗi ngày</small></span></a>
+            <a href="/QuanLy/BaoCao?loai=ThuTheoPhuongThuc">@BieuTuongUtil.Ve("hand-coins")<span><b>Thu theo phương thức</b><small>Tiền mặt, chuyển khoản, đặt cọc</small></span></a>
+            <a href="/QuanLy/BaoCao?loai=ThuChiThoiGian">@BieuTuongUtil.Ve("chart-column")<span><b>Thu chi theo thời gian</b><small>Thu, chi và chênh lệch từng ngày</small></span></a>
+        </div>
+    </section>
+
+    <script type="application/json" id="du-lieu-tong-quan">@Html.Raw(duLieu)</script>
 </div>
 
-@section Scripts {<script src="~/js/bieu-do.js" asp-append-version="true"></script>}
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/js/tong-quan.js" asp-append-version="true"></script>
+}

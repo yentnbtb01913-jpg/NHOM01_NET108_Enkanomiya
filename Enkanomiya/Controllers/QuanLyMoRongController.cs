@@ -7,6 +7,7 @@ using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Services;
 using QuanLyNhaHangMVC.Services.Ai;
 using QuanLyNhaHangMVC.Util;
+using QuanLyNhaHangMVC.Util.Excel;
 
 namespace QuanLyNhaHangMVC.Controllers;
 
@@ -570,29 +571,108 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         return RedirectToAction("ThucDon", "QuanLy");
     }
 
-    // Tải file mẫu Excel đúng định dạng XLSX.
+    private const string LoaiXlsx = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    // Tải file mẫu nhập khẩu thực đơn theo bố cục CUKCUK (có định dạng, ô sổ xuống, công thức kiểm tra, ví dụ mẫu).
     [HttpGet]
-    public IActionResult XuatMauThucDon()
+    public async Task<IActionResult> XuatMauThucDon()
     {
-        var duLieu = new[]
-        {
-            new ExcelUtil.DongMon("Món ăn", "MON001", "Bò xào", "Món chính", "Suất", 125000, "Bếp", ""),
-            new ExcelUtil.DongMon("Đồ uống", "NUOC001", "Nước ép cam", "Nước uống", "Ly", 35000, "Bar", "Pha chế")
-        };
-        return File(ExcelUtil.TaoFile(duLieu),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Enkanomiya_MauThucDon.xlsx");
+        var danhSach = await NhapThucDonUtil.LayDanhSachMauAsync(db);
+        return File(MauThucDonUtil.TaoFile(danhSach), LoaiXlsx, "Enkanomiya_MauNhapKhauThucDon.xlsx");
     }
 
-    // Xuất danh mục hiện tại để kiểm tra lại trên Excel.
+    // Xuất thực đơn đang kinh doanh theo đúng mẫu nhập khẩu, sửa xong có thể nhập lại để cập nhật.
     [HttpGet]
     public async Task<IActionResult> XuatThucDonExcel()
     {
-        var duLieu = await db.MonAns.OrderBy(x => x.Id).ToListAsync();
-        var cacDong = duLieu.Select(m => new ExcelUtil.DongMon(m.LoaiMon,
-            m.MaMon ?? "MON" + m.Id.ToString("000"), m.Ten, m.Nhom, m.DonVi,
-            m.Gia, m.KhuCheBien, m.LoaiDoUong));
-        return File(ExcelUtil.TaoFile(cacDong),
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Enkanomiya_ThucDon.xlsx");
+        var danhSach = await NhapThucDonUtil.LayDanhSachMauAsync(db);
+        var dong = await NhapThucDonUtil.TaoDongXuatAsync(db);
+        return File(MauThucDonUtil.TaoFile(danhSach, dong), LoaiXlsx, $"Enkanomiya_ThucDon_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+    }
+
+    // Bước 1 nhập khẩu: đọc file (.xlsx, .xls, .csv...), kiểm tra và trả bảng xem trước. Chưa lưu gì vào CSDL.
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(20_000_000)]
+    public async Task<IActionResult> XemTruocNhapThucDon(IFormFile? tepExcel)
+    {
+        try
+        {
+            var soExcel = await DocExcelUtil.DocAsync(tepExcel);
+            var duLieu = MauThucDonUtil.Doc(soExcel);
+            if (duLieu.Dong.Count == 0)
+                return Json(new { thanhCong = false, thongBao = $"Trang \"{duLieu.TenTrang}\" chưa có dòng dữ liệu nào bên dưới dòng tiêu đề." });
+            var keHoach = await NhapThucDonUtil.LapKeHoachAsync(db, duLieu, null);
+            keHoach.TenFile = Path.GetFileName(tepExcel!.FileName);
+            keHoach.Token = NhapThucDonUtil.LuuTam(NguoiDungHienTai, keHoach.TenFile, duLieu);
+            return Json(new { thanhCong = true, keHoach });
+        }
+        catch (ArgumentException ex) { return Json(new { thanhCong = false, thongBao = ex.Message }); }
+        catch (Exception ex) when (ex is InvalidDataException or IndexOutOfRangeException or ArgumentOutOfRangeException or System.Xml.XmlException or OverflowException)
+        {
+            return Json(new { thanhCong = false, thongBao = "Không đọc được file: file có thể bị hỏng hoặc không đúng định dạng Excel. Vui lòng mở file bằng Excel, lưu lại rồi thử lại." });
+        }
+    }
+
+    // Tính lại bảng xem trước khi người dùng đổi lựa chọn loại/nhóm (vẫn chưa lưu).
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> TinhLaiNhapThucDon(string? token, string? luaChon)
+    {
+        var tam = NhapThucDonUtil.LayTam(token, NguoiDungHienTai);
+        if (tam == null) return Json(new { thanhCong = false, hetHan = true, thongBao = "Phiên xem trước đã hết hạn. Vui lòng chọn lại file." });
+        var keHoach = await NhapThucDonUtil.LapKeHoachAsync(db, tam.Value.Doc, DocLuaChon(luaChon));
+        keHoach.Token = token!; keHoach.TenFile = tam.Value.TenFile;
+        return Json(new { thanhCong = true, keHoach });
+    }
+
+    // Bước 2 nhập khẩu: kiểm tra lại với dữ liệu mới nhất rồi lưu các món hợp lệ trong một giao dịch (nhập một phần như CUKCUK).
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> XacNhanNhapThucDon(string? token, string? luaChon)
+    {
+        var tam = NhapThucDonUtil.LayTam(token, NguoiDungHienTai);
+        if (tam == null) return Json(new { thanhCong = false, hetHan = true, thongBao = "Phiên xem trước đã hết hạn. Vui lòng chọn lại file." });
+        if (tam.Value.DaLuu) return Json(new { thanhCong = false, thongBao = "Dữ liệu của file này đã được nhập. Vui lòng chọn file khác nếu cần nhập tiếp." });
+        var ketQua = await NhapThucDonUtil.LuuAsync(db, tam.Value.Doc, DocLuaChon(luaChon), NhanVienId);
+        if (ketQua.ThanhCong)
+        {
+            // Giữ file các dòng lỗi để người dùng tải ở bước Kết quả (dữ liệu sau khi lưu đã khác lúc xem trước).
+            byte[]? fileLoi = null;
+            if (ketQua.SoLoi > 0 && ketQua.KeHoach != null)
+            {
+                var danhSach = await NhapThucDonUtil.LayDanhSachMauAsync(db);
+                fileLoi = MauThucDonUtil.TaoFile(danhSach, NhapThucDonUtil.TaoDongLoi(ketQua.KeHoach, tam.Value.Doc), TieuDeFileLoi);
+            }
+            NhapThucDonUtil.DanhDauDaLuu(token!, fileLoi);
+            this.ThanhCong(ketQua.ThongBao);
+            return Json(new { thanhCong = true, thongBao = ketQua.ThongBao, soMoi = ketQua.SoMoi, soCapNhat = ketQua.SoCapNhat,
+                soBoQua = ketQua.SoBoQua, soLoi = ketQua.SoLoi, soNhomMoi = ketQua.SoNhomMoi, coFileLoi = fileLoi != null });
+        }
+        if (ketQua.KeHoach != null) { ketQua.KeHoach.Token = token!; ketQua.KeHoach.TenFile = tam.Value.TenFile; }
+        return Json(new { thanhCong = false, thongBao = ketQua.ThongBao, keHoach = ketQua.KeHoach });
+    }
+
+    private const string TieuDeFileLoi = "CÁC DÒNG NHẬP KHẨU KHÔNG THÀNH CÔNG – sửa theo cột “Nguyên nhân lỗi” rồi nhập lại file này";
+
+    // Tải file các dòng nhập không thành công (đúng mẫu, có cột Nguyên nhân lỗi) để sửa rồi nhập lại.
+    [HttpGet]
+    public async Task<IActionResult> TaiFileLoiNhapThucDon(string? token, string? luaChon)
+    {
+        var tam = NhapThucDonUtil.LayTam(token, NguoiDungHienTai);
+        if (tam == null) { this.BaoLoi("Phiên nhập khẩu đã hết hạn, không còn file các dòng lỗi."); return RedirectToAction("ThucDon", "QuanLy"); }
+        var tenFile = $"Enkanomiya_NhapKhauLoi_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+        if (tam.Value.FileLoi != null) return File(tam.Value.FileLoi, LoaiXlsx, tenFile);
+        var keHoach = await NhapThucDonUtil.LapKeHoachAsync(db, tam.Value.Doc, DocLuaChon(luaChon));
+        var dong = NhapThucDonUtil.TaoDongLoi(keHoach, tam.Value.Doc);
+        if (dong.Count == 0) { this.ThanhCong("File không có dòng nào lỗi."); return RedirectToAction("ThucDon", "QuanLy"); }
+        var danhSach = await NhapThucDonUtil.LayDanhSachMauAsync(db);
+        return File(MauThucDonUtil.TaoFile(danhSach, dong, TieuDeFileLoi), LoaiXlsx, tenFile);
+    }
+
+    private string NguoiDungHienTai => User.Identity?.Name ?? NhanVienId.ToString();
+
+    private static NhapThucDonUtil.LuaChonNhap DocLuaChon(string? luaChon)
+    {
+        if (string.IsNullOrWhiteSpace(luaChon)) return new();
+        try { return System.Text.Json.JsonSerializer.Deserialize<NhapThucDonUtil.LuaChonNhap>(luaChon, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)) ?? new(); }
+        catch (System.Text.Json.JsonException) { return new(); }
     }
 
     // Kiểm tra toàn bộ dòng trước khi nhập; lỗi ở một dòng thì không nhập một phần.

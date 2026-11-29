@@ -287,7 +287,10 @@
 
 /* Báo cáo dùng cùng nhịp lưới thực đơn nhưng luôn phủ trọn vùng làm việc bên phải menu. */
 .enka-khung-noi-bo:has(.enka-bao-cao), .enka-khung-noi-bo:has(.enka-bao-cao) > .enka-vung-noi-bo { overflow: hidden; }
-.enka-vung-noi-bo .enka-quan-ly.enka-bao-cao { max-width: 100%; min-width: 0; min-height: calc(100vh - var(--enka-cao-tieu-de) - 10px); margin: -11px; background: #fff; border: 1px solid #d5dde2; overflow: hidden; }
+/* Vùng làm việc của báo cáo giãn hết phần bên phải menu, bỏ giới hạn 1600px dùng chung để màn hình rộng không bị chừa hai bên. */
+.enka-khung-noi-bo:has(.enka-bao-cao) > .enka-vung-noi-bo { width: 100%; max-width: none; margin: 0; justify-self: stretch; }
+/* Khung trắng báo cáo dùng lề âm để sát mép; max-width: none để lề âm bên phải cũng có tác dụng, hai bên đều nhau. */
+.enka-vung-noi-bo .enka-quan-ly.enka-bao-cao { max-width: none; min-width: 0; min-height: calc(100vh - var(--enka-cao-tieu-de) - 12px); margin: -11px; background: #fff; border: 1px solid #d5dde2; overflow: hidden; }
 .enka-vung-noi-bo .enka-quan-ly.enka-bao-cao .manager-layout,
 .enka-vung-noi-bo .enka-quan-ly.enka-bao-cao .manager-content { min-width: 0; min-height: inherit; height: 100%; }
 .enka-vung-noi-bo .enka-quan-ly.enka-bao-cao .manager-content { display: grid; grid-template-rows: auto auto minmax(0, 1fr); padding: 0; background: #fff; }
@@ -301,12 +304,16 @@
 .enka-lua-chon-bao-cao a:hover, .enka-lua-chon-bao-cao a.dang-chon { color: #fff; background: #087bb9; }
 .enka-thanh-cong-cu.enka-thanh-cong-cu-bao-cao { min-height: 41px; padding: 5px 8px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
 .enka-thanh-cong-cu-bao-cao label { display: inline-flex; align-items: center; gap: 6px; color: #1d3544; font-size: 13px; white-space: nowrap; }
+/* Nhãn và ô lọc nằm cùng một hàng như thanh công cụ Thực đơn (trước đây nhãn bị đẩy lên trên ô). */
+.enka-thanh-cong-cu.enka-thanh-cong-cu-bao-cao .enka-o-loc-bao-cao { flex: 0 0 auto; flex-direction: row; margin: 0 6px 0 0; }
+.enka-thanh-cong-cu.enka-thanh-cong-cu-bao-cao .enka-o-loc-bao-cao span { color: #1d3544; }
 .enka-thanh-cong-cu-bao-cao label select, .enka-thanh-cong-cu-bao-cao label input { width: 132px; min-height: 27px; height: 27px; box-sizing: border-box; }
 .enka-thanh-cong-cu-bao-cao label:first-of-type select { width: 116px; }
 .enka-khung-bao-cao { min-width: 0; min-height: 0; display: flex; padding: 0 5px 5px; overflow: hidden; }
 .enka-vung-bang-dung-chung { width: 100%; min-width: 0; min-height: 0; display: flex; flex: 1 1 auto; flex-direction: column; overflow: hidden; }
 .enka-bang-cuon-dung-chung { min-width: 0; min-height: 0; flex: 1 1 auto; overflow: auto; }
-#bang-bao-cao { min-width: 940px; }
+/* Bảng báo cáo luôn giãn hết khung; chỉ hiện thanh cuộn ngang khi khung hẹp hơn 720px. */
+#bang-bao-cao { min-width: 720px; }
 #bang-bao-cao tbody tr[hidden] { display: none; }
 .enka-canh-phai { text-align: right; }
 .enka-phan-trang.enka-phan-trang-dung-chung { flex: 0 0 auto; flex-wrap: nowrap; min-height: 29px; height: 29px; padding: 2px 7px; gap: 3px; border: 1px solid var(--enka-luoi-vien); border-top: 0; color: #000; line-height: 1; }
@@ -568,6 +575,24 @@
 .enka-thanh-trai[hidden], .enka-thanh-trai.hidden { display: none; }
 .enka-khung-noi-bo:has(.enka-thanh-trai[hidden]), .enka-khung-noi-bo:has(.enka-thanh-trai.hidden) { grid-template-columns: minmax(0, 1fr); }
 .enka-thanh-trai { background: var(--enka-xanh); }
+
+/* Thanh trái cố định: cuộn trang thì menu vẫn đứng yên ngay dưới thanh tiêu đề (thanh tiêu đề đã sticky).
+   Menu dài hơn màn hình thì tự cuộn bên trong; "Website khách hàng" luôn nằm sát đáy menu.
+   Chỉ áp dụng màn hình rộng; điện thoại/máy tính bảng dọc giữ menu xếp trên nội dung như cũ. */
+@media (min-width: 901px) {
+    .enka-thanh-trai {
+        position: sticky; top: var(--enka-cao-tieu-de); align-self: start;
+        height: calc(100vh - var(--enka-cao-tieu-de)); box-sizing: border-box;
+        overflow-y: auto; overscroll-behavior: contain;
+        /* sticky tạo lớp xếp chồng riêng: đặt 1400 (bằng bảng Danh mục cũ) để bảng sổ ra vẫn nằm trên sơ đồ/canvas,
+           nhưng vẫn dưới popup (1500+), hộp xác nhận và thông báo như trước. */
+        z-index: 1400;
+    }
+    /* :where() giữ độ ưu tiên bằng 0 để các màn hình đang ẩn thanh trái (Phục vụ, Bếp, Thu ngân, Lễ tân) vẫn ẩn như cũ. */
+    :where(.enka-thanh-trai) { display: flex; flex-direction: column; }
+    .enka-thanh-trai > * { flex: 0 0 auto; }
+    .enka-thanh-trai > .enka-lien-ket-khach { margin-top: auto; border-top: 1px solid rgba(255, 255, 255, .3); }
+}
 
 /* Màn hình lễ tân tham chiếu sổ đặt chỗ với thẻ trạng thái, thanh tác vụ và lưới dày đặc. */
 .le-tan-man-hinh, .bep-man-hinh, .phuc-vu-man-hinh { color: #243d50; }

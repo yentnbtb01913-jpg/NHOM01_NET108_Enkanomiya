@@ -1,0 +1,150 @@
+@model List<NhomMonDong>
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Nhóm món";
+    var laQuanLy = ViewBag.LaQuanLy is true;
+    // Dữ liệu từng nhóm cho JavaScript (mở popup Sửa, kiểm tra trùng trước khi gửi).
+    var duLieu = Model.Select(x => new
+    {
+        id = x.Id, maNhom = x.MaNhom, tenNhom = x.TenNhom, thuTu = x.ThuTu, ghiChu = x.GhiChu ?? "", soMon = x.SoMonDangBan
+    });
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nhom-mon.css" asp-append-version="true" />
+
+@* Danh mục › Nhóm món: Quản lý thêm, sửa, xóa; nhân viên khác chỉ xem danh sách và chi tiết. *@
+<div class="enka-quan-ly enka-thuc-don nm" data-nm-quan-ly="@laQuanLy.ToString().ToLowerInvariant()"
+     data-nm-ma-goi-y="@ViewBag.MaGoiY" data-nm-thu-tu-goi-y="@ViewBag.ThuTuGoiY">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Danh mục</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Nhóm món</strong>
+            </nav>
+
+            <div class="nm-dau-muc">
+                <p>Nhóm món dùng để xếp món trong thực đơn và hiện ở <strong>cột nhóm bên trái màn hình gọi món</strong> của Phục vụ, theo thứ tự hiển thị.
+                    <span class="enka-goi-y" tabindex="0" role="button" aria-label="Giải thích nhóm món"
+                          data-goi-y="Mỗi món thuộc một nhóm, chọn tại Danh mục › Thực đơn › popup món › Nhóm thực đơn. Đổi tên nhóm thì các món trong nhóm tự đổi theo. Nhóm còn món đang bán thì không xóa được.">?</span></p>
+            </div>
+
+            <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ nhóm món">
+                @if (laQuanLy)
+                {
+                    <button class="enka-nut-chinh" type="button" data-nm-them>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>Thêm
+                    </button>
+                    <button type="button" data-nm-sua disabled>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-4 7-7 3 3-7 7-4 1zM10 3l3 3" /></svg>Sửa
+                    </button>
+                    <button type="button" data-nm-xoa disabled>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l1 9h4l1-9M7 8v3M9 8v3" /></svg>Xóa
+                    </button>
+                }
+                else
+                {
+                    <button type="button" data-nm-xem disabled>
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>Xem
+                    </button>
+                }
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-nm-nap>
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
+                </button>
+                <button type="button" data-mo-popup="hop-giup-nhom-mon">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 013.5.5c0 1.4-1.8 1.5-1.8 3M8 12h.01" /></svg>Giúp
+                </button>
+            </div>
+
+            <div class="panel enka-du-lieu enka-vung-bang-thuc-don nm-vung-bang">
+                <div class="enka-bang-cuon-thuc-don">
+                    <table class="enka-bang" id="bang-nhom-mon">
+                        <thead>
+                            <tr>
+                                <th class="cot-ma">Mã nhóm</th>
+                                <th>Tên nhóm</th>
+                                <th class="cot-so">Thứ tự <span class="enka-goi-y" tabindex="0" data-goi-y="Thứ tự nhóm ở cột nhóm bên trái màn hình gọi món của Phục vụ. Số nhỏ đứng trước.">?</span></th>
+                                <th class="cot-so">Số món đang bán <span class="enka-goi-y" tabindex="0" data-goi-y="Số món đang kinh doanh thuộc nhóm này. Nhóm còn món đang bán thì không xóa được.">?</span></th>
+                                <th>Ghi chú</th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                <th><input type="search" aria-label="Lọc mã nhóm" data-nm-loc="0" /></th>
+                                <th><input type="search" aria-label="Lọc tên nhóm" data-nm-loc="1" /></th>
+                                <th><input type="search" aria-label="Lọc thứ tự" data-nm-loc="2" /></th>
+                                <th><input type="search" aria-label="Lọc số món" data-nm-loc="3" /></th>
+                                <th><input type="search" aria-label="Lọc ghi chú" data-nm-loc="4" /></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var n in Model)
+                            {
+                                <tr data-nm-id="@n.Id" tabindex="0">
+                                    <td class="cot-ma">@n.MaNhom</td>
+                                    <td><strong>@n.TenNhom</strong></td>
+                                    <td class="cot-so">@n.ThuTu</td>
+                                    <td class="cot-so">@n.SoMonDangBan</td>
+                                    <td class="nm-ghi-chu">@n.GhiChu</td>
+                                </tr>
+                            }
+                            <tr class="nm-khong-ket-qua" @(Model.Count == 0 ? null : "hidden")><td colspan="5">@(Model.Count == 0 ? "Chưa có nhóm món nào." : "Không có nhóm món phù hợp bộ lọc.")</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <footer class="enka-phan-trang enka-phan-trang-thuc-don" aria-label="Kết quả">
+                <output class="enka-ket-qua-thuc-don" data-nm-ket-qua>Hiển thị @Model.Count nhóm món</output>
+            </footer>
+            <script type="application/json" id="du-lieu-nhom-mon">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+            @if (TempData["MoLaiNhomMon"] is string moLai)
+            {
+                <script type="application/json" id="mo-lai-nhom-mon">@Html.Raw(moLai)</script>
+            }
+            @if (TempData["MoLaiThemNhomMon"] != null)
+            {
+                <span hidden data-nm-mo-lai-them></span>
+            }
+        </div>
+    </div>
+</div>
+
+@if (laQuanLy)
+{
+    <form id="form-xoa-nhom-mon" asp-action="Xoa" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+}
+
+@* Lớp phủ khi nạp lại dữ liệu. *@
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+
+@{
+    var cauHinhPopup = new PopUpCauHinh
+    {
+        Id = "hop-nhom-mon",
+        TieuDe = "Thêm nhóm món",
+        DuongDanNoiDung = "~/Views/NhomMon/Util/PopUp/_NoiDungNhomMon.cshtml",
+        LopCuaSo = "nm-cua-so",
+        CanhBaoKhiDong = laQuanLy
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-nhom-mon",
+        TieuDe = "Hướng dẫn nhóm món",
+        DuongDanNoiDung = "~/Views/NhomMon/Util/PopUp/_NoiDungGiupNhomMon.cshtml",
+        LopCuaSo = "nm-cua-so-giup"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhPopup" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/js/nhom-mon.js" asp-append-version="true"></script>
+}

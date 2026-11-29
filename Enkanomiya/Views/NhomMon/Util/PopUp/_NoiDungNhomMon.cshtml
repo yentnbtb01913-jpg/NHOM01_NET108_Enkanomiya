@@ -1,0 +1,69 @@
+@using QuanLyNhaHangMVC.Util
+@{
+    var laQuanLy = ViewBag.LaQuanLy is true;
+}
+@* Popup Thêm/Sửa/Xem nhóm món theo khung popup chuẩn: ô nhập 2 cột, (*) là bắt buộc, dấu ? để xem giải thích,
+   tab "Món trong nhóm" (chỉ xem), chân popup: Giúp · Cất · Cất & Thêm · Hủy bỏ.
+   Nhân viên không phải Quản lý mở ở chế độ chỉ xem (chi tiết nhóm), không có nút Cất. *@
+<form asp-controller="NhomMon" asp-action="Luu" method="post" id="form-nhom-mon" novalidate data-canh-bao-thay-doi data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than nm-than">
+        <div class="nm-luoi-truong">
+            <label class="nm-nhan-truong" for="nm-ma">Mã nhóm <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Mã ngắn để tra cứu nhóm, gồm chữ không dấu, chữ số, dấu - hoặc _ (tối đa 20 ký tự). Hệ thống tự gợi ý mã kế tiếp, ví dụ NHOM006; bạn có thể sửa.">?</span></label>
+            <div class="nm-o-nhap"><input id="nm-ma" name="maNhom" maxlength="20" required autocomplete="off" placeholder="Ví dụ: NHOM006" /></div>
+
+            <label class="nm-nhan-truong" for="nm-thu-tu">Thứ tự hiển thị <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Vị trí của nhóm ở cột nhóm bên trái màn hình gọi món. Số nhỏ đứng trước; hai nhóm cùng số thì xếp theo tên.">?</span></label>
+            <div class="nm-o-nhap"><input id="nm-thu-tu" name="thuTu" type="number" min="0" max="9999" step="1" required /></div>
+
+            <label class="nm-nhan-truong" for="nm-ten">Tên nhóm <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Tên hiển thị cho nhân viên, ví dụ: Khai vị, Sushi, Lẩu, Đồ uống. Không trùng với nhóm khác. Đổi tên thì các món thuộc nhóm tự đổi theo.">?</span></label>
+            <div class="nm-o-nhap nm-o-rong"><input id="nm-ten" name="tenNhom" maxlength="60" required autocomplete="off" placeholder="Ví dụ: Lẩu" /></div>
+
+            <label class="nm-nhan-truong" for="nm-ghi-chu">Ghi chú</label>
+            <div class="nm-o-nhap nm-o-rong"><textarea id="nm-ghi-chu" name="ghiChu" rows="2" maxlength="250" placeholder="Ví dụ: Món nấu tại bàn, phục vụ kèm bếp ga"></textarea></div>
+        </div>
+
+        @* Hiện khi Quản lý đổi tên một nhóm đang có món. *@
+        <p class="nm-canh-bao" data-nm-canh-bao-doi-ten hidden></p>
+
+        <div class="enka-the nm-the" role="tablist" aria-label="Chi tiết nhóm món">
+            <button type="button" aria-selected="true">Món trong nhóm</button>
+        </div>
+        <section class="nm-the-noi-dung">
+            <div class="enka-luoi-popup nm-luoi-mon">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="cot-stt">STT</th>
+                            <th>Mã món</th>
+                            <th>Tên món</th>
+                            <th>Loại</th>
+                            <th class="cot-tien">Giá bán</th>
+                        </tr>
+                    </thead>
+                    <tbody data-nm-ds-mon></tbody>
+                </table>
+                <p class="enka-luoi-trong" data-nm-mon-trong>Nhóm chưa có món đang bán.</p>
+            </div>
+            <p class="nm-ghi-chu-the">@BieuTuongUtil.Ve("info", "nho") Thêm hoặc chuyển món vào nhóm tại <strong>Danh mục › Thực đơn</strong> (popup món › Nhóm thực đơn).</p>
+        </section>
+    </div>
+    <div class="enka-popup-chan nm-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-nhom-mon">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            @if (laQuanLy)
+            {
+                <button type="submit" name="luuVaThem" value="false" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Cất</button>
+                <button type="submit" name="luuVaThem" value="true" class="enka-nut">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+                <button type="button" class="enka-nut" data-dong-popup="hop-nhom-mon">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+            }
+            else
+            {
+                <button type="button" class="enka-nut enka-nut-chinh" data-dong-popup="hop-nhom-mon">@BieuTuongUtil.Ve("x") Đóng</button>
+            }
+        </span>
+    </div>
+</form>

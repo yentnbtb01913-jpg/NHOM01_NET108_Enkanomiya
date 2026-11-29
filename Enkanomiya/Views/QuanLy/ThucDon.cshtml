@@ -29,6 +29,9 @@
                 <button type="button" data-mo-popup="hop-nhap-excel">
                     <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 12v2h10v-2" /></svg>Nhập khẩu
                 </button>
+                <a class="enka-nut-lien-ket" asp-controller="QuanLyMoRong" asp-action="XuatThucDonExcel" title="Xuất thực đơn đang kinh doanh ra Excel theo đúng mẫu nhập khẩu">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3M5 6l3-3 3 3M3 12v2h10v-2" /></svg>Xuất khẩu
+                </a>
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
                 <button type="button" data-nap-thuc-don>
                     <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
@@ -114,7 +117,7 @@
         Id = "hop-nhap-excel",
         TieuDe = "Nhập khẩu thực đơn",
         DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungNhapExcel.cshtml",
-        LopCuaSo = "nho"
+        LopCuaSo = "ntd-cua-so"
     };
     var cauHinhTroGiupThucDon = new PopUpCauHinh
     {
@@ -141,4 +144,7 @@
     <link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
     <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
     <script src="~/js/quan-ly.js" asp-append-version="true"></script>
+    @* Nhập khẩu thực đơn từ Excel: xem trước rồi mới lưu. *@
+    <link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />
+    <script src="~/js/nhap-thuc-don.js" asp-append-version="true"></script>
 }

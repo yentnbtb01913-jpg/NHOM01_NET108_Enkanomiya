@@ -160,6 +160,19 @@ public class ChiTietDon
     public DateTime? HoanThanhLuc { get; set; }
     public int SoLuongTinhTien => Math.Max(0, SoLuong-SoLuongTraLai);
     public decimal ThanhTien => DonGia*SoLuongTinhTien;
+    // Khuyến mại theo món do Thu ngân đặt (nút quà trên màn hình Tính tiền):
+    // KieuGiam = "Tiền" (GiaTriGiam là số tiền) | "%" (GiaTriGiam là phần trăm) | "Mời" (GiaTriGiam là số lượng mời).
+    [StringLength(10)] public string? KieuGiam { get; set; }
+    [Column(TypeName="decimal(18,2)")] public decimal GiaTriGiam { get; set; }
+    [StringLength(100)] public string? LyDoGiam { get; set; }
+    // Số tiền giảm của dòng, không vượt thành tiền của dòng.
+    [NotMapped] public decimal TienGiam => KieuGiam switch
+    {
+        "Tiền" => Math.Min(ThanhTien, Math.Max(0, GiaTriGiam)),
+        "%" => Math.Min(ThanhTien, Math.Round(ThanhTien*Math.Clamp(GiaTriGiam, 0, 100)/100m, 0)),
+        "Mời" => Math.Min(ThanhTien, DonGia*Math.Max(0, Math.Min(SoLuongTinhTien, (int)GiaTriGiam))),
+        _ => 0
+    };
 }
 
 // Dữ liệu một dòng được gửi từ màn hình POS trước khi tạo Order chính thức.
@@ -196,6 +209,12 @@ public class HoaDon
     public string PhuongThuc { get; set; } = "Tiền mặt";
     public string TrangThai { get; set; } = "Chưa thanh toán";
     public DateTime LapLuc { get; set; } = DateTime.Now;
+    // Thiết lập của màn hình Tính tiền: chương trình khuyến mại áp cho cả hóa đơn, giảm giá tay (số tiền),
+    // có tính phí dịch vụ không, khách có lấy hóa đơn GTGT không (có thì tính thuế GTGT).
+    public int? KhuyenMaiId { get; set; }
+    [Column(TypeName="decimal(18,2)")] public decimal TienGiamTay { get; set; }
+    public bool CoPhiDichVu { get; set; }
+    public bool LayHoaDonGtgt { get; set; }
 }
 public class ThuTien
 {
@@ -215,6 +234,13 @@ public class ThuTien
     [Column(TypeName="decimal(18,2)")] public decimal TienKhachDua { get; set; }
     [Column(TypeName="decimal(18,2)")] public decimal TienTraLai { get; set; }
     public DateTime TaoLuc { get; set; } = DateTime.Now;
+    // Thẻ / tài khoản ngân hàng nhận tiền (khi thu bằng thẻ hoặc QR). Phiếu cũ để trống.
+    public int? TheNganHangId { get; set; }
+    public TheNganHang? TheNganHang { get; set; }
+    // Quỹ tiền gửi › Đối chiếu: khoản tiền đã về tài khoản ngân hàng hay chưa, ai xác nhận, lúc nào.
+    public bool DaDoiChieu { get; set; }
+    public DateTime? DoiChieuLuc { get; set; }
+    public int? NguoiDoiChieuId { get; set; }
 }
 public class CaLamViec
 {
@@ -250,8 +276,27 @@ public class GiaoDichQuy
 {
     public int Id { get; set; }
     public string Loai { get; set; } = "Thu";
+    // Lý do của phiếu (phiếu cũ chỉ có nội dung này).
     public string NoiDung { get; set; } = "";
     public string Quy { get; set; } = "Tiền mặt";
+    // Tổng tiền của phiếu = tổng các dòng chi tiết (phiếu cũ không có dòng chi tiết).
     [Column(TypeName="decimal(18,2)")] public decimal SoTien { get; set; }
     public DateTime Ngay { get; set; } = DateTime.Now;
+    // Quỹ tiền (CUKCUK): số chứng từ PT/PC (tiền mặt), BC/UNC (tiền gửi); đối tượng nộp/nhận; người lập; tài khoản ngân hàng.
+    [StringLength(20)] public string? SoChungTu { get; set; }
+    [StringLength(120)] public string? DoiTuong { get; set; }
+    public int? NguoiLapId { get; set; }
+    public int? TheNganHangId { get; set; }
+    public TheNganHang? TheNganHang { get; set; }
+    public DateTime? CapNhatLuc { get; set; }
+    public List<ChiTietGiaoDichQuy> ChiTiets { get; set; } = [];
+}
+public class ChiTietGiaoDichQuy
+{
+    public int Id { get; set; }
+    public int GiaoDichQuyId { get; set; }
+    public GiaoDichQuy GiaoDichQuy { get; set; } = null!;
+    [StringLength(250)] public string DienGiai { get; set; } = "";
+    [Column(TypeName="decimal(18,2)")] public decimal SoTien { get; set; }
+    [StringLength(60)] public string? MucThuChi { get; set; }
 }

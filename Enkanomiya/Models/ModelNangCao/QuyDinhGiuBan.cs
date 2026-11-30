@@ -43,4 +43,12 @@ public class ChucNangNhanVienTrang
     public string TenVaiTro { get; set; } = "Lễ tân";
     // Chỉ dùng cho Lễ tân: danh sách quy định giữ bàn kèm khung giờ.
     public List<QuyDinhGiuBan> DsQuyDinhGiuBan { get; set; } = [];
+    // Chỉ dùng cho Thu ngân: hình thức thanh toán (thẻ, tài khoản QR) và thiết lập thu tiền.
+    public List<DongTheNganHang> DsThe { get; set; } = [];
+    public CauHinhThuNgan CauHinhThuNgan { get; set; } = new();
+    public string MaTheGoiY { get; set; } = "";
+    public int ThuTuTheGoiY { get; set; } = 1;
 }
+
+public sealed record DongTheNganHang(int Id, string Ma, string Ten, string Loai, string? NganHang, string? SoTaiKhoan,
+    string? ChuTaiKhoan, int ThuTu, bool DangDung, string? GhiChu, string? AnhQr, int SoGiaoDich);

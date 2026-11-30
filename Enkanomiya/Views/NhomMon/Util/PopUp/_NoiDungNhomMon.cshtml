@@ -15,8 +15,9 @@
             <div class="nm-o-nhap"><input id="nm-ma" name="maNhom" maxlength="20" required autocomplete="off" placeholder="Ví dụ: NHOM006" /></div>
 
             <label class="nm-nhan-truong" for="nm-thu-tu">Thứ tự hiển thị <b class="enka-bat-buoc">(*)</b>
-                <span class="enka-goi-y" tabindex="0" data-goi-y="Vị trí của nhóm ở cột nhóm bên trái màn hình gọi món. Số nhỏ đứng trước; hai nhóm cùng số thì xếp theo tên.">?</span></label>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Vị trí của nhóm ở cột nhóm bên trái màn hình gọi món. Số nhỏ đứng trước. Không có hai nhóm trùng số: nhập số đã có thì nhóm đang giữ số đó và các nhóm liền sau tự lùi xuống 1.">?</span></label>
             <div class="nm-o-nhap"><input id="nm-thu-tu" name="thuTu" type="number" min="0" max="9999" step="1" required /></div>
+            <small class="enka-goi-y-thu-tu enka-goi-y-thu-tu-dong" data-goi-y-thu-tu hidden></small>
 
             <label class="nm-nhan-truong" for="nm-ten">Tên nhóm <b class="enka-bat-buoc">(*)</b>
                 <span class="enka-goi-y" tabindex="0" data-goi-y="Tên hiển thị cho nhân viên, ví dụ: Khai vị, Sushi, Lẩu, Đồ uống. Không trùng với nhóm khác. Đổi tên thì các món thuộc nhóm tự đổi theo.">?</span></label>

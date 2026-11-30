@@ -50,6 +50,12 @@
                         <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>Xem
                     </button>
                 }
+                @if (laQuanLy)
+                {
+                    <button type="button" data-nm-danh-lai title="Đánh lại thứ tự 1, 2, 3... theo đúng thứ tự đang hiển thị">
+                        <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2M3 8h2M3 13h2M7 3h7M7 8h7M7 13h7" /></svg>Đánh lại thứ tự
+                    </button>
+                }
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
                 <button type="button" data-nm-nap>
                     <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
@@ -112,6 +118,10 @@
 
 @if (laQuanLy)
 {
+    <form id="form-danh-lai-nhom-mon" asp-action="DanhLaiThuTu" method="post" hidden
+          data-confirm="Đánh lại thứ tự 1, 2, 3... cho toàn bộ nhóm món theo đúng thứ tự đang hiển thị?">
+        @Html.AntiForgeryToken()
+    </form>
     <form id="form-xoa-nhom-mon" asp-action="Xoa" method="post" hidden data-confirm="">
         @Html.AntiForgeryToken()
         <input type="hidden" name="id" value="0" />
@@ -146,5 +156,6 @@
 @section Scripts {
     <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
     <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/util/thu-tu/thu-tu.js" asp-append-version="true"></script>
     <script src="~/js/nhom-mon.js" asp-append-version="true"></script>
 }

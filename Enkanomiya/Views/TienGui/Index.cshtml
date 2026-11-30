@@ -1,0 +1,141 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@using QuanLyNhaHangMVC.Models
+@{
+    ViewData["Title"] = "Tiền gửi › Đối chiếu";
+    var dsThe = ViewBag.DsThe as List<TheNganHang> ?? [];
+    var laQuanLy = ViewBag.LaQuanLy is true;
+    ViewData["Quy"] = "Tiền gửi";
+    ViewData["TabQuy"] = "doi-chieu";
+}
+<link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/tien-gui.css" asp-append-version="true" />
+
+@* Quỹ tiền › Tiền gửi › Đối chiếu (Quản lý, Thu ngân): tick các khoản thu bằng thẻ / QR đã về tài khoản rồi Xác nhận. *@
+<div class="enka-quan-ly tg" data-tg-quan-ly="@(laQuanLy ? "true" : "false")">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <partial name="_DauQuyTien" />
+
+            <form class="tg-loc" data-tg-loc onsubmit="return false" aria-label="Điều kiện lọc">
+                <label class="tg-o-loc"><span>Kỳ</span>
+                    <select name="ky" data-tg-ky>
+                        <option value="HomNay" selected>Hôm nay</option>
+                        <option value="HomQua">Hôm qua</option>
+                        <option value="TuanNay">Tuần này</option>
+                        <option value="TuanTruoc">Tuần trước</option>
+                        <option value="ThangNay">Tháng này</option>
+                        <option value="ThangTruoc">Tháng trước</option>
+                        <option value="QuyNay">Quý này</option>
+                        <option value="QuyTruoc">Quý trước</option>
+                        <option value="SauThangTruoc">6 tháng trước</option>
+                        <option value="NamNay">Năm nay</option>
+                        <option value="NamTruoc">Năm trước</option>
+                        <option value="Khac">Khác</option>
+                    </select>
+                </label>
+                <label class="tg-o-loc"><span>Từ ngày</span><input type="date" name="tuNgay" data-tg-tu /></label>
+                <label class="tg-o-loc"><span>Đến ngày</span><input type="date" name="denNgay" data-tg-den /></label>
+                <label class="tg-o-loc tg-o-the"><span>Loại thẻ / Tài khoản</span>
+                    <select name="the" data-tg-the>
+                        <option value="">Tất cả</option>
+                        @foreach (var t in dsThe)
+                        {
+                            <option value="@t.Id">@TheNganHangUtil.TenHienThi(t, t.Loai)@(t.DangDung ? "" : " (ngừng dùng)")</option>
+                        }
+                        <option value="0">Chưa gắn thẻ / tài khoản</option>
+                    </select>
+                </label>
+                <label class="tg-o-loc"><span>Trạng thái</span>
+                    <select name="trangThai" data-tg-trang-thai>
+                        <option value="chua" selected>Chưa đối chiếu</option>
+                        <option value="da">Đã đối chiếu</option>
+                        <option value="tatca">Tất cả</option>
+                    </select>
+                </label>
+                <button type="button" class="enka-nut-chinh tg-nut-lay" data-tg-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+                <span class="tg-gian-cach" aria-hidden="true"></span>
+                <span class="tg-cong-cu" role="toolbar" aria-label="Nghiệp vụ đối chiếu">
+                    <button type="button" data-tg-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                    <button type="button" data-tg-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+                    <button type="button" data-mo-popup="hop-giup-tien-gui">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+                </span>
+            </form>
+
+            <div class="panel enka-du-lieu tg-vung-bang">
+                <div class="tg-cuon">
+                    <table class="enka-bang" id="bang-doi-chieu">
+                        <thead>
+                            <tr>
+                                <th class="cot-stt">STT</th>
+                                <th class="cot-ct">Số chứng từ</th>
+                                <th>Loại giao dịch</th>
+                                <th>Loại thẻ / Tài khoản</th>
+                                <th class="cot-ngay">Ngày giờ</th>
+                                <th class="cot-tien">Số tiền</th>
+                                <th class="cot-da tg-cot-da" hidden>Người đối chiếu</th>
+                                <th class="cot-ngay tg-cot-da" hidden>Thời điểm đối chiếu</th>
+                                <th class="cot-chon"><label class="tg-chon-tat-ca" title="Chọn tất cả"><input type="checkbox" data-tg-chon-tat-ca aria-label="Chọn tất cả" /><span>Đối chiếu</span></label></th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                <th></th>
+                                <th><input type="search" data-tg-loc-cot="soChungTu" aria-label="Lọc số chứng từ" /></th>
+                                <th><input type="search" data-tg-loc-cot="loaiGiaoDich" aria-label="Lọc loại giao dịch" /></th>
+                                <th><input type="search" data-tg-loc-cot="the" aria-label="Lọc loại thẻ" /></th>
+                                <th></th>
+                                <th><input type="search" data-tg-loc-cot="soTien" aria-label="Lọc số tiền" inputmode="numeric" /></th>
+                                <th class="tg-cot-da" hidden><input type="search" data-tg-loc-cot="nguoiDoiChieu" aria-label="Lọc người đối chiếu" /></th>
+                                <th class="tg-cot-da" hidden></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody data-tg-than></tbody>
+                    </table>
+                    <p class="tg-trong" data-tg-trong>Đang lấy dữ liệu...</p>
+                </div>
+            </div>
+
+            <footer class="tg-chan">
+                <div class="tg-chan-trai">
+                    <output class="tg-so-dong" data-tg-so-dong>0 giao dịch</output>
+                    <span class="tg-chu-y">@BieuTuongUtil.Ve("info", "nho") Đối chiếu số tiền trên sao kê ngân hàng / máy POS với từng dòng, tick các dòng khớp rồi bấm Xác nhận.</span>
+                </div>
+                <div class="tg-chan-phai">
+                    <span class="tg-tong">Tổng số tiền <output data-tg-tong>0</output></span>
+                    <span class="tg-da-chon" data-tg-da-chon hidden></span>
+                    <button type="button" class="enka-nut enka-nut-chinh" data-tg-xac-nhan disabled>@BieuTuongUtil.Ve("circle-check") Xác nhận</button>
+                </div>
+            </footer>
+        </div>
+    </div>
+</div>
+@Html.AntiForgeryToken()
+
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+
+@{
+    var cauHinhChungTu = new PopUpCauHinh
+    {
+        Id = "hop-chung-tu-tien-gui",
+        TieuDe = "Hóa đơn",
+        DuongDanNoiDung = "~/Views/TienGui/Util/PopUp/_NoiDungChungTu.cshtml",
+        LopCuaSo = "tg-cua-so-chung-tu"
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-tien-gui",
+        TieuDe = "Hướng dẫn đối chiếu tiền gửi",
+        DuongDanNoiDung = "~/Views/TienGui/Util/PopUp/_NoiDungGiupTienGui.cshtml",
+        LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhChungTu" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/chung-tu/chung-tu.js" asp-append-version="true"></script>
+    <script src="~/js/tien-gui.js" asp-append-version="true"></script>
+}

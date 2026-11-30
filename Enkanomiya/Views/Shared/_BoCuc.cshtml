@@ -31,6 +31,9 @@
         || (tenController == "QuanLyMoRong" && tenAction == "NguyenLieu")
         || tenController == "NhanDienThucDon"
         || (tenController == "NhomMon" && vaiTro.Contains("QuanLy"));
+    // Quỹ tiền: trang Quỹ tiền/Chi phí cũ và Tiền gửi › Đối chiếu.
+    var laQuyTienQuanLy = tenController is "TienGui" or "QuyTien" || (tenController == "QuanLy" && tenAction == "QuyTien");
+    var laChiPhiQuanLy = tenController == "QuanLy" && tenAction == "ChiPhi";
     var tenVaiTro = vaiTroChinh switch
     {
         "QuanLy" => "Quản lý",
@@ -198,11 +201,9 @@
                         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
                         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Tổng hợp tồn kho</a>
                     </details>
-                    <details class="enka-nhom-menu">
-                        <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("banknote") Quỹ tiền</summary>
-                        <a asp-controller="QuanLy" asp-action="QuyTien">Quỹ tiền</a>
-                        <a asp-controller="QuanLy" asp-action="ChiPhi">Chi phí</a>
-                    </details>
+                    @* Quỹ tiền một mục (Tiền mặt / Tiền gửi chọn trong trang, như CUKCUK); Chi phí là mục riêng. *@
+                    <a class="enka-muc-dieu-huong enka-muc-chinh @(laQuyTienQuanLy ? "is-active" : "")" asp-controller="QuyTien" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("banknote") Quỹ tiền</a>
+                    <a class="enka-muc-dieu-huong enka-muc-chinh @(laChiPhiQuanLy ? "is-active" : "")" asp-controller="QuanLy" asp-action="ChiPhi">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("hand-coins") Chi phí</a>
                     <details class="enka-nhom-menu @(laThietLapQuanLy ? "is-active" : "")">
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("settings") Thiết lập hệ thống</summary>
                         <a asp-controller="QuanLyMoRong" asp-action="CauHinh">Thông tin nhà hàng</a>
@@ -223,7 +224,7 @@
                 }
                 @if (vaiTro.Contains("ThuNgan"))
                 {
-                    <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("receipt") Thu ngân</summary><a asp-controller="ThuNgan" asp-action="SoDo">Sơ đồ</a><a asp-controller="ThuNgan" asp-action="Index">Danh sách Order</a><a asp-controller="ThuNgan" asp-action="HoaDons">Hóa đơn</a><a asp-controller="ThuNgan" asp-action="TienCoc">Tiền cọc đặt chỗ</a><a asp-controller="ThuNgan" asp-action="CaLamViec">Mở / đóng ca</a></details>
+                    <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("receipt") Thu ngân</summary><a asp-controller="ThuNgan" asp-action="SoDo">Sơ đồ</a><a asp-controller="ThuNgan" asp-action="Index">Danh sách Order</a><a asp-controller="ThuNgan" asp-action="HoaDons">Hóa đơn</a><a asp-controller="ThuNgan" asp-action="TienCoc">Tiền cọc đặt chỗ</a>@if (!vaiTro.Contains("QuanLy")) {<a asp-controller="TienGui" asp-action="Index">Đối chiếu tiền gửi</a>}<a asp-controller="ThuNgan" asp-action="CaLamViec">Mở / đóng ca</a></details>
                 }
                 <a class="enka-muc-dieu-huong enka-lien-ket-khach" asp-controller="Khach" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("house") Website khách hàng</a>
             </aside>

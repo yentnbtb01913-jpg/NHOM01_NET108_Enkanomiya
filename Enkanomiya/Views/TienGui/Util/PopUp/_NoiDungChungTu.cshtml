@@ -1,0 +1,11 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup chứng từ dùng chung (hóa đơn bán hàng / phiếu thu, chi tiền cọc); nội dung do util/chung-tu/chung-tu.js vẽ. *@
+<div class="enka-popup-than ct-than" data-ct-than>
+    <p class="ct-dang-tai">Đang tải chứng từ...</p>
+</div>
+<div class="enka-popup-chan ct-chan">
+    <a class="enka-nut" data-ct-xuat hidden>@BieuTuongUtil.Ve("file-down") Xuất khẩu</a>
+    <span class="enka-cum-nut-chan">
+        <button type="button" class="enka-nut enka-nut-chinh" data-dong-popup="hop-chung-tu-tien-gui">@BieuTuongUtil.Ve("x") Đóng</button>
+    </span>
+</div>

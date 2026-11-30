@@ -1,0 +1,18 @@
+@using QuanLyNhaHangMVC.Util
+@* Tách món sang hóa đơn (Order) thanh toán riêng; dùng action TachHoaDon có sẵn. *@
+<form asp-controller="ThuNgan" asp-action="TachHoaDon" method="post" data-tt-form-tach data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than ttk-than">
+        <label class="ttk-dong"><span>Món cần tách</span><select name="dongId" required data-tt-tach-mon></select></label>
+        <label class="ttk-dong"><span>Số lượng tách</span><input type="number" name="soLuong" min="1" value="1" required data-tt-tach-sl /></label>
+        <p class="ttk-xem">Món được chuyển sang một Order mới để thanh toán riêng; khuyến mại của hóa đơn được tính lại.</p>
+    </div>
+    <div class="enka-popup-chan">
+        <span></span>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("check") Tách HĐ</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-tt-tach">Hủy bỏ</button>
+        </span>
+    </div>
+</form>

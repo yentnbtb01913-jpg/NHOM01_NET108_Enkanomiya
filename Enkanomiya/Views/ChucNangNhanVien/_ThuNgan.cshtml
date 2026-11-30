@@ -1,0 +1,156 @@
+@model ChucNangNhanVienTrang
+@using System.Text.Json
+@using System.Globalization
+@using QuanLyNhaHangMVC.Util
+@{
+    var ch = Model.CauHinhThuNgan;
+    var tab = Context.Request.Query["tab"].ToString() == "thiet-lap" ? "thiet-lap" : "thanh-toan";
+    var duLieu = Model.DsThe.Select(x => new
+    {
+        id = x.Id, ma = x.Ma, ten = x.Ten, loai = x.Loai, nganHang = x.NganHang ?? "", soTaiKhoan = x.SoTaiKhoan ?? "",
+        chuTaiKhoan = x.ChuTaiKhoan ?? "", thuTu = x.ThuTu, dangDung = x.DangDung, ghiChu = x.GhiChu ?? "", anhQr = x.AnhQr ?? "", soGiaoDich = x.SoGiaoDich
+    });
+    string So(decimal d) => d.ToString("0.##", CultureInfo.InvariantCulture);
+}
+@* Chức năng nhân viên › Thu ngân: 2 tab như CUKCUK — Hình thức thanh toán (thẻ, tài khoản QR kèm ảnh) và Thiết lập thu tiền. *@
+<div class="tnh-the" role="tablist" aria-label="Thiết lập Thu ngân">
+    <button type="button" role="tab" data-tnh-tab="thanh-toan" aria-selected="@(tab == "thanh-toan" ? "true" : "false")">@BieuTuongUtil.Ve("credit-card") Hình thức thanh toán</button>
+    <button type="button" role="tab" data-tnh-tab="thiet-lap" aria-selected="@(tab == "thiet-lap" ? "true" : "false")">@BieuTuongUtil.Ve("settings") Thiết lập thu tiền</button>
+</div>
+
+<section class="tnh tnh-tab-noi-dung" data-tnh-noi-dung="thanh-toan" @(tab == "thanh-toan" ? null : "hidden")
+         data-tnh-ma-goi-y="@Model.MaTheGoiY" data-tnh-thu-tu-goi-y="@Model.ThuTuTheGoiY">
+    <div class="tnh-dau-muc">
+        <p>Các nút hình thức thanh toán trên popup <strong>Thu tiền</strong> của Thu ngân: <strong>Tiền mặt</strong> luôn có sẵn, tiếp theo là các
+            <strong>thẻ</strong> và <strong>tài khoản nhận QR/chuyển khoản</strong> đang dùng, theo thứ tự hiển thị.
+            <span class="enka-goi-y" tabindex="0" data-goi-y="Tài khoản QR có ảnh mã QR thì khi Thu ngân chọn, ảnh hiện to để khách quét. Thẻ/tài khoản đã có giao dịch không xóa được, chỉ Ngừng dùng; giao dịch cũ vẫn giữ để đối chiếu tại Quỹ tiền › Tiền gửi › Đối chiếu.">?</span></p>
+    </div>
+    <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ hình thức thanh toán">
+        <button class="enka-nut-chinh" type="button" data-tnh-them>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>Thêm
+        </button>
+        <button type="button" data-tnh-sua disabled>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-4 7-7 3 3-7 7-4 1zM10 3l3 3" /></svg>Sửa
+        </button>
+        <button type="button" data-tnh-doi-trang-thai disabled>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M4 12L12 4" /></svg><span data-tnh-chu-trang-thai>Ngừng dùng</span>
+        </button>
+        <button type="button" data-tnh-xoa disabled>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l1 9h4l1-9M7 8v3M9 8v3" /></svg>Xóa
+        </button>
+        <button type="button" data-tnh-danh-lai title="Đánh lại thứ tự 1, 2, 3... theo đúng thứ tự đang hiển thị">
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2M3 8h2M3 13h2M7 3h7M7 8h7M7 13h7" /></svg>Đánh lại thứ tự
+        </button>
+        <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+        <button type="button" data-tnh-nap>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
+        </button>
+        <button type="button" data-mo-popup="hop-giup-thu-ngan">
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 013.5.5c0 1.4-1.8 1.5-1.8 3M8 12h.01" /></svg>Giúp
+        </button>
+    </div>
+    <div class="panel enka-du-lieu enka-vung-bang-thuc-don tnh-vung-bang">
+        <div class="enka-bang-cuon-thuc-don">
+            <table class="enka-bang" id="bang-the-ngan-hang">
+                <thead>
+                    <tr>
+                        <th class="cot-ma">Mã</th>
+                        <th>Tên hiển thị</th>
+                        <th>Loại</th>
+                        <th>Ngân hàng</th>
+                        <th>Số tài khoản</th>
+                        <th>Chủ tài khoản</th>
+                        <th class="cot-qr">Ảnh QR</th>
+                        <th class="cot-so">Thứ tự</th>
+                        <th class="cot-tt">Trạng thái</th>
+                        <th class="cot-so">Số giao dịch</th>
+                    </tr>
+                    <tr class="enka-hang-loc">
+                        <th><input type="search" aria-label="Lọc mã" data-tnh-loc="0" /></th>
+                        <th><input type="search" aria-label="Lọc tên" data-tnh-loc="1" /></th>
+                        <th><select data-tnh-loc="2" aria-label="Lọc loại"><option value="">Tất cả</option><option>Thẻ</option><option>QR/Chuyển khoản</option></select></th>
+                        <th><input type="search" aria-label="Lọc ngân hàng" data-tnh-loc="3" /></th>
+                        <th><input type="search" aria-label="Lọc số tài khoản" data-tnh-loc="4" /></th>
+                        <th><input type="search" aria-label="Lọc chủ tài khoản" data-tnh-loc="5" /></th>
+                        <th><select data-tnh-loc="6" aria-label="Lọc ảnh QR"><option value="">Tất cả</option><option>Có ảnh</option><option>Chưa có</option></select></th>
+                        <th><input type="search" aria-label="Lọc thứ tự" data-tnh-loc="7" /></th>
+                        <th><select data-tnh-loc="8" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option>Đang dùng</option><option>Ngừng dùng</option></select></th>
+                        <th><input type="search" aria-label="Lọc số giao dịch" data-tnh-loc="9" /></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.DsThe)
+                    {
+                        <tr data-tnh-id="@t.Id" tabindex="0" class="@(t.DangDung ? "" : "tnh-ngung")">
+                            <td class="cot-ma">@t.Ma</td>
+                            <td>@t.Ten</td>
+                            <td>@t.Loai</td>
+                            <td>@t.NganHang</td>
+                            <td>@t.SoTaiKhoan</td>
+                            <td>@t.ChuTaiKhoan</td>
+                            <td class="cot-qr" data-loc-gia-tri="@(string.IsNullOrEmpty(t.AnhQr) ? "Chưa có" : "Có ảnh")">
+                                @if (!string.IsNullOrEmpty(t.AnhQr)) { <img src="@t.AnhQr" alt="Mã QR @t.Ten" loading="lazy" /> }
+                            </td>
+                            <td class="cot-so">@t.ThuTu</td>
+                            <td class="cot-tt" data-loc-gia-tri="@(t.DangDung ? "Đang dùng" : "Ngừng dùng")"><span class="tnh-nhan @(t.DangDung ? "dung" : "ngung")">@(t.DangDung ? "Đang dùng" : "Ngừng dùng")</span></td>
+                            <td class="cot-so">@t.SoGiaoDich</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="tnh-khong-ket-qua" @(Model.DsThe.Count == 0 ? null : "hidden")>@(Model.DsThe.Count == 0 ? "Chưa có thẻ hay tài khoản nào." : "Không có dòng phù hợp bộ lọc.")</p>
+        </div>
+    </div>
+    <footer data-tnh-phan-trang aria-label="Phân trang hình thức thanh toán"></footer>
+    <script type="application/json" id="du-lieu-the-ngan-hang">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+    @if (TempData["MoLaiTheNganHang"] is string moLai)
+    {
+        <script type="application/json" id="mo-lai-the-ngan-hang">@Html.Raw(moLai)</script>
+    }
+    @if (TempData["MoLaiThemTheNganHang"] != null)
+    {
+        <span hidden data-tnh-mo-lai-them></span>
+    }
+</section>
+
+<section class="tnh-tab-noi-dung tnh-thiet-lap" data-tnh-noi-dung="thiet-lap" @(tab == "thiet-lap" ? null : "hidden")>
+    <form asp-controller="ChucNangNhanVien" asp-action="LuuThietLapThuNgan" method="post" id="form-thiet-lap-thu-ngan" novalidate
+          data-confirm="Lưu thiết lập thu tiền? Thay đổi áp dụng cho các lần thu tiền tiếp theo." data-canh-bao-thay-doi>
+        @Html.AntiForgeryToken()
+        <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ thiết lập thu tiền">
+            <button class="enka-nut-chinh" type="submit">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="reset" data-tl-hoan-tac>@BieuTuongUtil.Ve("undo-2") Hoàn tác</button>
+            <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+            <button type="button" data-mo-popup="hop-giup-thu-ngan">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        </div>
+        <div class="tl-than">
+            <fieldset class="tl-nhom">
+                <legend>Popup Thu tiền</legend>
+                <label class="tl-dong"><span class="tl-nhan">Mệnh giá nhập nhanh (nghìn đồng) <span class="enka-goi-y" tabindex="0" data-goi-y="Các nút mệnh giá trên bàn phím Thu tiền, cách nhau dấu phẩy. Bấm nút 100 là cộng thêm 100.000 đ vào số tiền khách đưa.">?</span></span>
+                    <input name="menhGiaNhanh" value="@ch.MenhGiaNhanh" maxlength="120" required data-tl-menh-gia /></label>
+                <label class="tl-dong tl-chon"><input type="checkbox" name="hienGoiYTienMat" value="true" @(ch.HienGoiYTienMat ? "checked" : null) /><input type="hidden" name="hienGoiYTienMat" value="false" />
+                    <span>Hiện <strong>Gợi ý tiền mặt</strong> (các số tiền khách hay đưa, làm tròn lên)</span></label>
+                <label class="tl-dong"><span class="tl-nhan">Số gợi ý tiền mặt</span><input type="number" name="soGoiYTienMat" min="1" max="8" step="1" value="@ch.SoGoiYTienMat" required /></label>
+                <label class="tl-dong"><span class="tl-nhan">Số hình thức hiện thành nút <span class="enka-goi-y" tabindex="0" data-goi-y="Tính cả Tiền mặt. Các hình thức còn lại nằm trong nút Khác.">?</span></span><input type="number" name="soHinhThucHienNgay" min="1" max="12" step="1" value="@ch.SoHinhThucHienNgay" required /></label>
+                <label class="tl-dong tl-chon"><input type="checkbox" name="hienChuyenKhoanChung" value="true" @(ch.HienChuyenKhoanChung ? "checked" : null) /><input type="hidden" name="hienChuyenKhoanChung" value="false" />
+                    <span>Hiện nút <strong>Chuyển khoản</strong> chung (không chọn tài khoản cụ thể)</span></label>
+                <label class="tl-dong"><span class="tl-nhan">Phím Enter / nút mặc định</span>
+                    <select name="nutMacDinh"><option selected="@(ch.NutMacDinh == "Đóng")">Đóng</option><option selected="@(ch.NutMacDinh == "In & Đóng")">In &amp; Đóng</option></select></label>
+            </fieldset>
+            <fieldset class="tl-nhom">
+                <legend>Kiểm soát</legend>
+                <label class="tl-dong tl-chon"><input type="checkbox" name="batBuocKiemTraChuyenKhoan" value="true" @(ch.BatBuocKiemTraChuyenKhoan ? "checked" : null) /><input type="hidden" name="batBuocKiemTraChuyenKhoan" value="false" />
+                    <span>Bắt buộc tick <strong>"Đã kiểm tra giao dịch"</strong> khi thu bằng thẻ / chuyển khoản</span></label>
+                <label class="tl-dong tl-chon"><input type="checkbox" name="choBotTienLe" value="true" @(ch.ChoBotTienLe ? "checked" : null) /><input type="hidden" name="choBotTienLe" value="false" />
+                    <span>Cho phép <strong>bớt tiền lẻ</strong> cho khách</span></label>
+                <label class="tl-dong"><span class="tl-nhan">Bớt tiền lẻ tối đa (đ)</span><input type="number" name="botTienLeToiDa" min="0" max="1000000" step="500" value="@So(ch.BotTienLeToiDa)" required /></label>
+            </fieldset>
+            <fieldset class="tl-nhom">
+                <legend>Phí và thuế trên hóa đơn</legend>
+                <label class="tl-dong"><span class="tl-nhan">Phí dịch vụ (%) <span class="enka-goi-y" tabindex="0" data-goi-y="Tính trên tiền hàng sau giảm giá khi Thu ngân bật Phí dịch vụ cho hóa đơn. Mặc định 5%.">?</span></span><input type="number" name="phiDichVuPhanTram" min="0" max="100" step="0.01" value="@So(ch.PhiDichVuPhanTram)" required /></label>
+                <label class="tl-dong"><span class="tl-nhan">Thuế GTGT (%) <span class="enka-goi-y" tabindex="0" data-goi-y="Tính trên (tiền hàng sau giảm giá + phí dịch vụ) khi khách lấy hóa đơn GTGT. Mặc định 10%.">?</span></span><input type="number" name="thueGtgtPhanTram" min="0" max="100" step="0.01" value="@So(ch.ThueGtgtPhanTram)" required /></label>
+            </fieldset>
+            <p class="tl-cap-nhat">Cập nhật lần cuối: @ch.CapNhatLuc.ToString("dd/MM/yyyy HH:mm")</p>
+        </div>
+    </form>
+</section>

@@ -1,0 +1,43 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Thu tiền theo CUKCUK: trái nhập số tiền khách đưa (mệnh giá, gợi ý tiền mặt), giữa là các hình thức thanh toán,
+   phải là danh sách hình thức đã chọn + tiền trả lại. Đóng (F8) · In & Đóng (F9) · Hủy bỏ (Esc). Nội dung do tinh-tien.js vẽ. *@
+<div class="enka-popup-than tht-than">
+    <div class="tht-nhap">
+        <p class="tht-buoc"><span>Nhập số tiền khách đưa</span>@BieuTuongUtil.Ve("arrow-left-right", "nho")<span>Hình thức thanh toán</span></p>
+        <div class="tht-o-tien"><input type="text" inputmode="numeric" data-tht-nhap value="0" aria-label="Số tiền khách đưa" autocomplete="off" />
+            <button type="button" data-tht-xoa-nhap aria-label="Xóa số đang nhập" title="Xóa">@BieuTuongUtil.Ve("x")</button></div>
+        <p class="tht-nhan">Nhập số tiền theo mệnh giá <span class="tht-don-vi">(nghìn đồng)</span></p>
+        <div class="tht-ban-phim" data-tht-ban-phim></div>
+        <div data-tht-vung-goi-y>
+            <p class="tht-nhan">Gợi ý tiền mặt</p>
+            <div class="tht-goi-y" data-tht-goi-y></div>
+        </div>
+        <div class="tht-qr" data-tht-qr hidden></div>
+    </div>
+    <div class="tht-hinh-thuc" data-tht-hinh-thuc role="group" aria-label="Hình thức thanh toán"></div>
+    <div class="tht-ket-qua">
+        <div class="tht-con-thu"><span>Số tiền còn phải thu</span><strong data-tht-can-thu>0</strong></div>
+        <div class="tht-bang">
+            <table>
+                <thead><tr><th>Hình thức thanh toán</th><th class="cot-tien">Số tiền</th><th class="cot-x"></th></tr></thead>
+                <tbody data-tht-dong></tbody>
+            </table>
+        </div>
+        <div class="tht-phu">
+            <label class="tht-bot" data-tht-vung-bot><span>Bớt tiền lẻ</span><input type="text" inputmode="numeric" data-tht-bot value="0" /></label>
+            <div class="tht-tra-lai"><span>Tiền trả lại cho khách</span><strong data-tht-tra-lai>0</strong></div>
+            <label class="tht-chon" data-tht-vung-khong-lay><input type="checkbox" data-tht-khong-lay /> Khách không lấy tiền thừa</label>
+            <label class="tht-chon tht-kiem-tra" data-tht-vung-kiem-tra hidden><input type="checkbox" data-tht-kiem-tra /> Đã kiểm tra giao dịch thẻ / chuyển khoản đã về</label>
+            <label class="tht-chon" title="Đang phát triển"><input type="checkbox" disabled /> In thông tin điểm ra hóa đơn</label>
+            <p class="tht-loi" data-tht-loi></p>
+        </div>
+    </div>
+</div>
+<div class="enka-popup-chan tht-chan">
+    <span class="tht-phim"><b>Đóng</b>: F8 &nbsp;&nbsp; <b>In &amp; Đóng</b>: F9 &nbsp;&nbsp; <b>Hủy bỏ</b>: Esc</span>
+    <span class="enka-cum-nut-chan">
+        <button type="button" class="enka-nut tht-nut-dong" data-tht-dong>@BieuTuongUtil.Ve("check") ĐÓNG</button>
+        <button type="button" class="enka-nut enka-nut-chinh tht-nut-in" data-tht-in>@BieuTuongUtil.Ve("printer") IN &amp; ĐÓNG</button>
+        <button type="button" class="enka-nut tht-nut-huy" data-dong-popup="hop-thu-tien">HỦY BỎ</button>
+    </span>
+</div>

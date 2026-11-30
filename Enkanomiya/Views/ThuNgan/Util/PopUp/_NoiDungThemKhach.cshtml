@@ -1,0 +1,15 @@
+@using QuanLyNhaHangMVC.Util
+@* Thêm nhanh khách hàng từ màn hình Tính tiền. *@
+<form class="ttk-form" data-ttkh-form novalidate>
+    <div class="enka-popup-than ttk-than">
+        <label class="ttk-dong"><span>Tên khách hàng <b class="enka-bat-buoc">(*)</b></span><input type="text" name="ten" maxlength="100" required autocomplete="off" /></label>
+        <label class="ttk-dong"><span>Số điện thoại</span><input type="tel" name="dienThoai" maxlength="20" inputmode="tel" autocomplete="off" /></label>
+    </div>
+    <div class="enka-popup-chan">
+        <span></span>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-tt-khach">Hủy bỏ</button>
+        </span>
+    </div>
+</form>

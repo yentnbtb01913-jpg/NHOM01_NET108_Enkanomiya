@@ -16,7 +16,7 @@
             <td>@d.SoLuongTinhTien</td>
             <td>@d.DonGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
             <td>@d.ThanhTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
-        </tr>}
+        </tr>if(d.KieuGiam!=null){<tr class="dong-giam"><td colspan="3"><i>@QuanLyNhaHangMVC.Util.TinhTienUtil.MoTaGiam(d)</i></td><td>(@d.TienGiam.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))</td></tr>}}
     </table>
     <p>Tiền hàng: @Model.TienHang.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Giảm giá: @Model.GiamGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Phí dịch vụ: @Model.PhiDichVu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Thuế: @Model.Thue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Tiền đặt cọc: @Model.TienCoc.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><h3>Tổng thanh toán: @Model.PhaiThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</h3>
     <p>Đã thu: @Model.DaThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><p>Hình thức: @Model.PhuongThuc</p><p>Trạng thái: @Model.TrangThai</p><p>Trân trọng cảm ơn!</p></article>

@@ -1,0 +1,14 @@
+@using QuanLyNhaHangMVC.Util
+@* Khuyến mại khác: giảm giá tay cho cả hóa đơn (ngoài chương trình khuyến mại). *@
+<div class="enka-popup-than ttk-than">
+    <p class="ttk-xem">Giảm thêm cho cả hóa đơn, tính sau khuyến mại món và chương trình khuyến mại đang chọn.</p>
+    <label class="ttk-dong"><span>Số tiền giảm (đ)</span><input type="text" inputmode="numeric" data-ttg-gia-tri autocomplete="off" /></label>
+    <p class="ttk-xem" data-ttg-toi-da></p>
+</div>
+<div class="enka-popup-chan">
+    <button type="button" class="enka-nut" data-ttg-bo>@BieuTuongUtil.Ve("trash-2") Bỏ giảm giá</button>
+    <span class="enka-cum-nut-chan">
+        <button type="button" class="enka-nut enka-nut-chinh" data-ttg-dong-y>@BieuTuongUtil.Ve("check") Đồng ý</button>
+        <button type="button" class="enka-nut" data-dong-popup="hop-tt-giam-hd">Hủy bỏ</button>
+    </span>
+</div>

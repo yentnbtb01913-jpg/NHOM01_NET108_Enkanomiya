@@ -1,0 +1,64 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Thêm/Sửa thẻ hoặc tài khoản ngân hàng theo khung popup chuẩn; (*) là bắt buộc, dấu ? để xem giải thích. *@
+<form asp-controller="TheNganHang" asp-action="Luu" method="post" enctype="multipart/form-data" id="form-the-ngan-hang" novalidate data-canh-bao-thay-doi data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than tnh-than">
+        <div class="tnh-luoi-truong">
+            <label class="tnh-nhan-truong" for="tnh-ma">Mã <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Mã ngắn, gồm chữ không dấu, chữ số, dấu - hoặc _ (tối đa 20 ký tự). Ví dụ: VISA, QR-VCB.">?</span></label>
+            <div class="tnh-o-nhap"><input id="tnh-ma" name="ma" maxlength="20" required autocomplete="off" /></div>
+
+            <label class="tnh-nhan-truong" for="tnh-loai">Loại <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Thẻ: khách quẹt thẻ (ATM, VISA...). QR/Chuyển khoản: khách quét mã hoặc chuyển khoản vào tài khoản của nhà hàng.">?</span></label>
+            <div class="tnh-o-nhap"><select id="tnh-loai" name="loai" required><option value="Thẻ">Thẻ</option><option value="QR/Chuyển khoản">QR/Chuyển khoản</option></select></div>
+
+            <label class="tnh-nhan-truong" for="tnh-ten">Tên hiển thị <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Tên Thu ngân thấy khi chọn cách thanh toán, ví dụ: VISA, QR Vietcombank.">?</span></label>
+            <div class="tnh-o-nhap"><input id="tnh-ten" name="ten" maxlength="80" required autocomplete="off" /></div>
+
+            <label class="tnh-nhan-truong" for="tnh-thu-tu">Thứ tự hiển thị <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Vị trí nút trên popup Thu tiền (số nhỏ đứng trước). Không có hai dòng trùng số: nhập số đã có thì dòng đang giữ số đó và các dòng liền sau tự lùi xuống 1.">?</span></label>
+            <div class="tnh-o-nhap"><input id="tnh-thu-tu" name="thuTu" type="number" min="0" max="9999" step="1" required /></div>
+            <small class="enka-goi-y-thu-tu enka-goi-y-thu-tu-dong" data-goi-y-thu-tu hidden></small>
+
+            <label class="tnh-nhan-truong" for="tnh-ngan-hang">Ngân hàng <b class="enka-bat-buoc tnh-bat-buoc-qr" hidden>(*)</b></label>
+            <div class="tnh-o-nhap"><input id="tnh-ngan-hang" name="nganHang" maxlength="100" autocomplete="off" placeholder="Ví dụ: Vietcombank" /></div>
+
+            <label class="tnh-nhan-truong" for="tnh-so-tk">Số tài khoản <b class="enka-bat-buoc tnh-bat-buoc-qr" hidden>(*)</b></label>
+            <div class="tnh-o-nhap"><input id="tnh-so-tk" name="soTaiKhoan" maxlength="30" autocomplete="off" inputmode="numeric" /></div>
+
+            <label class="tnh-nhan-truong" for="tnh-chu-tk">Chủ tài khoản</label>
+            <div class="tnh-o-nhap"><input id="tnh-chu-tk" name="chuTaiKhoan" maxlength="100" autocomplete="off" placeholder="Ví dụ: CONG TY TNHH ENKANOMIYA" /></div>
+
+            <span class="tnh-nhan-truong">Trạng thái</span>
+            <div class="tnh-o-nhap"><label class="tnh-chon"><input type="checkbox" name="dangDung" value="true" checked /> Đang dùng</label><input type="hidden" name="dangDung" value="false" /></div>
+
+            <span class="tnh-nhan-truong tnh-dong-qr">Ảnh mã QR
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Ảnh mã QR của tài khoản (PNG, JPG hoặc WEBP, dưới 3 MB). Khi Thu ngân chọn tài khoản này, ảnh hiện to để khách quét.">?</span></span>
+            <div class="tnh-o-nhap tnh-o-rong tnh-dong-qr">
+                <div class="tnh-qr">
+                    <div class="tnh-qr-xem" data-tnh-qr-xem><span>Chưa có ảnh</span></div>
+                    <div class="tnh-qr-nut">
+                        <label class="enka-nut tnh-chon-anh">@BieuTuongUtil.Ve("plus") Chọn ảnh<input type="file" name="anhQr" accept="image/png,image/jpeg,image/webp" hidden data-tnh-qr-tep /></label>
+                        <button type="button" class="enka-nut" data-tnh-qr-xoa hidden>@BieuTuongUtil.Ve("trash-2") Xóa ảnh</button>
+                        <input type="hidden" name="xoaAnhQr" value="false" data-tnh-qr-co-xoa />
+                        <small>PNG, JPG, WEBP · dưới 3 MB</small>
+                    </div>
+                </div>
+            </div>
+
+            <label class="tnh-nhan-truong" for="tnh-ghi-chu">Ghi chú</label>
+            <div class="tnh-o-nhap tnh-o-rong"><textarea id="tnh-ghi-chu" name="ghiChu" rows="2" maxlength="250"></textarea></div>
+        </div>
+        <p class="tnh-ghi-chu-popup">@BieuTuongUtil.Ve("info", "nho") Thẻ/tài khoản đã có giao dịch không xóa được; dùng <strong>Ngừng dùng</strong> để ẩn khỏi màn hình thu tiền.</p>
+    </div>
+    <div class="enka-popup-chan tnh-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-thu-ngan">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" name="luuVaThem" value="false" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" name="luuVaThem" value="true" class="enka-nut">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-the-ngan-hang">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

@@ -25,11 +25,20 @@
                 <input type="text" readonly data-ntd-ten-tep placeholder="Chưa chọn tệp (.xlsx, .xls, .csv)" aria-label="Tệp đã chọn" />
                 <label class="enka-nut">Chọn<input type="file" name="tepExcel" accept="@DocExcelUtil.DinhDangChapNhan" hidden /></label>
             </div>
-            <div class="ntd-khi-trung">
-                <span>Khi gặp món đã có trong hệ thống thì</span>
-                <label><input type="radio" name="khiTrung" value="capNhat" checked /> Cập nhật</label>
-                <label><input type="radio" name="khiTrung" value="boQua" /> Bỏ qua</label>
-            </div>
+            @* 3 chế độ như CUKCUK; quy tắc gộp / ghi đè dùng chung ở Util/Excel/GopDanhSachUtil. *@
+            <fieldset class="ntd-khi-trung">
+                <legend>Khi gặp dữ liệu đã có trong hệ thống thì</legend>
+                <div class="ntd-che-do">
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.CapNhat" checked /> Cập nhật</label>
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.GhiDe" /> Ghi đè</label>
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.BoQua" /> Bỏ qua</label>
+                </div>
+                <ul class="ntd-giai-thich-che-do">
+                    <li data-ntd-giai-thich="@GopDanhSachUtil.CapNhat"><b>Cập nhật:</b> Cập nhật dữ liệu từ tệp nguồn vào phần mềm nhưng không xóa thông tin đã có. Ô để trống trong tệp giữ nguyên giá trị cũ; định lượng, sở thích phục vụ, thành phần combo... được gộp (dòng đã có thì sửa, dòng mới thì thêm, dòng không có trong tệp vẫn giữ).</li>
+                    <li data-ntd-giai-thich="@GopDanhSachUtil.GhiDe"><b>Ghi đè:</b> Như Cập nhật, riêng <b>định lượng nguyên vật liệu</b> được thay toàn bộ bằng dữ liệu trong tệp (nguyên vật liệu không có trong tệp sẽ bị bỏ). Món không có dòng định lượng nào trong tệp thì giữ nguyên định lượng cũ.</li>
+                    <li data-ntd-giai-thich="@GopDanhSachUtil.BoQua"><b>Bỏ qua:</b> Không thay đổi món đã có trong phần mềm, chỉ thêm các món mới.</li>
+                </ul>
+            </fieldset>
             <div class="ntd-loi-tep" data-ntd-loi-tep hidden></div>
             <p class="ntd-mau">Chưa có tệp mẫu để chuẩn bị dữ liệu?<br />Tải tệp excel mẫu mà phần mềm cung cấp để chuẩn bị dữ liệu nhập khẩu
                 <a asp-controller="QuanLyMoRong" asp-action="XuatMauThucDon">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("cloud-download", "nho") Tại đây</a></p>

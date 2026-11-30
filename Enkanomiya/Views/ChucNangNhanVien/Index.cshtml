@@ -5,6 +5,7 @@
 @{
     ViewData["Title"] = "Chức năng nhân viên · " + Model.TenVaiTro;
     var laLeTan = Model.VaiTro == "LeTan";
+    var laThuNgan = Model.VaiTro == "ThuNgan";
     // Dữ liệu từng quy định cho JavaScript (mở popup Sửa, kiểm tra trùng khung giờ trước khi gửi).
     var duLieu = Model.DsQuyDinhGiuBan.Select(q => new
     {
@@ -15,6 +16,11 @@
 }
 <link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/chuc-nang-nhan-vien.css" asp-append-version="true" />
+@if (laThuNgan)
+{
+    <link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/the-ngan-hang.css" asp-append-version="true" />
+}
 
 @* Danh mục › Chức năng nhân viên: mỗi vai trò có quy định riêng do Quản lý thiết lập. *@
 <div class="enka-quan-ly enka-thuc-don cnnv">
@@ -121,6 +127,10 @@
                     <span hidden data-qd-mo-lai-them></span>
                 }
             }
+            else if (laThuNgan)
+            {
+                <partial name="_ThuNgan" model="Model" />
+            }
             else
             {
                 <div class="cnnv-chua-co">
@@ -164,8 +174,50 @@
     <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
 }
 
+@if (laThuNgan)
+{
+    <form id="form-xoa-the-ngan-hang" asp-controller="TheNganHang" asp-action="Xoa" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+    <form id="form-danh-lai-the-ngan-hang" asp-controller="TheNganHang" asp-action="DanhLaiThuTu" method="post" hidden
+          data-confirm="Đánh lại thứ tự 1, 2, 3... cho toàn bộ thẻ / tài khoản theo đúng thứ tự đang hiển thị?">
+        @Html.AntiForgeryToken()
+    </form>
+    <form id="form-trang-thai-the-ngan-hang" asp-controller="TheNganHang" asp-action="DoiTrangThai" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+    <div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+        <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+    </div>
+    var cauHinhThe = new PopUpCauHinh
+    {
+        Id = "hop-the-ngan-hang",
+        TieuDe = "Thêm thẻ / tài khoản ngân hàng",
+        DuongDanNoiDung = "~/Views/ChucNangNhanVien/Util/PopUp/_NoiDungTheNganHang.cshtml",
+        LopCuaSo = "tnh-cua-so",
+        CanhBaoKhiDong = true
+    };
+    var cauHinhGiupThuNgan = new PopUpCauHinh
+    {
+        Id = "hop-giup-thu-ngan",
+        TieuDe = "Hướng dẫn thiết lập Thu ngân",
+        DuongDanNoiDung = "~/Views/ChucNangNhanVien/Util/PopUp/_NoiDungGiupThuNgan.cshtml",
+        LopCuaSo = "nho"
+    };
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhThe" />
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiupThuNgan" />
+}
+
 @section Scripts {
     <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
     <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
     <script src="~/js/quy-dinh-giu-ban.js" asp-append-version="true"></script>
+    @if (laThuNgan)
+    {
+        <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+        <script src="~/util/thu-tu/thu-tu.js" asp-append-version="true"></script>
+        <script src="~/js/the-ngan-hang.js" asp-append-version="true"></script>
+    }
 }

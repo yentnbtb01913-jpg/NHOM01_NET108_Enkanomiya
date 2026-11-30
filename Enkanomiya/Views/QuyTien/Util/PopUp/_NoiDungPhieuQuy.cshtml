@@ -1,0 +1,39 @@
+@using QuanLyNhaHangMVC.Util
+@* Phiếu thu / chi quỹ (Thêm, Sửa, Xem, Nhân bản): thông tin chung + lưới chi tiết Diễn giải · Số tiền · Mục thu/chi. *@
+<form data-qt-form novalidate data-canh-bao-thay-doi>
+    <div class="enka-popup-than qtp-than">
+        <div class="qtp-luoi-truong">
+            <label class="qtp-nhan" for="qtp-so">Số chứng từ <b class="enka-bat-buoc">(*)</b></label>
+            <div class="qtp-o"><input id="qtp-so" name="soChungTu" maxlength="20" required autocomplete="off" /></div>
+            <label class="qtp-nhan" for="qtp-ngay">Ngày chứng từ <b class="enka-bat-buoc">(*)</b></label>
+            <div class="qtp-o"><input id="qtp-ngay" name="ngay" type="datetime-local" required /></div>
+
+            <label class="qtp-nhan" for="qtp-doi-tuong" data-qtp-nhan-doi-tuong>Đối tượng</label>
+            <div class="qtp-o qtp-rong"><input id="qtp-doi-tuong" name="doiTuong" maxlength="120" list="ds-doi-tuong-quy" autocomplete="off" placeholder="Khách hàng, nhân viên, nhà cung cấp..." /></div>
+            <label class="qtp-nhan" for="qtp-tai-khoan" data-qtp-dong-tk>Tài khoản <b class="enka-bat-buoc">(*)</b></label>
+            <div class="qtp-o qtp-rong" data-qtp-dong-tk><select id="qtp-tai-khoan" name="theNganHangId"></select></div>
+
+            <label class="qtp-nhan" for="qtp-ly-do">Lý do <b class="enka-bat-buoc">(*)</b></label>
+            <div class="qtp-o qtp-rong"><input id="qtp-ly-do" name="lyDo" maxlength="250" required autocomplete="off" /></div>
+        </div>
+        <div class="qtp-the"><span class="dang-chon">Chi tiết</span></div>
+        <div class="qtp-luoi">
+            <table>
+                <thead><tr><th class="cot-stt">#</th><th>Diễn giải <b class="enka-bat-buoc">(*)</b></th><th class="cot-tien">Số tiền <b class="enka-bat-buoc">(*)</b></th><th class="cot-muc">Mục thu/chi</th><th class="cot-x"></th></tr></thead>
+                <tbody data-qtp-dong></tbody>
+                <tfoot><tr><td></td><td><button type="button" class="qtp-them-dong" data-qtp-them-dong>@BieuTuongUtil.Ve("plus") Thêm dòng</button></td><td class="cot-tien" data-qtp-tong>0</td><td colspan="2"></td></tr></tfoot>
+            </table>
+        </div>
+        <datalist id="ds-muc-thu-chi"></datalist>
+        <p class="qtp-chu-y" data-qtp-chu-y hidden></p>
+    </div>
+    <div class="enka-popup-chan qtp-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-quy-tien">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="button" class="enka-nut" data-qtp-sua hidden>@BieuTuongUtil.Ve("pencil") Sửa</button>
+            <button type="submit" class="enka-nut enka-nut-chinh" data-qtp-cat value="false">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" data-qtp-cat-them value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-phieu-quy">@BieuTuongUtil.Ve("circle-x") <span data-qtp-chu-dong>Hủy bỏ</span></button>
+        </span>
+    </div>
+</form>

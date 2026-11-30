@@ -1,0 +1,145 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@using QuanLyNhaHangMVC.Models
+@{
+    var quy = (string)ViewBag.Quy;
+    var tab = (string)ViewBag.Tab;
+    var laTienGui = quy == QuyTienUtil.TienGui;
+    var dsThe = ViewBag.DsThe as List<TheNganHang> ?? [];
+    var dsDoiTuong = ViewBag.DsDoiTuong as List<string> ?? [];
+    ViewData["Title"] = "Quỹ tiền › " + quy;
+    ViewData["Quy"] = quy;
+    ViewData["TabQuy"] = tab;
+}
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
+
+@* Quỹ tiền (một mục, giống CUKCUK Quỹ tiền mặt / Quỹ tiền gửi): Thu, chi tiền và Sổ chi tiết. *@
+<div class="enka-quan-ly qt" data-qt data-qt-quy="@QuyTienUtil.MaQuy(quy)" data-qt-tab="@tab">
+    <partial name="_DauQuyTien" />
+
+    @if (tab == "thu-chi")
+    {
+        <div class="qt-cong-cu" role="toolbar" aria-label="Nghiệp vụ thu, chi tiền">
+            <details class="qt-them" data-qt-menu-them>
+                <summary class="qt-nut qt-nut-chinh">@BieuTuongUtil.Ve("plus") Thêm @BieuTuongUtil.Ve("chevron-down", "nho")</summary>
+                <div class="qt-menu">
+                    <button type="button" data-qt-them="Thu">@BieuTuongUtil.Ve("plus") @(laTienGui ? "Thu tiền gửi (báo có)" : "Phiếu thu")</button>
+                    <button type="button" data-qt-them="Chi">@BieuTuongUtil.Ve("minus") @(laTienGui ? "Chi tiền gửi (ủy nhiệm chi)" : "Phiếu chi")</button>
+                </div>
+            </details>
+            <button type="button" class="qt-nut" data-qt-nhan-ban disabled>@BieuTuongUtil.Ve("layers") Nhân bản</button>
+            <button type="button" class="qt-nut" data-qt-xem disabled>@BieuTuongUtil.Ve("search") Xem</button>
+            <button type="button" class="qt-nut" data-qt-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+            <button type="button" class="qt-nut" data-qt-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+            <span class="qt-vach" aria-hidden="true"></span>
+            <button type="button" class="qt-nut" data-qt-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+            <button type="button" class="qt-nut" data-mo-popup="hop-giup-quy-tien">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        </div>
+    }
+    else
+    {
+        <div class="qt-cong-cu" role="toolbar" aria-label="Nghiệp vụ sổ chi tiết">
+            <button type="button" class="qt-nut" data-qt-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+            <button type="button" class="qt-nut" data-qt-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+            <button type="button" class="qt-nut" data-mo-popup="hop-giup-quy-tien">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        </div>
+    }
+
+    <form class="qt-loc" data-qt-loc onsubmit="return false" aria-label="Điều kiện lọc">
+        <select data-qt-ky aria-label="Kỳ">
+            <option value="HomNay">Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+            <option value="ThangNay" selected>Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+            <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+        </select>
+        <label>Từ ngày <input type="date" data-qt-tu /></label>
+        <label>Đến ngày <input type="date" data-qt-den /></label>
+        @if (tab == "so-chi-tiet" && laTienGui)
+        {
+            <label>Tài khoản
+                <select data-qt-the>
+                    <option value="">Tất cả</option>
+                    @foreach (var t in dsThe) { <option value="@t.Id">@TheNganHangUtil.TenHienThi(t, t.Loai)</option> }
+                    <option value="0">Chưa gắn thẻ / tài khoản</option>
+                </select>
+            </label>
+        }
+        <button type="button" class="qt-nut" data-qt-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+    </form>
+
+    @if (tab == "thu-chi")
+    {
+        <div class="qt-luoi">
+            <table class="enka-bang" id="bang-quy-tien">
+                <thead>
+                    <tr>
+                        <th class="cot-ngay">Ngày chứng từ</th><th class="cot-so-ct">Số chứng từ</th><th>Loại chứng từ</th><th class="cot-tien">Số tiền</th>
+                        <th>Đối tượng</th><th class="cot-ly-do">Lý do</th><th>Người lập</th>@if (laTienGui) { <th>Tài khoản</th> }
+                    </tr>
+                    <tr class="enka-hang-loc">
+                        <th><input type="date" data-qt-loc-cot="ngay" aria-label="Lọc ngày" /></th>
+                        <th><input type="search" data-qt-loc-cot="soChungTu" aria-label="Lọc số chứng từ" /></th>
+                        <th><select data-qt-loc-cot="loai" aria-label="Lọc loại"><option value="">Tất cả</option><option value="Thu">Thu</option><option value="Chi">Chi</option></select></th>
+                        <th class="qt-loc-so"><select data-qt-loc-pt aria-label="Phép so sánh"><option value="le">≤</option><option value="ge">≥</option><option value="eq">=</option></select><input type="search" data-qt-loc-cot="soTien" inputmode="numeric" aria-label="Lọc số tiền" /></th>
+                        <th><input type="search" data-qt-loc-cot="doiTuong" aria-label="Lọc đối tượng" /></th>
+                        <th><input type="search" data-qt-loc-cot="lyDo" aria-label="Lọc lý do" /></th>
+                        <th><input type="search" data-qt-loc-cot="nguoiLap" aria-label="Lọc người lập" /></th>
+                        @if (laTienGui) { <th><input type="search" data-qt-loc-cot="taiKhoan" aria-label="Lọc tài khoản" /></th> }
+                    </tr>
+                </thead>
+                <tbody data-qt-than></tbody>
+            </table>
+            <p class="qt-trong" data-qt-trong>Đang lấy dữ liệu...</p>
+        </div>
+        <footer data-qt-phan-trang></footer>
+        <section class="qt-chi-tiet" aria-label="Chi tiết chứng từ">
+            <div class="qt-the-phu"><span class="dang-chon">Chi tiết</span></div>
+            <div class="qt-chi-tiet-luoi">
+                <table class="enka-bang">
+                    <thead><tr><th>Diễn giải</th><th class="cot-tien">Số tiền</th><th class="cot-muc">Mục thu/chi</th></tr></thead>
+                    <tbody data-qt-chi-tiet><tr><td colspan="3" class="qt-trong-nho">Chọn một chứng từ để xem chi tiết.</td></tr></tbody>
+                    <tfoot><tr><td></td><td class="cot-tien" data-qt-chi-tiet-tong></td><td></td></tr></tfoot>
+                </table>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div class="qt-luoi qt-luoi-so">
+            <table class="enka-bang" id="bang-so-chi-tiet">
+                <thead>
+                    <tr><th class="cot-ngay">Ngày</th><th class="cot-so-ct">Số chứng từ</th><th>Diễn giải</th><th>Đối tượng</th>@if (laTienGui) { <th>Tài khoản</th> }
+                        <th class="cot-tien">Thu</th><th class="cot-tien">Chi</th><th class="cot-tien">Tồn</th></tr>
+                </thead>
+                <tbody data-qt-so></tbody>
+            </table>
+            <p class="qt-trong" data-qt-trong>Đang lấy dữ liệu...</p>
+        </div>
+        <footer class="qt-chan-so" data-qt-chan-so></footer>
+    }
+</div>
+@Html.AntiForgeryToken()
+<datalist id="ds-doi-tuong-quy">@foreach (var d in dsDoiTuong) { <option value="@d"></option> }</datalist>
+<script type="application/json" id="du-lieu-quy-tien">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+{
+    quy, laTienGui,
+    mucThu = QuyTienUtil.MucThu, mucChi = QuyTienUtil.MucChi,
+    taiKhoan = dsThe.Where(t => t.DangDung && t.Loai == TheNganHang.LoaiQr).Select(t => new { id = t.Id, ten = TheNganHangUtil.TenHienThi(t, t.Loai) })
+}))</script>
+
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+@{
+    var cauHinhPhieu = new PopUpCauHinh { Id = "hop-phieu-quy", TieuDe = "Phiếu thu", DuongDanNoiDung = "~/Views/QuyTien/Util/PopUp/_NoiDungPhieuQuy.cshtml", LopCuaSo = "qt-cua-so-phieu", CanhBaoKhiDong = true };
+    var cauHinhGiup = new PopUpCauHinh { Id = "hop-giup-quy-tien", TieuDe = "Hướng dẫn Quỹ tiền", DuongDanNoiDung = "~/Views/QuyTien/Util/PopUp/_NoiDungGiupQuyTien.cshtml", LopCuaSo = "nho" };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhPhieu" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/js/quy-tien.js" asp-append-version="true"></script>
+}

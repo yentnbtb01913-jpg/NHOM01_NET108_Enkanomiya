@@ -1,0 +1,34 @@
+@using QuanLyNhaHangMVC.Util
+@{
+    // Đầu trang Quỹ tiền dùng chung (Quỹ tiền › Thu, chi tiền / Sổ chi tiết và Tiền gửi › Đối chiếu):
+    // chọn quỹ Tiền mặt / Tiền gửi và các tab của quỹ như CUKCUK. Thu ngân chỉ thấy tab Đối chiếu.
+    var quy = ViewData["Quy"] as string ?? "Tiền mặt";
+    var tab = ViewData["TabQuy"] as string ?? "thu-chi";
+    var laQuanLy = User.IsInRole("QuanLy");
+    var maQuy = quy == "Tiền gửi" ? "TienGui" : "TienMat";
+    string Chon(string t) => t == tab ? "dang-chon" : "";
+}
+<div class="qt-dau">
+    <h1>@(laQuanLy ? "Quỹ tiền" : "Tiền gửi")</h1>
+    @if (laQuanLy)
+    {
+        <nav class="qt-chon-quy" aria-label="Chọn quỹ">
+            <a class="@(quy == "Tiền mặt" ? "dang-chon" : "")" asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienMat">@BieuTuongUtil.Ve("banknote") Tiền mặt</a>
+            <a class="@(quy == "Tiền gửi" ? "dang-chon" : "")" asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienGui">@BieuTuongUtil.Ve("landmark") Tiền gửi</a>
+        </nav>
+    }
+</div>
+<nav class="qt-the" aria-label="Nghiệp vụ quỹ">
+    @if (laQuanLy)
+    {
+        <a class="@Chon("thu-chi")" asp-controller="QuyTien" asp-action="Index" asp-route-quy="@maQuy">Thu, chi tiền</a>
+    }
+    @if (quy == "Tiền gửi")
+    {
+        <a class="@Chon("doi-chieu")" asp-controller="TienGui" asp-action="Index">Đối chiếu</a>
+    }
+    @if (laQuanLy)
+    {
+        <a class="@Chon("so-chi-tiet")" asp-controller="QuyTien" asp-action="Index" asp-route-quy="@maQuy" asp-route-tab="so-chi-tiet">Sổ chi tiết @(quy == "Tiền gửi" ? "tiền gửi" : "tiền mặt")</a>
+    }
+</nav>

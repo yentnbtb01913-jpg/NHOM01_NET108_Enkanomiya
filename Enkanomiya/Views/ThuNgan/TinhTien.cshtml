@@ -1,84 +1,159 @@
 @model DonHang
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
 @{
-    ViewData["Title"]="Tính tiền";
-    HoaDon? h=ViewBag.HoaDon;
-    var km=(List<KhuyenMai>)ViewBag.KhuyenMais;
-    var khach=(List<KhachHang>)ViewBag.KhachHangs;
-    decimal tienHang=Model.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien);
-    decimal thu=(decimal)ViewBag.TienThucThu;
-}
-<section class="section-head">
-    <h1>Tính tiền · #@Model.Ma</h1>
-    <span>@(Model.MangVe?"Mang về":Model.BanAn==null?"Chưa có bàn":$"Bàn {ViewBag.TenBan}") · @Model.TrangThai</span><a asp-action="Index">← Danh sách Order</a></section>
-<div class="pos-layout cashier-layout">
-    <section class="panel">
-        <h2>Thông tin khách hàng</h2>
-        <p>Khách hàng: <strong>@(Model.KhachHang?.Ten??"Khách lẻ")</strong></p><form asp-action="ChonKhach" method="post" class="inline-form">
-            <input type="hidden" name="id" value="@Model.Id"><select name="khachHangId" required><option value="">Chọn khách hàng (không bắt buộc)</option>@foreach(var k in khach){<option value="@k.Id" selected="@(k.Id==Model.KhachHangId)">@k.Ten</option>}</select><button>Gắn khách</button></form>
-        <h2>Chương trình khuyến mại</h2>
-        <div class="promo-list">@foreach(var k in km){
-            <div class="promo">
-                <span>@k.Ten · @k.TyLe%</span><button type="button" data-discount="@k.TyLe.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-subtotal="@tienHang.ToString(System.Globalization.CultureInfo.InvariantCulture)">Áp dụng</button></div>}
-        </div>
-        <p class="muted">Có thể điền giảm giá toàn hóa đơn, giảm giá theo từng món khi ghi nhận thỏa thuận với khách. Giảm giá được kiểm tra không vượt tiền hàng.</p></section>
-    <section class="panel">
-        <table>
-            <thead>
-                <tr>
-                    <th>Tên món</th>
-                    <th>SL thực dùng</th>
-                    <th>Đơn giá</th>
-                    <th>Thành tiền</th>
-                </tr>
-            </thead>
-            <tbody>@foreach(var d in Model.ChiTiets.Where(x=>x.TrangThai!="Đã hủy")){
-                <tr>
-                    <td>@d.MonAn.Ten</td>
-                    <td>@d.SoLuongTinhTien</td>
-                    <td>@d.DonGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
-                    <td>@d.ThanhTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
-                </tr>}
-            </tbody>
-        </table>
-        <div class="total-line">Tiền hàng: @tienHang.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</div>
-        <h3>Tách hóa đơn theo món và số lượng</h3>
-        <form asp-action="TachHoaDon" method="post" class="inline-form" data-confirm="Chuyển món và số lượng được chọn sang một Order thanh toán riêng?">
-            <input type="hidden" name="id" value="@Model.Id"><select name="dongId" required>@foreach(var d in Model.ChiTiets.Where(x=>x.TrangThai!="Đã hủy")){<option value="@d.Id">@d.MonAn.Ten (@d.SoLuong)</option>}</select><label>Số lượng tách<input type="number" name="soLuong" min="1" value="1" required></label><button disabled="@(Model.TrangThai=="Đã thanh toán")">Tách HĐ</button></form>
-        <form asp-action="LapHoaDon" method="post" class="form-grid" id="invoice-form" data-subtotal="@tienHang.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-deposit="@((Model.DatCho?.TienCoc??0).ToString(System.Globalization.CultureInfo.InvariantCulture))">
-            <input type="hidden" name="id" value="@Model.Id"><label>Giảm giá (VND)<input type="number" name="giamGia" id="giamGia" min="0" max="@tienHang" value="@((h?.GiamGia??0).ToString(System.Globalization.CultureInfo.InvariantCulture))" step="1000"></label><label class="check"><input type="checkbox" name="phiDichVu" value="true" checked="@(h?.PhiDichVu>0)"> Phí dịch vụ 5%</label><label class="check"><input type="checkbox" name="thue" value="true" checked="@(h?.Thue>0)"> Thuế GTGT 10%</label><div class="auto-invoice" role="status">Cần thanh toán dự kiến: <strong id="tinh-tien-truoc">@((tienHang-(h?.GiamGia??0)+ (h?.PhiDichVu??0) +(h?.Thue??0)-(Model.DatCho?.TienCoc??0)).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong></div>
-            <button class="primary" disabled="@(Model.TrangThai=="Đã thanh toán")">Cập nhật hóa đơn</button></form>
-        @if(h!=null){
-        <div class="summary">
-            <p>Tiền hàng: <b>@h.TienHang.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Giảm giá: <b>@h.GiamGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Phí dịch vụ: <b>@h.PhiDichVu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Thuế: <b>@h.Thue.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Trừ tiền cọc: <b>@h.TienCoc.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Cần thanh toán: <b>@h.PhaiThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p>Đã thu: <b>@h.DaThu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</b></p><p><strong>Còn cần thu: @((h.PhaiThu-h.DaThu).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</strong></p></div>
-        @* Tiền cọc lớn hơn tổng hóa đơn: Thu ngân chọn trả lại phần dư hoặc ghi nhận khách không lấy. *@
-        var cocDu = h.TienCoc - (h.TienHang - h.GiamGia + h.PhiDichVu + h.Thue);
-        var xuLyCocDu = ViewBag.XuLyCocDu as string;
-        if (cocDu > 0)
+    ViewData["Title"] = "Tính tiền";
+    HoaDon? h = ViewBag.HoaDon;
+    var km = (List<KhuyenMai>)ViewBag.KhuyenMais;
+    var khach = (List<KhachHang>)ViewBag.KhachHangs;
+    var ch = (CauHinhThuNgan)ViewBag.CauHinhThuNgan;
+    var dsHinhThuc = (List<TheNganHangUtil.HinhThuc>)ViewBag.HinhThuc;
+    var coCa = ViewBag.Ca != null;
+    var daThanhToan = Model.TrangThai == "Đã thanh toán" || h?.TrangThai == "Đã thanh toán";
+    var tenBan = Model.MangVe ? "Mang về" : Model.BanAn == null ? "Chưa có bàn" : (string)ViewBag.TenBan;
+    // Toàn bộ dữ liệu cho màn hình (trình duyệt xem trước; máy chủ tính lại khi Lưu tạm HĐ / Thu tiền).
+    var duLieu = new
+    {
+        don = new { id = Model.Id, ma = Model.Ma, ban = tenBan, soNguoi = Model.SoNguoi, gioVao = Model.TaoLuc, trangThai = Model.TrangThai },
+        dong = Model.ChiTiets.Where(x => x.TrangThai != "Đã hủy").OrderBy(x => x.Id).Select(x => new
         {
-            <div class="tc-coc-du">
-                Tiền cọc dư: <strong>@cocDu.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong>
-                @if (xuLyCocDu != null)
+            id = x.Id, ten = x.MonAn?.Ten ?? "", soLuong = x.SoLuongTinhTien, donGia = x.DonGia, ghiChu = x.GhiChu ?? "",
+            kieuGiam = x.KieuGiam ?? "", giaTri = x.GiaTriGiam, lyDo = x.LyDoGiam ?? ""
+        }),
+        khach = khach.Select(x => new { id = x.Id, ten = x.Ten, dienThoai = x.DienThoai ?? "", ma = "KH" + x.Id.ToString("D6"), vip = x.VIP }),
+        khuyenMai = km.Select(x => new { id = x.Id, ten = x.Ten, tyLe = x.TyLe }),
+        hd = new
+        {
+            khachHangId = Model.KhachHangId, khuyenMaiId = h?.KhuyenMaiId, tienGiamTay = h?.TienGiamTay ?? 0, coPhiDichVu = h?.CoPhiDichVu ?? false,
+            layHoaDonGtgt = h?.LayHoaDonGtgt ?? false, tienCoc = Model.DatCho?.TienCoc ?? 0, daThu = h?.DaThu ?? 0, phaiThu = h?.PhaiThu ?? 0
+        },
+        cauHinh = new
+        {
+            phiDichVu = ch.PhiDichVuPhanTram, thueGtgt = ch.ThueGtgtPhanTram, menhGia = TheNganHangUtil.DocMenhGia(ch.MenhGiaNhanh),
+            goiY = ch.HienGoiYTienMat, soGoiY = ch.SoGoiYTienMat, soHinhThuc = ch.SoHinhThucHienNgay, nutMacDinh = ch.NutMacDinh,
+            choBot = ch.ChoBotTienLe, botToiDa = ch.BotTienLeToiDa, batBuocKiemTra = ch.BatBuocKiemTraChuyenKhoan
+        },
+        hinhThuc = dsHinhThuc.Select(x => new { khoa = x.Khoa, ten = x.Ten, phuongThuc = x.PhuongThuc, theId = x.TheId, anhQr = x.AnhQr ?? "",
+            nganHang = x.NganHang ?? "", soTaiKhoan = x.SoTaiKhoan ?? "", chuTaiKhoan = x.ChuTaiKhoan ?? "" }),
+        coCa, daThanhToan, khoaSua = (h?.DaThu ?? 0) > 0
+    };
+    var cocDu = h == null ? 0 : h.TienCoc - (h.TienHang - h.GiamGia + h.PhiDichVu + h.Thue);
+    var xuLyCocDu = ViewBag.XuLyCocDu as string;
+}
+<link rel="stylesheet" href="~/css/tinh-tien.css" asp-append-version="true" />
+
+@* Thu ngân › Tính tiền theo bố cục CUKCUK: trái là Thẻ thành viên + Chương trình khuyến mại, phải là danh sách món
+   (nút quà để giảm / mời từng món), khối tổng tiền và hàng nút Quay lại · Tách HĐ · In tạm tính · Lưu tạm HĐ · Thu tiền. *@
+<div class="tt" data-tt>
+    <aside class="tt-trai" aria-label="Khách hàng và khuyến mại">
+        <section class="tt-hop">
+            <h2>@BieuTuongUtil.Ve("credit-card") Thẻ thành viên</h2>
+            <label class="tt-dong-nhap"><span>Mã thành viên</span>
+                <span class="tt-o-tim"><input type="search" data-tt-tim-khach placeholder="Mã KH hoặc số điện thoại" autocomplete="off" /><button type="button" data-tt-nut-tim-khach aria-label="Tìm khách">@BieuTuongUtil.Ve("search")</button></span></label>
+            <label class="tt-dong-nhap"><span>Tên thành viên</span>
+                <span class="tt-o-tim"><select data-tt-khach><option value="">Khách lẻ</option></select><button type="button" data-mo-popup="hop-tt-khach" aria-label="Thêm khách hàng" title="Thêm khách hàng">@BieuTuongUtil.Ve("plus")</button></span></label>
+            <p class="tt-thong-tin-khach" data-tt-thong-tin-khach></p>
+            <button type="button" class="tt-nut-dai" disabled title="Đang phát triển">SỬ DỤNG ĐIỂM &amp; MÃ ƯU ĐÃI @BieuTuongUtil.Ve("chevron-right")</button>
+        </section>
+        <section class="tt-hop tt-hop-km">
+            <h2>@BieuTuongUtil.Ve("gift") Chương trình khuyến mại</h2>
+            <span class="tt-o-tim"><input type="search" data-tt-tim-km placeholder="Tìm kiếm CTKM" autocomplete="off" /><button type="button" tabindex="-1" aria-hidden="true">@BieuTuongUtil.Ve("search")</button></span>
+            <ul class="tt-ds-km" data-tt-ds-km></ul>
+        </section>
+        <div class="tt-trai-chan">
+            <button type="button" class="tt-nut-khac" data-mo-popup="hop-tt-giam-hd">@BieuTuongUtil.Ve("plus") KHUYẾN MẠI KHÁC</button>
+            <button type="button" class="tt-nut-phim-tat" data-mo-popup="hop-tt-phim-tat">@BieuTuongUtil.Ve("arrow-left-right") Phím tắt</button>
+        </div>
+    </aside>
+
+    <section class="tt-phai" aria-label="Hóa đơn">
+        <header class="tt-dau">
+            <a class="tt-nut-vuong" asp-action="Index" data-tt-quay-lai aria-label="Quay lại danh sách Order" title="Quay lại">@BieuTuongUtil.Ve("chevrons-left")</a>
+            <strong class="tt-tieu-de">@Model.Ma - @(Model.MangVe || Model.BanAn == null ? tenBan : "Bàn: " + tenBan)</strong>
+            <span class="tt-phu">@Model.SoNguoi khách · Giờ vào @Model.TaoLuc.ToString("HH:mm")</span>
+            <span class="tt-dong-ho" data-tt-dong-ho></span>
+        </header>
+        <div class="tt-luoi" data-tt-luoi>
+            <table>
+                <thead><tr><th>Tên món</th><th class="cot-sl">SL</th><th class="cot-tien">Đơn giá</th><th class="cot-tien">Thành tiền</th><th class="cot-nut"></th></tr></thead>
+                <tbody data-tt-than></tbody>
+            </table>
+        </div>
+        <div class="tt-tong">
+            <div class="tt-tong-dau">
+                <span class="tt-ten-km" data-tt-ten-km></span>
+                <span class="tt-cuon"><button type="button" data-tt-cuon="1" aria-label="Cuộn xuống">@BieuTuongUtil.Ve("chevron-down")</button><button type="button" data-tt-cuon="-1" aria-label="Cuộn lên">@BieuTuongUtil.Ve("chevron-up")</button></span>
+            </div>
+            <div class="tt-tong-than">
+                <dl class="tt-cot-trai">
+                    <div class="tt-thanh-tien"><dt>Thành tiền</dt><dd data-tt-tien-hang>0</dd></div>
+                    <div data-tt-dong-giam hidden><dt><button type="button" class="tt-xoa-giam" data-tt-bo-giam-hd aria-label="Bỏ giảm giá hóa đơn">@BieuTuongUtil.Ve("x")</button><span class="tt-lien-ket" data-tt-nhan-giam>Giảm giá</span></dt><dd data-tt-giam-hd>0</dd></div>
+                    <div data-tt-dong-phi hidden><dt>Phí dịch vụ <span data-tt-pt-phi></span></dt><dd class="tt-lien-ket" data-tt-phi>0</dd></div>
+                    <div data-tt-dong-thue hidden><dt>Thuế GTGT</dt><dd class="tt-lien-ket" data-tt-thue>0</dd></div>
+                    <div data-tt-dong-coc hidden><dt>Trừ tiền cọc</dt><dd data-tt-coc>0</dd></div>
+                </dl>
+                <dl class="tt-cot-phai">
+                    <div class="tt-tong-tt"><dt>Tổng thanh toán</dt><dd data-tt-tong-tt>0</dd></div>
+                    <div><dt><button type="button" class="tt-nut-voucher" disabled title="Đang phát triển">@BieuTuongUtil.Ve("gift") Voucher</button></dt><dd></dd></div>
+                    <div data-tt-dong-da-thu hidden><dt>Đã thu</dt><dd data-tt-da-thu>0</dd></div>
+                    <div class="tt-con-phai-thu"><dt>Còn phải thu</dt><dd data-tt-con-phai-thu>0</dd></div>
+                </dl>
+            </div>
+            <div class="tt-tong-chan">
+                <label class="tt-chon"><input type="checkbox" data-tt-gtgt /> Khách lấy hóa đơn GTGT</label>
+                <button type="button" class="tt-lien-ket" data-mo-popup="hop-tt-chi-tiet">Xem chi tiết &gt;&gt;</button>
+                <label class="tt-chon"><input type="checkbox" data-tt-phi-dv /> Phí dịch vụ <span data-tt-pt-phi-2></span></label>
+                @if (cocDu > 0)
                 {
-                    <span> · Đã xử lý: @xuLyCocDu</span>
-                }
-                else
-                {
-                    <br />
-                    <form asp-action="XuLyCocDu" method="post" data-confirm="Trả lại khách phần tiền cọc dư? Thao tác sinh phiếu chi trong ca."><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cach" value="TraLai" /><button type="submit">Trả lại khách</button></form>
-                    <form asp-action="XuLyCocDu" method="post" data-confirm="Ghi nhận khách không lấy lại phần tiền cọc dư?"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cach" value="KhachKhongLay" /><button type="submit">Khách không lấy</button></form>
+                    <span class="tt-coc-du">Tiền cọc dư <strong>@cocDu.ToString("N0")</strong>
+                        @if (xuLyCocDu != null) { <span> · Đã xử lý: @xuLyCocDu</span> }
+                        else
+                        {
+                            <form asp-action="XuLyCocDu" method="post" data-confirm="Trả lại khách phần tiền cọc dư? Thao tác sinh phiếu chi trong ca."><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cach" value="TraLai" /><button type="submit">Trả lại khách</button></form>
+                            <form asp-action="XuLyCocDu" method="post" data-confirm="Ghi nhận khách không lấy lại phần tiền cọc dư?"><input type="hidden" name="id" value="@Model.Id" /><input type="hidden" name="cach" value="KhachKhongLay" /><button type="submit">Khách không lấy</button></form>
+                        }
+                    </span>
                 }
             </div>
-        }
-        <div class="actions large-actions">
-            <a class="primary" asp-action="PhieuTamTinh" asp-route-id="@Model.Id">Xem / In tạm tính</a>@if(h.TrangThai=="Đã thanh toán"){<a asp-action="InHoaDon" asp-route-id="@Model.Id">Xem / In hóa đơn</a>}<button data-mo-modal="thutien" class="ok" type="button" disabled="@(h.TrangThai=="Đã thanh toán")">Thu tiền</button></div>
-        <div id="thutien" class="enka-modal" hidden><div class="enka-cua-so" role="dialog" aria-modal="true" aria-labelledby="tieu-de-thu-tien"><div class="enka-dau-modal"><h2 id="tieu-de-thu-tien">Thu tiền</h2><button type="button" class="enka-dong" data-dong-modal="thutien">×</button></div><div class="enka-than-modal">
-            <form asp-action="ThuTien" method="post" class="form-grid enka-form-thu-tien">
-                <input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="soTien" id="sotienthu" value="@((h.PhaiThu-h.DaThu).ToString(System.Globalization.CultureInfo.InvariantCulture))" /><label>Hình thức thanh toán<select name="phuongThuc" id="paymethod"><option>Tiền mặt</option><option>QR/chuyển khoản</option></select></label><label>Số tiền cần thu<output id="so-tien-can-thu" class="enka-gia-tri-tien">@((h.PhaiThu-h.DaThu).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))) đ</output></label><label>Tiền khách đưa<input type="number" name="tienKhachDua" id="tienkhachdua" min="0" step="1000" value="0"></label><div class="denominations">@foreach(var m in new[]{500000,200000,100000,50000,20000,10000,5000,2000,1000}){<button type="button" data-cash-set="@m">@m.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</button>}
-                </div>
-                <div>Gợi ý số tiền khách đưa: @foreach(var m in new[]{h.PhaiThu-h.DaThu,Math.Ceiling((h.PhaiThu-h.DaThu)/1000m)*1000m,Math.Ceiling((h.PhaiThu-h.DaThu)/10000m)*10000m}.Distinct()){<button type="button" data-cash-set="@m.ToString(System.Globalization.CultureInfo.InvariantCulture)">@m.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</button>}
-                </div>
-                <p>Tiền trả lại dự kiến: <b id="tientralai">0</b></p><label class="check"><input type="checkbox" name="khachKhongLayTienThua" value="true"> Khách không lấy tiền thừa</label><label>Bớt tiền lẻ cho khách<input type="number" name="botTienLe" min="0" value="0"></label><label class="check"><input type="checkbox" name="daKiemTraThanhToan" value="true" /> Tôi đã kiểm tra QR/chuyển khoản trên thiết bị thực tế (nếu dùng).</label><button class="primary" data-confirm="Xác nhận thu khoản tiền này?">Thu tiền / In & Đóng</button></form>
-        </div></div></div>}
-else{<p class="muted">Lưu hóa đơn trước khi thu tiền.</p>}
+        </div>
+        <div class="tt-hang-nut">
+            <a class="tt-nut" asp-action="Index" data-tt-quay-lai>@BieuTuongUtil.Ve("chevron-left") QUAY LẠI</a>
+            <span class="tt-gian"></span>
+            <button type="button" class="tt-nut" data-mo-popup="hop-tt-tach" disabled="@daThanhToan">TÁCH HĐ</button>
+            <a class="tt-nut" asp-action="PhieuTamTinh" asp-route-id="@Model.Id" data-tt-in-tam-tinh>@BieuTuongUtil.Ve("printer") IN TẠM TÍNH</a>
+            <button type="button" class="tt-nut" data-tt-luu-tam disabled="@daThanhToan">@BieuTuongUtil.Ve("save") LƯU TẠM HĐ</button>
+            @if (daThanhToan)
+            {
+                <a class="tt-nut tt-nut-thu" asp-action="InHoaDon" asp-route-id="@Model.Id">@BieuTuongUtil.Ve("printer") XEM / IN HÓA ĐƠN</a>
+            }
+            else
+            {
+                <button type="button" class="tt-nut tt-nut-thu" data-tt-thu-tien>@BieuTuongUtil.Ve("circle-dollar-sign") THU TIỀN</button>
+            }
+        </div>
     </section>
 </div>
+@Html.AntiForgeryToken()
+<script type="application/json" id="du-lieu-tinh-tien">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+
+@* Form tách hóa đơn dùng action cũ TachHoaDon (đã có xác nhận). *@
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang xử lý...</span></div>
+</div>
+
+@{
+    PopUpCauHinh P(string id, string tieuDe, string noiDung, string lop, bool canhBao = false) => new()
+    { Id = id, TieuDe = tieuDe, DuongDanNoiDung = "~/Views/ThuNgan/Util/PopUp/" + noiDung + ".cshtml", LopCuaSo = lop, CanhBaoKhiDong = canhBao };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-thu-tien", "Thu tiền", "_NoiDungThuTien", "tt-cua-so-thu")' />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-tt-km-mon", "Khuyến mại món", "_NoiDungKhuyenMaiMon", "nho")' />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-tt-giam-hd", "Khuyến mại khác", "_NoiDungGiamHoaDon", "nho")' />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-tt-khach", "Thêm khách hàng", "_NoiDungThemKhach", "nho")' />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-tt-tach", "Tách hóa đơn", "_NoiDungTachHoaDon", "nho")' />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-tt-chi-tiet", "Chi tiết tiền hóa đơn", "_NoiDungChiTietTien", "nho")' />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model='P("hop-tt-phim-tat", "Phím tắt", "_NoiDungPhimTat", "nho")' />
+
+@section Scripts {
+    <script src="~/js/tinh-tien.js" asp-append-version="true"></script>
+}

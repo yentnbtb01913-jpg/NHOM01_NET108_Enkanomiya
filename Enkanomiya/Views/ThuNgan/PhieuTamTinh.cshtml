@@ -19,7 +19,16 @@
                 <td>@d.SoLuongTinhTien</td>
                 <td>@d.DonGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
                 <td>@d.ThanhTien.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
-            </tr>}
+            </tr>if(d.KieuGiam!=null){<tr class="dong-giam"><td colspan="3"><i>@QuanLyNhaHangMVC.Util.TinhTienUtil.MoTaGiam(d)</i></td><td>(@d.TienGiam.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")))</td></tr>}}
         </tbody>
     </table>
-    <p><strong>Tổng tiền hàng: @sum.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong></p><p>Phiếu này chưa xác nhận đã thanh toán</p></article>
+    <p><strong>Tổng tiền hàng: @sum.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</strong></p>
+    @if(ViewBag.HoaDon is HoaDon hd)
+    {
+        var vi=System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+        if(hd.GiamGia>0){<p>Giảm giá: @hd.GiamGia.ToString("N0",vi) đ</p>}
+        if(hd.PhiDichVu>0){<p>Phí dịch vụ: @hd.PhiDichVu.ToString("N0",vi) đ</p>}
+        if(hd.Thue>0){<p>Thuế GTGT: @hd.Thue.ToString("N0",vi) đ</p>}
+        if(hd.TienCoc>0){<p>Trừ tiền cọc: @hd.TienCoc.ToString("N0",vi) đ</p>}
+        <p><strong>Phải thanh toán: @hd.PhaiThu.ToString("N0",vi) đ</strong></p>
+    }<p>Phiếu này chưa xác nhận đã thanh toán</p></article>

@@ -32,6 +32,9 @@
                 <a class="enka-nut-lien-ket" asp-controller="QuanLyMoRong" asp-action="XuatThucDonExcel" title="Xuất thực đơn đang kinh doanh ra Excel theo đúng mẫu nhập khẩu">
                     <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 11V3M5 6l3-3 3 3M3 12v2h10v-2" /></svg>Xuất khẩu
                 </a>
+                <button type="button" data-danh-lai-thu-tu-mon title="Đánh lại thứ tự món 1, 2, 3... trong từng nhóm, giữ đúng thứ tự đang hiển thị">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2M3 8h2M3 13h2M7 3h7M7 8h7M7 13h7" /></svg>Đánh lại thứ tự
+                </button>
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
                 <button type="button" data-nap-thuc-don>
                     <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
@@ -79,6 +82,10 @@
 </div>
 
 @* Form ẩn gửi đúng một món được chọn, không truyền dữ liệu từ JavaScript vào URL. *@
+<form id="form-danh-lai-thu-tu-mon" asp-controller="QuanLyMoRong" asp-action="DanhLaiThuTuMon" method="post" hidden data-tai-du-lieu
+      data-confirm="Đánh lại thứ tự món 1, 2, 3... trong từng nhóm, giữ đúng thứ tự đang hiển thị?">
+    @Html.AntiForgeryToken()
+</form>
 <form id="form-nhan-ban-mon" asp-controller="QuanLyMoRong" asp-action="NhanBanMon" method="post" hidden data-tai-du-lieu>
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" value="0" />

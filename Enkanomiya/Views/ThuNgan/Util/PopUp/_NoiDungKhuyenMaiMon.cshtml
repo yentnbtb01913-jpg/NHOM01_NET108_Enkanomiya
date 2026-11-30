@@ -1,0 +1,23 @@
+@using QuanLyNhaHangMVC.Util
+@* Khuyến mại cho một món (nút quà trên dòng món): giảm theo số tiền, giảm theo %, hoặc mời (tặng) một số lượng. *@
+<div class="enka-popup-than ttk-than">
+    <p class="ttk-mon" data-ttk-mon></p>
+    <div class="ttk-kieu" role="radiogroup" aria-label="Kiểu khuyến mại">
+        <label><input type="radio" name="ttk-kieu" value="Tiền" checked /> Giảm theo số tiền</label>
+        <label><input type="radio" name="ttk-kieu" value="%" /> Giảm theo %</label>
+        <label><input type="radio" name="ttk-kieu" value="Mời" /> Mời (tặng) món</label>
+    </div>
+    <label class="ttk-dong"><span data-ttk-nhan-gia-tri>Số tiền giảm (đ)</span><input type="text" inputmode="decimal" data-ttk-gia-tri autocomplete="off" /></label>
+    <label class="ttk-dong"><span>Lý do</span><input type="text" maxlength="100" data-ttk-ly-do placeholder="Ví dụ: kh vip" autocomplete="off" /></label>
+    <div class="ttk-goi-y" data-ttk-goi-y>
+        <button type="button">kh vip</button><button type="button">Khách quen</button><button type="button">Món ra chậm</button><button type="button">Sinh nhật</button>
+    </div>
+    <p class="ttk-xem" data-ttk-xem></p>
+</div>
+<div class="enka-popup-chan">
+    <button type="button" class="enka-nut" data-ttk-bo>@BieuTuongUtil.Ve("trash-2") Bỏ khuyến mại</button>
+    <span class="enka-cum-nut-chan">
+        <button type="button" class="enka-nut enka-nut-chinh" data-ttk-dong-y>@BieuTuongUtil.Ve("check") Đồng ý</button>
+        <button type="button" class="enka-nut" data-dong-popup="hop-tt-km-mon">Hủy bỏ</button>
+    </span>
+</div>

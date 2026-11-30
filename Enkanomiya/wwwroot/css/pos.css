@@ -67,5 +67,12 @@ body.pos-thu-ngan .enka-vung-noi-bo { width: 100%; max-width: none; min-width: 0
     .pos-thanh-trang-thai span:nth-child(3) { display: none; }
 }
 
+/* Điện thoại hẹp (≤ 430px): thu nhỏ tab và icon để thanh đầu Thu ngân không tràn ngang. */
+@media (max-width: 430px) {
+    .tn-tab a { gap: 4px; padding: 0 8px; }
+    .tn-icon { width: 36px; }
+    .tn-nut-home { width: 38px; }
+}
+
 /* Tab đang mở trên thanh đầu Phục vụ */
 .phuc-vu-dieu-huong a.dang-chon { background: #fff; color: #176496; }

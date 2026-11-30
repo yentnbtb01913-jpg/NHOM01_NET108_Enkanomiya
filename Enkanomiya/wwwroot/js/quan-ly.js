@@ -133,6 +133,7 @@
         form.elements.namedItem('loaiMon').value = loai;
         form.elements.namedItem('xoaAnh').value = 'false';
         form.dataset.daThayDoi = 'false';
+        form.querySelector('[data-goi-y-thu-tu-mon]')?.setAttribute('hidden', '');
         xoaDanhSachMon();
         datAnhXemTruoc('');
         document.getElementById('tieu-de-hop-mon').textContent = `Thêm ${loai.toLowerCase()}`;
@@ -447,15 +448,54 @@
     // Thêm/Sửa món: dữ liệu hợp lệ thì hỏi xác nhận bằng popup chung (giao-dien.js) trước khi lưu.
     // Gắn trực tiếp lên form để chạy trước bộ xác nhận chung ở cấp document.
     const formMonXacNhan = document.getElementById('form-mon');
+    // Thứ tự món trong nhóm không trùng: hỏi máy chủ món nào sẽ bị dời để báo dưới ô và đưa vào câu xác nhận.
+    async function xemTruocThuTuMon() {
+        const f = formMonXacNhan;
+        const q = new URLSearchParams({ id: f.elements.namedItem('id').value || '0', nhom: f.elements.namedItem('nhom').value || '',
+            thuTu: f.elements.namedItem('thuTuHienThi').value || '0', ten: f.elements.namedItem('ten').value.trim() || 'Món đang nhập' });
+        try {
+            const ph = await fetch(`/QuanLyMoRong/XemTruocThuTuMon?${q}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            return ph.ok ? await ph.json() : { moTa: '' };
+        } catch { return { moTa: '' }; }
+    }
+    let henGioThuTu = 0;
+    function capNhatGoiYThuTuMon() {
+        clearTimeout(henGioThuTu);
+        henGioThuTu = setTimeout(async () => {
+            const o = formMonXacNhan?.querySelector('[data-goi-y-thu-tu-mon]');
+            if (!o) return;
+            const kq = await xemTruocThuTuMon();
+            o.hidden = !kq.moTa;
+            o.textContent = kq.moTa ? `Số này đã có món dùng trong nhóm. Khi lưu sẽ dời: ${kq.moTa}.` : '';
+        }, 250);
+    }
+    formMonXacNhan?.addEventListener('input', e => { if (e.target.name === 'thuTuHienThi') capNhatGoiYThuTuMon(); });
+    formMonXacNhan?.addEventListener('change', e => { if (e.target.name === 'nhom') capNhatGoiYThuTuMon(); });
+    document.addEventListener('click', e => {
+        if (e.target.closest('[data-danh-lai-thu-tu-mon]')) document.getElementById('form-danh-lai-thu-tu-mon')?.requestSubmit();
+    });
     formMonXacNhan?.addEventListener('submit', e => {
         if (formMonXacNhan.dataset.daXacNhan === '1') return;
         delete formMonXacNhan.dataset.confirm;
         // Còn trường chưa hợp lệ thì để util.js báo lỗi, chưa hỏi xác nhận.
         if (!formMonXacNhan.checkValidity()) return;
+        // Lần đầu: hỏi máy chủ thứ tự sẽ dời món nào, rồi gửi lại để popup xác nhận nói rõ.
+        if (formMonXacNhan.dataset.daXemThuTu !== '1') {
+            e.preventDefault(); e.stopImmediatePropagation();
+            const nutGui = e.submitter;
+            xemTruocThuTuMon().then(kq => {
+                formMonXacNhan.dataset.cauThuTu = kq.moTa ? ` Thứ tự đã có món dùng trong nhóm, các món sau sẽ lùi xuống 1: ${kq.moTa}.` : '';
+                formMonXacNhan.dataset.daXemThuTu = '1';
+                formMonXacNhan.requestSubmit(nutGui || undefined);
+            });
+            return;
+        }
+        delete formMonXacNhan.dataset.daXemThuTu;
         const ten = formMonXacNhan.elements.namedItem('ten').value.trim();
         const laSua = formMonXacNhan.elements.namedItem('id').value !== '0';
         const them = e.submitter?.value === 'true' ? ' rồi mở popup để thêm món tiếp theo' : '';
-        formMonXacNhan.dataset.confirm = laSua ? `Lưu thay đổi món "${ten}"${them}?` : `Thêm món "${ten}" vào thực đơn${them}?`;
+        formMonXacNhan.dataset.confirm = (laSua ? `Lưu thay đổi món "${ten}"${them}?` : `Thêm món "${ten}" vào thực đơn${them}?`)
+            + (formMonXacNhan.dataset.cauThuTu || '');
     });
 
     document.addEventListener('submit', e => {

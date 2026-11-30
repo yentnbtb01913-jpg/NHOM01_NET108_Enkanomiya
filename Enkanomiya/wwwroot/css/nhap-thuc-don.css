@@ -32,8 +32,17 @@
 .ntd-chon-tep { display: flex; gap: 10px; align-items: center; }
 .ntd-chon-tep input[type=text] { flex: 1; min-width: 0; height: 34px; min-height: 34px; padding: 0 10px; border: 1px solid #d6dde2; border-radius: 4px; background: #f1f3f5; color: #1d2a33; }
 .ntd-chon-tep label.enka-nut { flex-direction: row; height: 34px; min-width: 76px; color: #1d2a33; font-weight: 600; cursor: pointer; }
-.ntd-khi-trung { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: #3d4d57; font-size: 13.5px; }
-.ntd-pane .ntd-khi-trung label { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; color: #1d2a33; cursor: pointer; }
+.ntd-khi-trung { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; color: #3d4d57; font-size: 13.5px; }
+.ntd-khi-trung legend { padding: 0; margin-bottom: 4px; color: #1d2a33; font-weight: 600; }
+.ntd-che-do { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.ntd-pane .ntd-khi-trung label { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; min-height: 0; color: #1d2a33; cursor: pointer; }
+.ntd-giai-thich-che-do { display: grid; gap: 4px; margin: 0; padding: 8px 10px 8px 26px; border: 1px solid #e3e8ec; border-radius: 4px; background: #f7f9fa; color: #4d5d67; font-size: 12.5px; line-height: 1.5; }
+.ntd-giai-thich-che-do li.dang-chon { color: #1d2a33; }
+.ntd-giai-thich-che-do li.dang-chon::marker { color: #1f6fd0; }
+/* Bước 2: món ghi đè làm mất định lượng cũ */
+.ntd-nhan.ghiDe { color: #b54708; background: #fff4e5; border-color: #f7c48a; }
+.ntd-luoi tr.ntd-mat-dinh-luong > td { background: #fff7ec; }
+.ntd-luoi tr.ntd-mat-dinh-luong > td:first-child { box-shadow: inset 3px 0 0 #f79009; }
 .ntd-pane .ntd-khi-trung input[type=radio] { width: 15px; height: 15px; min-height: 15px; margin: 0; padding: 0; }
 .ntd-loi-tep { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #f1a9a2; border-radius: 4px; color: #b42318; background: #fdf0ef; font-size: 13px; }
 .ntd-mau a, .ntd-tai-loi a { display: inline-flex; align-items: center; gap: 3px; color: #1f6fd0; font-weight: 600; cursor: pointer; text-decoration: none; }
@@ -115,3 +124,4 @@
     .ntd-tom-tat { flex-basis: 100%; }
     .ntd-dong-chon select { min-width: 0; width: 100%; }
 }
+.ntd-che-do-nhan { display: inline-flex; align-items: center; gap: 5px; font-weight: 400; color: #3d4d57; }

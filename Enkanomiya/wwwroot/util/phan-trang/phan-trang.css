@@ -1,0 +1,12 @@
+/* Util phân trang dùng chung: bổ sung cho kiểu chân lưới Danh mục › Thực đơn (enka-phan-trang-thuc-don). */
+.enka-phan-trang-chung { align-items: center; }
+.enka-phan-trang-chung .pt-vach { width: 1px; height: 16px; margin: 0 4px; background: #c9d3d9; }
+.enka-phan-trang-chung .pt-so-trang { width: 42px; height: 20px; min-height: 0; padding: 0 4px; border: 1px solid #b9c4cb; border-radius: 2px; font: inherit; font-size: 12px; text-align: center; }
+.enka-phan-trang-chung .pt-so-ban-ghi { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 5px; margin: 0; font-size: 12px; font-weight: 400; white-space: nowrap; }
+.enka-phan-trang-chung .pt-so-ban-ghi select { height: 20px; min-height: 0; padding: 0 2px; border: 1px solid #b9c4cb; border-radius: 2px; background: #fff; font: inherit; font-size: 12px; }
+.enka-phan-trang-chung .pt-ket-qua { margin-left: auto; }
+@media (max-width: 760px) {
+    .enka-phan-trang.enka-phan-trang-chung { flex-wrap: wrap; height: auto; padding: 4px 7px; }
+    .enka-phan-trang-chung .pt-so-ban-ghi { display: none !important; }
+    .enka-phan-trang-chung .pt-ket-qua { width: auto; margin-left: auto; }
+}

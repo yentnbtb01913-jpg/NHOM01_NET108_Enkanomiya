@@ -240,7 +240,7 @@
 .enka-khong-anh { width: 46px; height: 42px; border: 1px dashed #bcc9d1; background: #edf2f5; display: inline-block; }
 
 /* Danh mục thực đơn dùng khoảng hở 5px để lưới dữ liệu chiếm gần trọn vùng trắng như CUKCUK. */
-.enka-khung-noi-bo:has(.enka-thuc-don), .enka-khung-noi-bo:has(.enka-thuc-don) > .enka-vung-noi-bo { overflow-x: hidden; }
+.enka-khung-noi-bo:has(.enka-thuc-don), .enka-khung-noi-bo:has(.enka-thuc-don) > .enka-vung-noi-bo { overflow-x: clip; }
 .enka-vung-noi-bo .enka-quan-ly.enka-thuc-don { max-width: 100%; min-width: 0; margin: -11px; min-height: calc(100vh - var(--enka-cao-tieu-de) - 10px); background: #fff; border: 1px solid #d5dde2; overflow: hidden; }
 .enka-vung-noi-bo .enka-quan-ly.enka-thuc-don .manager-layout,
 .enka-vung-noi-bo .enka-quan-ly.enka-thuc-don .manager-content { min-width: 0; min-height: inherit; height: 100%; }
@@ -679,6 +679,11 @@
     .pos-man-hinh > .panel:last-child { position: static; max-height: none; }
     .pos-man-hinh .food-grid { max-height: none; }
 }
+/* Điện thoại hẹp: ẩn nút ngôn ngữ và tên tài khoản (vẫn còn biểu tượng) để thanh đầu không tràn ngang. */
+@media (max-width: 480px) {
+    .enka-thao-tac-dau .enka-nut-ngon-ngu, .app-body .account-dropdown .account-name { display: none; }
+    .app-body .account-dropdown summary { padding-left: 6px; }
+}
 @media (max-width: 620px) {
     .app-body .enka-thanh-dau .enka-logo { min-width: 110px; width: 110px; }
     .app-body .enka-thanh-dau .enka-logo img { width: 94px; }
@@ -984,3 +989,11 @@
     .phuc-vu-bieu-mau { grid-template-columns: 1fr; }
     .phuc-vu-tra-mon { padding: 10px; }
 }
+
+/* Gợi ý dưới ô "Thứ tự" khi số đã có dòng dùng (Util/ThuTuUtil + util/thu-tu): các dòng đó sẽ tự lùi xuống 1. */
+.enka-goi-y-thu-tu { display: block; flex-basis: 100%; margin-top: 3px; color: #a15c00; font-size: 12px; line-height: 1.4; white-space: normal; }
+.enka-goi-y-thu-tu[hidden] { display: none; }
+/* Dạng một dòng rộng trong lưới ô nhập của popup (đặt ngay dưới hàng có ô Thứ tự). */
+.enka-goi-y-thu-tu.enka-goi-y-thu-tu-dong { grid-column: 1 / -1; margin: -3px 0 0; padding: 5px 9px; border-left: 3px solid #e8a33d; background: #fff8e6; color: #6b4a10; }
+/* Popup món (Danh mục › Thực đơn): gợi ý nằm dưới ô Thứ tự món, cùng cột với ô nhập. */
+.enka-form-mon-chinh > label > .enka-goi-y-thu-tu { grid-column: 2 / -1; grid-row: 2; margin-top: 0; }

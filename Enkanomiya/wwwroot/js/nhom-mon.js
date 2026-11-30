@@ -80,6 +80,7 @@
         fx.dataset.confirm = `Xóa nhóm món "${n.tenNhom}" (${n.maNhom})?`;
         fx.requestSubmit();
     });
+    document.querySelector('[data-nm-danh-lai]')?.addEventListener('click', () => document.getElementById('form-danh-lai-nhom-mon').requestSubmit());
     document.querySelector('[data-nm-nap]').addEventListener('click', () => {
         window.EnkaUtil?.hienThiDangTai('Đang lấy dữ liệu...');
         window.location.reload();
@@ -132,6 +133,7 @@
         // Nhân viên không phải Quản lý chỉ xem.
         form.querySelectorAll('input:not([type=hidden]), textarea').forEach(o => { o.readOnly = !laQuanLy; });
         capNhatCanhBaoDoiTen();
+        capNhatGoiYThuTu();
         if (dangSua) taiChiTiet(dangSua.id);
         else veDanhSachMon([], 'Nhóm mới chưa có món. Sau khi cất, chọn nhóm này cho món tại Danh mục › Thực đơn.');
         if (tuDuLieuGui) form.dataset.daThayDoi = 'true';
@@ -147,6 +149,16 @@
         if (doiTen) canhBaoDoiTen.textContent = `Đổi tên nhóm "${dangSua.tenNhom}" thành "${tenMoi}": ${dangSua.soMon} món đang bán trong nhóm sẽ tự chuyển sang tên mới.`;
     }
     truong('tenNhom').addEventListener('input', capNhatCanhBaoDoiTen);
+    // Thứ tự không trùng: báo ngay dưới ô khi số đã có nhóm dùng (máy chủ sẽ dời các nhóm đó xuống 1).
+    const goiYThuTu = form.querySelector('[data-goi-y-thu-tu]');
+    const xemTruocThuTu = () => window.EnkaThuTu?.xemTruoc(dsNhom.map(n => ({ id: n.id, ten: n.tenNhom, thuTu: n.thuTu })),
+        Number(truong('id').value), Number(truong('thuTu').value), truong('tenNhom').value.trim() || 'Nhóm đang nhập') || [];
+    function capNhatGoiYThuTu() {
+        const doi = !laQuanLy || truong('thuTu').value === '' ? [] : xemTruocThuTu();
+        goiYThuTu.hidden = !doi.length;
+        goiYThuTu.textContent = doi.length ? `Số này đã có nhóm dùng. Khi lưu sẽ dời: ${window.EnkaThuTu.moTa(doi, 3)}.` : '';
+    }
+    truong('thuTu').addEventListener('input', capNhatGoiYThuTu);
     // Mã nhóm luôn viết hoa, giống cách máy chủ lưu.
     truong('maNhom').addEventListener('input', () => {
         const o = truong('maNhom'), viTri = o.selectionStart;
@@ -184,8 +196,8 @@
         const ten = truong('tenNhom').value.trim();
         const them = e.submitter?.value === 'true' ? ' rồi mở popup để thêm nhóm tiếp theo' : '';
         const doiTen = !canhBaoDoiTen.hidden ? ` ${dangSua.soMon} món trong nhóm sẽ chuyển sang tên mới.` : '';
-        form.dataset.confirm = Number(truong('id').value)
-            ? `Lưu thay đổi nhóm món "${ten}"${them}?${doiTen}` : `Thêm nhóm món "${ten}"${them}?`;
+        form.dataset.confirm = (Number(truong('id').value)
+            ? `Lưu thay đổi nhóm món "${ten}"${them}?${doiTen}` : `Thêm nhóm món "${ten}"${them}?`) + (window.EnkaThuTu?.cauXacNhan(xemTruocThuTu()) || '');
     });
 
     // ===================== MỞ LẠI SAU KHI LƯU =====================

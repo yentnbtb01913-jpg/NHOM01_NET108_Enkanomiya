@@ -16,6 +16,8 @@ public static class NhapThucDonUtil
     // ---------- Dữ liệu trả về cho màn hình xem trước (JSON) ----------
     public sealed class LuaChonNhap
     {
+        // Khi gặp món đã có: "capNhat" (gộp, không xóa gì) | "ghiDe" (thay toàn bộ Định lượng NVL) | "boQua" (không đổi). Xem GopDanhSachUtil.
+        public string? CheDo { get; set; }
         public List<string> CapNhat { get; set; } = new();
         public Dictionary<string, string> Loai { get; set; } = new();
         public Dictionary<string, string> Nhom { get; set; } = new();
@@ -25,19 +27,21 @@ public static class NhapThucDonUtil
     public sealed record CanhBao(int SoDong, string NoiDung);
     public sealed record ThayDoi(string Truong, string Cu, string Moi);
     public sealed record DongMoi(int SoDong, string Ma, string Ten, string Loai, string Nhom, string DonVi, decimal Gia, string ChiTiet);
-    public sealed record DongCapNhat(int SoDong, string Ma, string Ten, List<ThayDoi> ThayDoi);
+    // MatDinhLuong: chế độ Ghi đè sẽ bỏ định lượng NVL đang có nhưng không có trong tệp (tô cam để người dùng lưu ý).
+    public sealed record DongCapNhat(int SoDong, string Ma, string Ten, List<ThayDoi> ThayDoi, bool MatDinhLuong = false);
     public sealed record DongKhongDoi(int SoDong, string Ma, string Ten);
     public sealed record ChonLoai(string Khoa, string GiaTri, List<int> CacDong, string GoiY);
     public sealed record ChonNhom(string Khoa, string Ten, int SoMon, string GoiY, string LyDo);
     public sealed record CotHien(string Ma, string TieuDe, bool CanPhai);
     // TrangThai: moi | capNhat | khongDoi | loi. Doi: ô bị thay đổi (cũ → mới); Loi: ô lỗi và lý do; GhiChu: cảnh báo/lỗi của dòng.
     public sealed record DongHien(int SoDong, string Ma, bool LaChiTiet, string TrangThai, Dictionary<string, string> Gt,
-        Dictionary<string, string> Doi, Dictionary<string, string> Loi, List<string> GhiChu);
+        Dictionary<string, string> Doi, Dictionary<string, string> Loi, List<string> GhiChu, bool MatDinhLuong = false, List<string>? MoTaDoi = null);
 
     public sealed class KeHoachNhap
     {
         public string Token { get; set; } = "";
         public string TenFile { get; set; } = "";
+        public string CheDo { get; set; } = GopDanhSachUtil.CapNhat;
         public string DinhDang { get; set; } = "";
         public string TenTrang { get; set; } = "";
         public int SoDongDoc { get; set; }
@@ -111,6 +115,7 @@ public static class NhapThucDonUtil
         public List<(string DonVi, decimal TyLe)>? ChuyenDoi;
         public List<(string Ten, TimeOnly Tu, TimeOnly Den, decimal Gia)>? KhungGio;
         public bool CoLoi;
+        public bool MatDinhLuong;
         public List<ThayDoi> ThayDoi = new();
         public string? Khoa;
         public string? LoaiDuKien;
@@ -126,7 +131,8 @@ public static class NhapThucDonUtil
     public static async Task<KeHoachNhap> LapKeHoachAsync(NhaHangDbContext db, MauThucDonUtil.KetQuaDoc doc, LuaChonNhap? chon)
     {
         chon ??= new LuaChonNhap();
-        var kh = new KeHoachNhap { DinhDang = doc.DinhDang, TenTrang = doc.TenTrang, SoDongDoc = doc.Dong.Count, CotBoQua = doc.CotBoQua };
+        var cheDo = GopDanhSachUtil.ChuanHoa(chon.CheDo);
+        var kh = new KeHoachNhap { CheDo = cheDo, DinhDang = doc.DinhDang, TenTrang = doc.TenTrang, SoDongDoc = doc.Dong.Count, CotBoQua = doc.CotBoQua };
 
         var dsMon = await db.MonAns.AsNoTracking().ToListAsync();
         // Mã món như trên lưới Thực đơn: món chưa lưu mã hiển thị dạng MON + Id (ví dụ MON001).
@@ -346,7 +352,6 @@ public static class NhapThucDonUtil
         var tpCu = (await db.ThanhPhanCombos.AsNoTracking().Where(x => idCapNhat.Contains(x.ComboId)).ToListAsync()).ToLookup(x => x.ComboId);
         var cdCu = (await db.DonViChuyenDoiMons.AsNoTracking().Where(x => idCapNhat.Contains(x.MonAnId)).ToListAsync()).ToLookup(x => x.MonAnId);
         var kgCu = (await db.GiaTheoKhungGios.AsNoTracking().Where(x => idCapNhat.Contains(x.MonAnId)).ToListAsync()).ToLookup(x => x.MonAnId);
-        static string Khoa(IEnumerable<string> ds) => string.Join("|", ds.OrderBy(x => x, StringComparer.Ordinal));
         static string ChuSo(decimal d) => d.ToString("0.######", CultureInfo.InvariantCulture);
         foreach (var mon in kh.Mon.Where(x => !x.CoLoi))
         {
@@ -381,23 +386,30 @@ public static class NhapThucDonUtil
             So("Không hiển thị trên thực đơn", Bool(cu.KhongHienThiTrenThucDon)!, Bool(mon.AnThucDon));
             So("Là món đặc trưng", Bool(cu.LaMonDacTrung)!, Bool(mon.DacTrung));
             if (cu.LoaiMon == "Combo" || mon.LoaiMon == "Combo") So("Hình thức combo", cu.LoaiCombo ?? "", mon.LoaiCombo);
-            // Danh sách chi tiết: chỉ tính là thay đổi khi nội dung khác; giống hệt thì giữ nguyên, không ghi lại.
-            bool KhacDs(string truong, IEnumerable<string> cuDs, IEnumerable<string>? moiDs)
+            // Danh sách chi tiết theo chế độ (GopDanhSachUtil): Cập nhật = gộp (thêm / sửa, giữ dòng cũ không có trong tệp);
+            // Ghi đè = riêng Định lượng NVL thay toàn bộ. Tệp không ghi danh sách nào (null) thì giữ nguyên. Không khác gì thì không ghi lại.
+            bool KhacDs(string truong, IEnumerable<(string, string)> cuDs, IEnumerable<(string, string)>? moiDs, bool thay = false)
             {
                 if (moiDs == null) return false;
                 var c = cuDs.ToList(); var m = moiDs.ToList();
-                if (Khoa(c) == Khoa(m)) return false;
-                mon.ThayDoi.Add(new(truong, c.Count + " dòng", m.Count + " dòng" + (c.Count == m.Count ? " (có thay đổi)" : "")));
+                var ss = GopDanhSachUtil.SoSanhDs(c, m, thay);
+                if (!ss.CoDoi) return false;
+                mon.ThayDoi.Add(new(truong, c.Count + " dòng", GopDanhSachUtil.MoTa(ss, c.Count, m.Count)));
+                if (ss.Thay && ss.Bo > 0)
+                    mon.MatDinhLuong = true;
+                if (ss.Thay && ss.Bo > 0)
+                    kh.CanhBao.Add(new(mon.SoDong, $"\"{mon.Ten ?? cu.Ten}\": Ghi đè sẽ bỏ {ss.Bo} {char.ToLowerInvariant(truong[0]) + truong[1..]} đang có nhưng không có trong tệp."));
                 return true;
             }
-            if (!KhacDs("Định lượng NVL", dlCu[cu.Id].Select(x => x.NguyenVatLieuId + ":" + ChuSo(x.SoLuong)), mon.DinhLuong?.Select(x => x.NvlId + ":" + ChuSo(x.SoLuong)))) mon.DinhLuong = null;
-            if (!KhacDs("Sở thích phục vụ", stCu[cu.Id].Select(x => x.Ten.ToLowerInvariant() + ":" + ChuSo(x.GiaDieuChinh)), mon.SoThich?.Select(x => x.Ten.ToLowerInvariant() + ":" + ChuSo(x.Gia)))) mon.SoThich = null;
-            if (!KhacDs("Thành phần combo", tpCu[cu.Id].Select(x => x.MonThanhPhanId + ":" + x.SoLuong), mon.ThanhPhan?.Select(x => (x.MonId?.ToString() ?? "moi-" + x.MaFile) + ":" + x.SoLuong))) mon.ThanhPhan = null;
-            if (!KhacDs("Đơn vị chuyển đổi", cdCu[cu.Id].Select(x => x.DonVi.ToLowerInvariant() + ":" + ChuSo(x.TyLeQuyDoi)), mon.ChuyenDoi?.Select(x => x.DonVi.ToLowerInvariant() + ":" + ChuSo(x.TyLe)))) mon.ChuyenDoi = null;
-            if (!KhacDs("Giá theo khung giờ", kgCu[cu.Id].Select(x => $"{x.TenKhungGio.ToLowerInvariant()}:{x.TuGio:HHmm}:{x.DenGio:HHmm}:{ChuSo(x.GiaBan)}"), mon.KhungGio?.Select(x => $"{x.Ten.ToLowerInvariant()}:{x.Tu:HHmm}:{x.Den:HHmm}:{ChuSo(x.Gia)}"))) mon.KhungGio = null;
+            var ghiDe = cheDo == GopDanhSachUtil.GhiDe;
+            if (!KhacDs("Định lượng NVL", dlCu[cu.Id].Select(x => (x.NguyenVatLieuId.ToString(), ChuSo(x.SoLuong))), mon.DinhLuong?.Select(x => (x.NvlId.ToString(), ChuSo(x.SoLuong))), ghiDe)) mon.DinhLuong = null;
+            if (!KhacDs("Sở thích phục vụ", stCu[cu.Id].Select(x => (x.Ten.Trim(), ChuSo(x.GiaDieuChinh))), mon.SoThich?.Select(x => (x.Ten.Trim(), ChuSo(x.Gia))))) mon.SoThich = null;
+            if (!KhacDs("Thành phần combo", tpCu[cu.Id].Select(x => (x.MonThanhPhanId.ToString(), x.SoLuong.ToString())), mon.ThanhPhan?.Select(x => (x.MonId?.ToString() ?? "moi-" + x.MaFile, x.SoLuong.ToString())))) mon.ThanhPhan = null;
+            if (!KhacDs("Đơn vị chuyển đổi", cdCu[cu.Id].Select(x => (x.DonVi.Trim(), ChuSo(x.TyLeQuyDoi))), mon.ChuyenDoi?.Select(x => (x.DonVi.Trim(), ChuSo(x.TyLe))))) mon.ChuyenDoi = null;
+            if (!KhacDs("Giá theo khung giờ", kgCu[cu.Id].Select(x => (x.TenKhungGio.Trim(), $"{x.TuGio:HHmm}:{x.DenGio:HHmm}:{ChuSo(x.GiaBan)}")), mon.KhungGio?.Select(x => (x.Ten.Trim(), $"{x.Tu:HHmm}:{x.Den:HHmm}:{ChuSo(x.Gia)}")))) mon.KhungGio = null;
             if (!cu.DangBan) mon.ThayDoi.Insert(0, new("Trạng thái", "Đã xóa khỏi danh mục bán", "Kinh doanh lại"));
             if (mon.ThayDoi.Count == 0) kh.KhongDoi.Add(new DongKhongDoi(mon.SoDong, mon.Ma, cu.Ten));
-            else kh.CapNhat.Add(new DongCapNhat(mon.SoDong, mon.Ma, mon.Ten ?? cu.Ten, mon.ThayDoi));
+            else kh.CapNhat.Add(new DongCapNhat(mon.SoDong, mon.Ma, mon.Ten ?? cu.Ten, mon.ThayDoi, mon.MatDinhLuong));
         }
         kh.Loi.Sort((a, b) => a.SoDong.CompareTo(b.SoDong));
         kh.CanhBao.Sort((a, b) => a.SoDong.CompareTo(b.SoDong));
@@ -412,6 +424,8 @@ public static class NhapThucDonUtil
         ["Khung giờ"] = "KG_TU", ["Định lượng NVL"] = "DL_MA", ["Thành phần combo"] = "CB_MA", ["Sở thích phục vụ"] = "ST_TEN",
         ["Đơn vị chuyển đổi"] = "CD_DVT", ["Giá theo khung giờ"] = "KG_TEN",
     };
+
+    private static readonly HashSet<string> DsCon = new() { "Định lượng NVL", "Thành phần combo", "Sở thích phục vụ", "Đơn vị chuyển đổi", "Giá theo khung giờ" };
 
     private static string? MaCot(string ten, bool laLoi)
     {
@@ -455,10 +469,15 @@ public static class NhapThucDonUtil
             }
             if (trangThai == "loi" && ghiChu.Count == 0 && mon != null)
                 ghiChu.Add($"Món {mon.Ma} có lỗi ở dòng {string.Join(", ", kh.Loi.Where(x => mon.CacDong.Contains(x.SoDong) || x.SoDong == mon.SoDong).Select(x => x.SoDong).Distinct())} nên không được nhập.");
-            if (!laChiTiet && mon != null && trangThai == "capNhat" && doi.Count < mon.ThayDoi.Count)
-                ghiChu.AddRange(mon.ThayDoi.Where(t => MaCot(t.Truong, false) == null).Select(t => $"{t.Truong}: {t.Cu} → {t.Moi}"));
+            // Cột không có trên bảng và danh sách con (định lượng, sở thích...) ghi rõ ở cột ghi chú: "Định lượng NVL: thêm 2, sửa 1, giữ 3".
+            // Để riêng (MoTaDoi) để bộ lọc "Có cảnh báo" chỉ đếm cảnh báo thật.
+            var moTaDoi = new List<string>();
+            if (!laChiTiet && mon != null && trangThai == "capNhat")
+                moTaDoi.AddRange(mon.ThayDoi.Where(t => MaCot(t.Truong, false) == null || DsCon.Contains(t.Truong))
+                    .Select(t => DsCon.Contains(t.Truong) ? $"{t.Truong}: {t.Moi}" : $"{t.Truong}: {t.Cu} → {t.Moi}"));
             ghiChu.AddRange(canhBaoTheoDong[dong.SoDong].Select(x => x.NoiDung));
-            kh.Dong.Add(new DongHien(dong.SoDong, mon?.Ma ?? (dong.GiaTri.TryGetValue("MA", out var oMa) ? oMa.Chu : ""), laChiTiet, trangThai, gt, doi, loi, ghiChu));
+            kh.Dong.Add(new DongHien(dong.SoDong, mon?.Ma ?? (dong.GiaTri.TryGetValue("MA", out var oMa) ? oMa.Chu : ""), laChiTiet, trangThai, gt, doi, loi, ghiChu,
+                trangThai == "capNhat" && mon!.MatDinhLuong, moTaDoi));
         }
         kh.SoMonLoi = dsMon.Count(x => x.CoLoi) + kh.DongLoiRieng.Count;
         kh.SoMonHopLe = kh.Moi.Count + kh.CapNhat.Count + kh.KhongDoi.Count;
@@ -676,7 +695,9 @@ public static class NhapThucDonUtil
     {
         var kh = await LapKeHoachAsync(db, doc, chon);
         // Nhập một phần (như CUKCUK): chỉ lưu món hợp lệ; món lỗi bỏ qua cùng toàn bộ dòng chi tiết của nó.
-        var capNhat = new HashSet<string>(chon.CapNhat, StringComparer.OrdinalIgnoreCase);
+        var cheDo = GopDanhSachUtil.ChuanHoa(chon.CheDo);
+        // Bỏ qua: không đổi món đã có, chỉ thêm món mới (máy chủ tự bỏ danh sách cập nhật gửi lên).
+        var capNhat = new HashSet<string>(cheDo == GopDanhSachUtil.BoQua ? [] : chon.CapNhat, StringComparer.OrdinalIgnoreCase);
         var dsLuu = kh.Mon.Where(x => !x.CoLoi && (x.Cu == null || (x.ThayDoi.Count > 0 && capNhat.Contains(x.Ma)))).ToList();
         if (dsLuu.Count == 0) return new(false, "Không có món hợp lệ nào để nhập (không có món mới, hoặc chưa chọn cập nhật món đã có).", kh);
 
@@ -729,55 +750,61 @@ public static class NhapThucDonUtil
         // Giống khi thêm món ở popup: chỉ món MỚI chưa có mã vạch mới được tự sinh.
         foreach (var m in dsLuu.Where(x => x.Cu == null))
             if (string.IsNullOrWhiteSpace(theoMa[m.Ma].MaVach)) theoMa[m.Ma].MaVach = "899" + theoMa[m.Ma].Id.ToString("0000000000");
+        // Thứ tự món trong nhóm không trùng: món có ghi "Thứ tự món" trong file giữ đúng số đó, món đang giữ số đó lùi 1.
+        var monCoThuTu = dsLuu.Where(x => x.ThuTu != null).Select(x => theoMa[x.Ma]).ToList();
+        foreach (var nhomMon in dsLuu.Select(x => theoMa[x.Ma].Nhom).Distinct().ToList())
+            await ThuTuUtil.GiaiTrungMonAsync(db, nhomMon, monCoThuTu);
 
         foreach (var m in dsLuu)
         {
             var id = theoMa[m.Ma].Id;
+            // Danh sách chi tiết: gộp (Cập nhật) hoặc thay toàn bộ Định lượng NVL (Ghi đè) - GopDanhSachUtil. Món mới: danh sách cũ rỗng.
             if (m.DinhLuong != null)
-            {
-                db.DinhLuongMons.RemoveRange(await db.DinhLuongMons.Where(x => x.MonAnId == id).ToListAsync());
-                foreach (var (nvl, sl) in m.DinhLuong) db.DinhLuongMons.Add(new DinhLuongMon { MonAnId = id, NguyenVatLieuId = nvl, SoLuong = sl });
-            }
+                GopDanhSachUtil.Gop(await db.DinhLuongMons.Where(x => x.MonAnId == id).ToListAsync(), m.DinhLuong,
+                    x => x.NguyenVatLieuId.ToString(), x => x.NvlId.ToString(), (e, x) => e.SoLuong = x.SoLuong,
+                    x => new DinhLuongMon { MonAnId = id, NguyenVatLieuId = x.NvlId, SoLuong = x.SoLuong },
+                    e => db.DinhLuongMons.Add(e), e => db.DinhLuongMons.Remove(e), cheDo == GopDanhSachUtil.GhiDe);
             if (m.SoThich != null)
-            {
-                db.SoThichPhucVuMons.RemoveRange(await db.SoThichPhucVuMons.Where(x => x.MonAnId == id).ToListAsync());
-                foreach (var (ten, gia) in m.SoThich) db.SoThichPhucVuMons.Add(new SoThichPhucVuMon { MonAnId = id, Ten = ten, GiaDieuChinh = gia });
-            }
+                GopDanhSachUtil.Gop(await db.SoThichPhucVuMons.Where(x => x.MonAnId == id).ToListAsync(), m.SoThich,
+                    x => x.Ten.Trim(), x => x.Ten.Trim(), (e, x) => { e.Ten = x.Ten; e.GiaDieuChinh = x.Gia; },
+                    x => new SoThichPhucVuMon { MonAnId = id, Ten = x.Ten, GiaDieuChinh = x.Gia },
+                    e => db.SoThichPhucVuMons.Add(e), e => db.SoThichPhucVuMons.Remove(e), false);
             if (m.ChuyenDoi != null)
-            {
-                db.DonViChuyenDoiMons.RemoveRange(await db.DonViChuyenDoiMons.Where(x => x.MonAnId == id).ToListAsync());
-                foreach (var (dv, tyLe) in m.ChuyenDoi) db.DonViChuyenDoiMons.Add(new DonViChuyenDoiMon { MonAnId = id, DonVi = dv, TyLeQuyDoi = tyLe });
-            }
+                GopDanhSachUtil.Gop(await db.DonViChuyenDoiMons.Where(x => x.MonAnId == id).ToListAsync(), m.ChuyenDoi,
+                    x => x.DonVi.Trim(), x => x.DonVi.Trim(), (e, x) => { e.DonVi = x.DonVi; e.TyLeQuyDoi = x.TyLe; },
+                    x => new DonViChuyenDoiMon { MonAnId = id, DonVi = x.DonVi, TyLeQuyDoi = x.TyLe },
+                    e => db.DonViChuyenDoiMons.Add(e), e => db.DonViChuyenDoiMons.Remove(e), false);
             if (m.KhungGio != null)
-            {
-                db.GiaTheoKhungGios.RemoveRange(await db.GiaTheoKhungGios.Where(x => x.MonAnId == id).ToListAsync());
-                foreach (var (ten, tu, den, gia) in m.KhungGio) db.GiaTheoKhungGios.Add(new GiaTheoKhungGio { MonAnId = id, TenKhungGio = ten, TuGio = tu, DenGio = den, GiaBan = gia });
-            }
+                GopDanhSachUtil.Gop(await db.GiaTheoKhungGios.Where(x => x.MonAnId == id).ToListAsync(), m.KhungGio,
+                    x => x.TenKhungGio.Trim(), x => x.Ten.Trim(), (e, x) => { e.TenKhungGio = x.Ten; e.TuGio = x.Tu; e.DenGio = x.Den; e.GiaBan = x.Gia; },
+                    x => new GiaTheoKhungGio { MonAnId = id, TenKhungGio = x.Ten, TuGio = x.Tu, DenGio = x.Den, GiaBan = x.Gia },
+                    e => db.GiaTheoKhungGios.Add(e), e => db.GiaTheoKhungGios.Remove(e), false);
             // Món đổi sang loại khác Combo thì bỏ danh sách thành phần cũ, giống khi lưu ở popup món.
             if (m.Cu?.LoaiMon == "Combo" && theoMa[m.Ma].LoaiMon != "Combo")
                 db.ThanhPhanCombos.RemoveRange(await db.ThanhPhanCombos.Where(x => x.ComboId == id).ToListAsync());
             if (m.ThanhPhan != null && theoMa[m.Ma].LoaiMon == "Combo")
             {
-                db.ThanhPhanCombos.RemoveRange(await db.ThanhPhanCombos.Where(x => x.ComboId == id).ToListAsync());
-                foreach (var (maFile, monId, sl) in m.ThanhPhan)
-                {
-                    var idTp = maFile != null && theoMa.TryGetValue(maFile, out var mf) ? mf.Id : monId;
-                    if (idTp == null || idTp == id) continue;
-                    db.ThanhPhanCombos.Add(new ThanhPhanCombo { ComboId = id, MonThanhPhanId = idTp.Value, SoLuong = sl, ChoTuyChon = theoMa[m.Ma].LoaiCombo == "Tùy chọn" });
-                }
+                var tuyChon = theoMa[m.Ma].LoaiCombo == "Tùy chọn";
+                var dsTp = m.ThanhPhan.Select(x => (Id: x.MaFile != null && theoMa.TryGetValue(x.MaFile, out var mf) ? mf.Id : x.MonId, x.SoLuong))
+                    .Where(x => x.Id != null && x.Id != id).Select(x => (Id: x.Id!.Value, x.SoLuong)).ToList();
+                GopDanhSachUtil.Gop(await db.ThanhPhanCombos.Where(x => x.ComboId == id).ToListAsync(), dsTp,
+                    x => x.MonThanhPhanId.ToString(), x => x.Id.ToString(), (e, x) => { e.SoLuong = x.SoLuong; e.ChoTuyChon = tuyChon; },
+                    x => new ThanhPhanCombo { ComboId = id, MonThanhPhanId = x.Id, SoLuong = x.SoLuong, ChoTuyChon = tuyChon },
+                    e => db.ThanhPhanCombos.Add(e), e => db.ThanhPhanCombos.Remove(e), false);
             }
         }
 
         var soMoi = dsLuu.Count(x => x.Cu == null);
         var soCapNhat = dsLuu.Count - soMoi;
-        KhoUtil.GhiNhatKy(db, nhanVienId, "ThucDon", $"Nhập khẩu Excel: thêm {soMoi} món, cập nhật {soCapNhat} món" + (nhomMoi.Count > 0 ? $", tạo {nhomMoi.Count} nhóm mới" : "") + ".");
+        KhoUtil.GhiNhatKy(db, nhanVienId, "ThucDon", $"Nhập khẩu Excel ({GopDanhSachUtil.TenCheDo(cheDo)} khi trùng): thêm {soMoi} món, "
+            + (cheDo == GopDanhSachUtil.GhiDe ? "ghi đè" : "cập nhật") + $" {soCapNhat} món" + (nhomMoi.Count > 0 ? $", tạo {nhomMoi.Count} nhóm mới" : "") + ".");
         // Lưu giá trị cũ của từng món được cập nhật để tra lại khi cần.
         foreach (var m in dsLuu.Where(x => x.Cu != null))
             KhoUtil.GhiNhatKy(db, nhanVienId, "ThucDon", $"Nhập khẩu cập nhật {m.Ma}: " + string.Join("; ", m.ThayDoi.Select(x => $"{x.Truong} {x.Cu} → {x.Moi}")));
         await db.SaveChangesAsync();
         await giaoDich.CommitAsync();
         var soBoQua = kh.SoMonHopLe - dsLuu.Count;
-        var thongBao = $"Đã nhập khẩu thực đơn: thêm {soMoi} món, cập nhật {soCapNhat} món" + (nhomMoi.Count > 0 ? $", tạo {nhomMoi.Count} nhóm mới" : "")
+        var thongBao = $"Đã nhập khẩu thực đơn ({GopDanhSachUtil.TenCheDo(cheDo)} khi trùng): thêm {soMoi} món, " + (cheDo == GopDanhSachUtil.GhiDe ? "ghi đè" : "cập nhật") + $" {soCapNhat} món" + (nhomMoi.Count > 0 ? $", tạo {nhomMoi.Count} nhóm mới" : "")
             + (kh.SoMonLoi > 0 ? $"; {kh.SoMonLoi} dòng/món không hợp lệ không được nhập" : "") + ".";
         return new(true, thongBao, kh, soMoi, soCapNhat, soBoQua, kh.SoMonLoi, nhomMoi.Count);
     }

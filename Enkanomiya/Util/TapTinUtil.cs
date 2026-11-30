@@ -12,7 +12,10 @@ public static class TapTinUtil
     };
 
     // Kiểm tra phần mở rộng và byte đầu ảnh trước khi lưu trong wwwroot/images/mon.
-    public static async Task<string> LuuAnhMonAsync(IFormFile file, string thuMucWwwroot)
+    public static Task<string> LuuAnhMonAsync(IFormFile file, string thuMucWwwroot) => LuuAnhAsync(file, thuMucWwwroot, "mon");
+
+    // Lưu ảnh vào wwwroot/images/{thuMucCon} (ví dụ "mon", "qr") sau khi kiểm tra đuôi file và byte đầu.
+    public static async Task<string> LuuAnhAsync(IFormFile file, string thuMucWwwroot, string thuMucCon)
     {
         if (file.Length <= 0 || file.Length > GioiHanDungLuong)
             throw new ArgumentException("Ảnh phải nhỏ hơn 3 MB.");
@@ -34,12 +37,12 @@ public static class TapTinUtil
             throw new ArgumentException("Nội dung file không đúng định dạng ảnh.");
 
         var tenFile = Guid.NewGuid().ToString("N") + duoi;
-        var thuMucAnh = Path.Combine(thuMucWwwroot, "images", "mon");
+        var thuMucAnh = Path.Combine(thuMucWwwroot, "images", thuMucCon);
         Directory.CreateDirectory(thuMucAnh);
         luong.Position = 0;
         await using var dich = File.Create(Path.Combine(thuMucAnh, tenFile));
         await luong.CopyToAsync(dich);
-        return "/images/mon/" + tenFile;
+        return $"/images/{thuMucCon}/" + tenFile;
     }
 
     // MonAn.Anh có 2 dạng: tên file của ảnh mẫu (nằm trong wwwroot/images/mon-an)

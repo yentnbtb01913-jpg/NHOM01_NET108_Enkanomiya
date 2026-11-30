@@ -457,7 +457,8 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         return RedirectToAction("ChiPhi");
     }
     // Hiển thị và đối chiếu các giao dịch quỹ tiền.
-    public async Task<IActionResult> QuyTien()=>View(await db.GiaoDichQuys.OrderByDescending(x=>x.Ngay).ToListAsync());
+    // Trang cũ chuyển sang Quỹ tiền mới (một mục, giống CUKCUK). Dữ liệu thu chi cũ giữ nguyên.
+    public IActionResult QuyTien()=>RedirectToAction("Index","QuyTien");
     [HttpPost,ValidateAntiForgeryToken]
     // Ghi nhận giao dịch thu hoặc chi quỹ tiền.
     public async Task<IActionResult> ThemGiaoDich(string loai,string quy,string noiDung,decimal soTien)
@@ -478,6 +479,6 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         );
         await db.SaveChangesAsync();
         TempData["ThongBao"]="Đã ghi nhận giao dịch quỹ.";
-        return RedirectToAction("QuyTien");
+        return RedirectToAction("Index","QuyTien",new{quy=quy=="Tiền gửi"?"TienGui":"TienMat"});
     }
 }

@@ -462,11 +462,39 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             }
             for (var i = 0; i < dsCombo.Length; i++) db.ThanhPhanCombos.Add(new ThanhPhanCombo { ComboId = mon.Id, MonThanhPhanId = dsCombo[i], SoLuong = dsSoLuongCombo[i], ChoTuyChon = loaiCombo == "Tùy chọn" });
         }
-        KhoUtil.GhiNhatKy(db, NhanVienId, "ThucDon", (id == 0 ? "Thêm " : "Sửa ") + ten);
+        // Thứ tự món trong nhóm không trùng: món vừa lưu giữ số đã nhập, các món đang giữ số đó trở xuống lùi 1.
+        var dsDoiThuTu = await ThuTuUtil.GiaiTrungMonAsync(db, mon.Nhom, [mon]);
+        KhoUtil.GhiNhatKy(db, NhanVienId, "ThucDon", (id == 0 ? "Thêm " : "Sửa ") + ten
+            + (dsDoiThuTu.Count > 0 ? $"; dời thứ tự: {ThuTuUtil.MoTa(dsDoiThuTu)}" : ""));
         await db.SaveChangesAsync();
         await giaoDich.CommitAsync();
-        this.ThanhCong("Đã lưu thông tin món " + ten + ".");
+        this.ThanhCong("Đã lưu thông tin món " + ten + "." + (dsDoiThuTu.Count > 0 ? $" Đã dời thứ tự trong nhóm: {ThuTuUtil.MoTa(dsDoiThuTu)}." : ""));
         if (luuVaThem) TempData["MoLaiThem"] = true;
+        return RedirectToAction("ThucDon", "QuanLy");
+    }
+
+    // Xem trước khi lưu món: đặt thứ tự này thì những món nào trong nhóm sẽ lùi xuống (để popup xác nhận nói rõ).
+    [HttpGet]
+    public async Task<IActionResult> XemTruocThuTuMon(int id, string? nhom, int thuTu, string? ten)
+    {
+        var nhomSach = KiemTraUtil.ChuanHoa(nhom, 60);
+        if (nhomSach.Length == 0) return Json(new { dong = Array.Empty<object>(), moTa = "" });
+        var doi = await ThuTuUtil.XemTruocMonAsync(db, id, nhomSach, thuTu, KiemTraUtil.ChuanHoa(ten, 120));
+        return Json(new { dong = doi.Select(x => new { ten = x.Ten, cu = x.Cu, moi = x.Moi }), moTa = ThuTuUtil.MoTa(doi) });
+    }
+
+    // Đánh lại thứ tự món 1, 2, 3... trong từng nhóm (chỉ món đang bán), giữ đúng thứ tự đang hiển thị.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DanhLaiThuTuMon()
+    {
+        var dsMon = await db.MonAns.Where(x => x.DangBan).ToListAsync();
+        var soDoi = 0;
+        foreach (var nhom in dsMon.GroupBy(x => x.Nhom))
+            soDoi += ThuTuUtil.DanhLai(nhom, x => x.ThuTuHienThi, (x, v) => x.ThuTuHienThi = v, x => x.Ten).Count;
+        if (soDoi == 0) { this.ThanhCong("Thứ tự món trong các nhóm đã liên tục 1, 2, 3..., không cần đánh lại."); return RedirectToAction("ThucDon", "QuanLy"); }
+        KhoUtil.GhiNhatKy(db, NhanVienId, "ThucDon", $"Đánh lại thứ tự món trong nhóm: {soDoi} món");
+        await db.SaveChangesAsync();
+        this.ThanhCong($"Đã đánh lại thứ tự {soDoi} món (1, 2, 3... trong từng nhóm).");
         return RedirectToAction("ThucDon", "QuanLy");
     }
 
@@ -499,7 +527,8 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             HetMon = false,
             MaMon = maSao,
             TenNgonNguKhac = mon.TenNgonNguKhac,
-            ThuTuHienThi = mon.ThuTuHienThi,
+            // Bản sao đứng ngay sau món gốc; các món phía sau lùi 1 (ThuTuUtil).
+            ThuTuHienThi = mon.ThuTuHienThi + 1,
             LoaiMon = mon.LoaiMon,
             LoaiDoUong = mon.LoaiDoUong,
             MoTa = mon.MoTa,
@@ -515,6 +544,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
 
         await using var giaoDich = await db.Database.BeginTransactionAsync();
         db.MonAns.Add(banSao);
+        await ThuTuUtil.GiaiTrungMonAsync(db, banSao.Nhom, [banSao]);
         await db.SaveChangesAsync();
 
         // Sao chép thành phần combo và định lượng để bản sao có thể dùng ngay.
@@ -592,7 +622,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
 
     // Bước 1 nhập khẩu: đọc file (.xlsx, .xls, .csv...), kiểm tra và trả bảng xem trước. Chưa lưu gì vào CSDL.
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(20_000_000)]
-    public async Task<IActionResult> XemTruocNhapThucDon(IFormFile? tepExcel)
+    public async Task<IActionResult> XemTruocNhapThucDon(IFormFile? tepExcel, string? khiTrung)
     {
         try
         {
@@ -600,7 +630,8 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             var duLieu = MauThucDonUtil.Doc(soExcel);
             if (duLieu.Dong.Count == 0)
                 return Json(new { thanhCong = false, thongBao = $"Trang \"{duLieu.TenTrang}\" chưa có dòng dữ liệu nào bên dưới dòng tiêu đề." });
-            var keHoach = await NhapThucDonUtil.LapKeHoachAsync(db, duLieu, null);
+            // khiTrung: chế độ chọn ở bước 1 (Cập nhật / Ghi đè / Bỏ qua).
+            var keHoach = await NhapThucDonUtil.LapKeHoachAsync(db, duLieu, new NhapThucDonUtil.LuaChonNhap { CheDo = khiTrung });
             keHoach.TenFile = Path.GetFileName(tepExcel!.FileName);
             keHoach.Token = NhapThucDonUtil.LuuTam(NguoiDungHienTai, keHoach.TenFile, duLieu);
             return Json(new { thanhCong = true, keHoach });

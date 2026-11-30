@@ -29,7 +29,55 @@ public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
             trang.DsQuyDinhGiuBan = await db.QuyDinhGiuBans.AsNoTracking().Include(x => x.CacKhungGio)
                 .OrderByDescending(x => x.LaMacDinh).ThenBy(x => x.Ten).ToListAsync();
         }
+        else if (vt.Ma == "ThuNgan")
+        {
+            await TheNganHangUtil.DamBaoMacDinhAsync(db);
+            var dsThe = await db.TheNganHangs.AsNoTracking().OrderBy(x => x.ThuTu).ThenBy(x => x.Ten).ToListAsync();
+            var soGiaoDich = (await db.ThuTiens.AsNoTracking().Where(x => x.TheNganHangId != null).Select(x => x.TheNganHangId!.Value).ToListAsync())
+                .GroupBy(x => x).ToDictionary(x => x.Key, x => x.Count());
+            trang.DsThe = dsThe.Select(x => new DongTheNganHang(x.Id, x.Ma, x.Ten, x.Loai, x.NganHang, x.SoTaiKhoan, x.ChuTaiKhoan,
+                x.ThuTu, x.DangDung, x.GhiChu, x.AnhQr, soGiaoDich.GetValueOrDefault(x.Id))).ToList();
+            trang.MaTheGoiY = TheNganHangUtil.MaTiepTheo(dsThe.Select(x => x.Ma));
+            trang.ThuTuTheGoiY = dsThe.Count == 0 ? 1 : dsThe.Max(x => x.ThuTu) + 1;
+            trang.CauHinhThuNgan = await TheNganHangUtil.LayCauHinhAsync(db);
+        }
         return View(trang);
+    }
+
+    // Chức năng nhân viên › Thu ngân › Thiết lập thu tiền.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LuuThietLapThuNgan(string? menhGiaNhanh, bool hienGoiYTienMat, int soGoiYTienMat, int soHinhThucHienNgay,
+        bool hienChuyenKhoanChung, string? nutMacDinh, bool choBotTienLe, decimal botTienLeToiDa, bool batBuocKiemTraChuyenKhoan,
+        decimal phiDichVuPhanTram, decimal thueGtgtPhanTram)
+    {
+        IActionResult Loi(string thongDiep)
+        {
+            this.BaoLoi(thongDiep);
+            return RedirectToAction(nameof(Index), new { vaiTro = "ThuNgan", tab = "thiet-lap" });
+        }
+        var menhGia = TheNganHangUtil.DocMenhGia(menhGiaNhanh);
+        if (menhGia.Length == 0) return Loi("Hãy nhập ít nhất một mệnh giá nhập nhanh (đơn vị nghìn đồng), ví dụ: 500,200,100,50.");
+        if (soGoiYTienMat is < 1 or > 8) return Loi("Số gợi ý tiền mặt phải từ 1 đến 8.");
+        if (soHinhThucHienNgay is < 1 or > 12) return Loi("Số hình thức hiện ngay phải từ 1 đến 12.");
+        if (nutMacDinh is not ("Đóng" or "In & Đóng")) return Loi("Nút mặc định không hợp lệ.");
+        if (botTienLeToiDa < 0 || botTienLeToiDa > 1_000_000) return Loi("Mức bớt tiền lẻ tối đa phải từ 0 đến 1.000.000 đ.");
+        if (phiDichVuPhanTram < 0 || phiDichVuPhanTram > 100) return Loi("Phí dịch vụ phải từ 0 đến 100%.");
+        if (thueGtgtPhanTram < 0 || thueGtgtPhanTram > 100) return Loi("Thuế GTGT phải từ 0 đến 100%.");
+
+        var ch = await db.CauHinhThuNgans.FirstOrDefaultAsync(x => x.Id == 1);
+        var laMoi = ch == null;
+        ch ??= new CauHinhThuNgan { Id = 1 };
+        ch.MenhGiaNhanh = string.Join(",", menhGia);
+        ch.HienGoiYTienMat = hienGoiYTienMat; ch.SoGoiYTienMat = soGoiYTienMat; ch.SoHinhThucHienNgay = soHinhThucHienNgay;
+        ch.HienChuyenKhoanChung = hienChuyenKhoanChung; ch.NutMacDinh = nutMacDinh!;
+        ch.ChoBotTienLe = choBotTienLe; ch.BotTienLeToiDa = botTienLeToiDa; ch.BatBuocKiemTraChuyenKhoan = batBuocKiemTraChuyenKhoan;
+        ch.PhiDichVuPhanTram = Math.Round(phiDichVuPhanTram, 2); ch.ThueGtgtPhanTram = Math.Round(thueGtgtPhanTram, 2);
+        ch.CapNhatLuc = DateTime.Now;
+        if (laMoi) db.CauHinhThuNgans.Add(ch);
+        KhoUtil.GhiNhatKy(db, NhanVienId, "ThuNgan", $"Cập nhật thiết lập thu tiền (phí dịch vụ {ch.PhiDichVuPhanTram}%, thuế GTGT {ch.ThueGtgtPhanTram}%)");
+        await db.SaveChangesAsync();
+        this.ThanhCong("Đã lưu thiết lập thu tiền.");
+        return RedirectToAction(nameof(Index), new { vaiTro = "ThuNgan", tab = "thiet-lap" });
     }
 
     // Lưu (thêm/sửa) một quy định giữ bàn. Khung giờ gửi lên dạng mảng song song:

@@ -33,21 +33,18 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         // Lap hoa don tam thoi khi mo man hinh tinh tien. Khong can bam mot nut phu de hien tong.
         // Nếu du lieu kiem do thay doi truoc khi thu tien, cap nhat lai thanh tien tu SQL.
         var hoaDonTuDong=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
+        var cauHinh=await TheNganHangUtil.LayCauHinhAsync(db);
         if(don.TrangThai!="Đã thanh toán" && (hoaDonTuDong==null || hoaDonTuDong.DaThu==0m))
         {
-            decimal tienHang=don.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien);
+            // Tính lại theo khuyến mại món / hóa đơn, phí dịch vụ và thuế GTGT trong Chức năng nhân viên › Thu ngân.
             hoaDonTuDong ??= new HoaDon{DonHangId=id};
-            var giam=Math.Min(tienHang,hoaDonTuDong.GiamGia);
-            var conLai=tienHang-giam;
-            var phi=hoaDonTuDong.PhiDichVu>0?Math.Round(conLai*0.05m,0):0;
-            var thue=hoaDonTuDong.Thue>0?Math.Round((conLai+phi)*0.10m,0):0;
-            hoaDonTuDong.TienHang=tienHang;hoaDonTuDong.GiamGia=giam;
-            hoaDonTuDong.PhiDichVu=phi;hoaDonTuDong.Thue=thue;
-            hoaDonTuDong.TienCoc=don.DatCho?.TienCoc??0;
-            hoaDonTuDong.PhaiThu=Math.Max(0,conLai+phi+thue-hoaDonTuDong.TienCoc);
+            await TinhTienUtil.ApDungAsync(db,don,hoaDonTuDong,cauHinh);
             if(hoaDonTuDong.Id==0)db.HoaDons.Add(hoaDonTuDong);
             await db.SaveChangesAsync();
         }
+        ViewBag.CauHinhThuNgan=cauHinh;
+        ViewBag.HinhThuc=await TheNganHangUtil.LayHinhThucAsync(db,cauHinh);
+        ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
         ViewBag.KhuyenMais=await db.KhuyenMais.Where(x=>x.DangApDung).ToListAsync();
         ViewBag.KhachHangs=await db.KhachHangs.OrderBy(x=>x.Ten).ToListAsync();
         ViewBag.HoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
@@ -71,14 +68,11 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         if(don==null)return NotFound();if(don.TrangThai=="Đã thanh toán"||don.TrangThai=="Đã hủy")return BadRequest();
         var subtotal=don.ChiTiets.Where(x=>x.TrangThai!="Đã hủy").Sum(x=>x.ThanhTien);
         if(giamGia<0||giamGia>subtotal)return BadRequest("Giảm giá không hợp lệ.");
-        var sauGiam=subtotal-giamGia;
-        var phi=phiDichVu?Math.Round(sauGiam*0.05m,0):0;
-        var tienThue=thue?Math.Round((sauGiam+phi)*0.1m,0):0;
-        var coc=don.DatCho?.TienCoc??0;
         var hoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
         if(hoaDon==null){hoaDon=new HoaDon{DonHangId=id};db.HoaDons.Add(hoaDon);}
-        hoaDon.TienHang=subtotal;hoaDon.GiamGia=giamGia;hoaDon.PhiDichVu=phi;hoaDon.Thue=tienThue;hoaDon.TienCoc=coc;
-        hoaDon.PhaiThu=Math.Max(0,sauGiam+phi+tienThue-coc);
+        // Giữ cách gọi cũ: giảm giá tay + bật/tắt phí dịch vụ, thuế; tính bằng công thức chung (TinhTienUtil).
+        hoaDon.TienGiamTay=giamGia;hoaDon.CoPhiDichVu=phiDichVu;hoaDon.LayHoaDonGtgt=thue;
+        await TinhTienUtil.ApDungAsync(db,don,hoaDon,await TheNganHangUtil.LayCauHinhAsync(db));
         if(hoaDon.DaThu>hoaDon.PhaiThu)return BadRequest("Không thể giảm thấp hơn số tiền đã thu.");
         if(hoaDon.PhaiThu==0 && don.ChiTiets.Any(x=>x.TrangThai!="Đã hủy" && x.SoLuongTinhTien>0))
         {
@@ -155,6 +149,161 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         }
         );
     }
+    // ===================== MÀN HÌNH TÍNH TIỀN (giống CUKCUK) =====================
+    public sealed class DongGiamGui { public int Id { get; set; } public string? KieuGiam { get; set; } public decimal GiaTri { get; set; } public string? LyDo { get; set; } }
+    public sealed class LuuTamGui
+    {
+        public int? KhachHangId { get; set; } public int? KhuyenMaiId { get; set; } public decimal TienGiamTay { get; set; }
+        public bool CoPhiDichVu { get; set; } public bool LayHoaDonGtgt { get; set; } public List<DongGiamGui> Dong { get; set; } = [];
+    }
+
+    // Lưu tạm hóa đơn: khách hàng, chương trình khuyến mại, giảm giá theo món, phí dịch vụ, hóa đơn GTGT. Trả về tổng mới.
+    [HttpPost,ValidateAntiForgeryToken]
+    public async Task<IActionResult> LuuTamHoaDon(int id,[FromForm] string duLieu)
+    {
+        LuuTamGui? gui;
+        try{gui=System.Text.Json.JsonSerializer.Deserialize<LuuTamGui>(duLieu??"",new System.Text.Json.JsonSerializerOptions{PropertyNameCaseInsensitive=true});}
+        catch(System.Text.Json.JsonException){gui=null;}
+        if(gui==null)return BadRequest(new{thongBao="Dữ liệu hóa đơn không hợp lệ. Hãy tải lại trang."});
+        var don=await db.DonHangs.Include(x=>x.DatCho).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
+        if(don==null)return NotFound(new{thongBao="Không tìm thấy Order."});
+        if(don.TrangThai is "Đã thanh toán" or "Đã hủy" or "Đã ghép")return BadRequest(new{thongBao="Order đã đóng, không sửa được hóa đơn."});
+        var hd=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(hd!=null&&hd.DaThu>0)return BadRequest(new{thongBao="Hóa đơn đã thu một phần tiền, không đổi khuyến mại được nữa."});
+        if(gui.KhachHangId is int kh&&!await db.KhachHangs.AnyAsync(x=>x.Id==kh))return BadRequest(new{thongBao="Khách hàng không còn tồn tại. Hãy chọn lại."});
+        if(gui.KhuyenMaiId is int km&&!await db.KhuyenMais.AnyAsync(x=>x.Id==km&&x.DangApDung))return BadRequest(new{thongBao="Chương trình khuyến mại không còn áp dụng. Hãy chọn lại."});
+        if(gui.TienGiamTay<0)return BadRequest(new{thongBao="Giảm giá hóa đơn không được âm."});
+        foreach(var g in gui.Dong)
+        {
+            var d=don.ChiTiets.FirstOrDefault(x=>x.Id==g.Id&&x.TrangThai!="Đã hủy");
+            if(d==null)return BadRequest(new{thongBao="Có món không còn trong Order. Hãy tải lại trang."});
+            var ten=d.MonAn?.Ten??"món";
+            if(string.IsNullOrEmpty(g.KieuGiam)){d.KieuGiam=null;d.GiaTriGiam=0;d.LyDoGiam=null;continue;}
+            if(!TinhTienUtil.CacKieuGiam.Contains(g.KieuGiam))return BadRequest(new{thongBao=$"Kiểu khuyến mại của \"{ten}\" không hợp lệ."});
+            if(g.GiaTri<=0)return BadRequest(new{thongBao=$"Giá trị khuyến mại của \"{ten}\" phải lớn hơn 0."});
+            if(g.KieuGiam==TinhTienUtil.KieuTien&&g.GiaTri>d.ThanhTien)return BadRequest(new{thongBao=$"Số tiền giảm của \"{ten}\" không được vượt thành tiền {d.ThanhTien:N0}đ."});
+            if(g.KieuGiam==TinhTienUtil.KieuPhanTram&&g.GiaTri>100)return BadRequest(new{thongBao=$"Phần trăm giảm của \"{ten}\" tối đa 100%."});
+            if(g.KieuGiam==TinhTienUtil.KieuMoi&&(g.GiaTri!=Math.Floor(g.GiaTri)||g.GiaTri>d.SoLuongTinhTien))return BadRequest(new{thongBao=$"Số lượng mời của \"{ten}\" phải là số nguyên, tối đa {d.SoLuongTinhTien}."});
+            d.KieuGiam=g.KieuGiam;d.GiaTriGiam=g.GiaTri;d.LyDoGiam=KiemTraUtil.ChuanHoa(g.LyDo,100) is {Length:>0} ly?ly:null;
+        }
+        if(hd==null){hd=new HoaDon{DonHangId=id};db.HoaDons.Add(hd);}
+        don.KhachHangId=gui.KhachHangId;
+        hd.KhuyenMaiId=gui.KhuyenMaiId;hd.TienGiamTay=gui.TienGiamTay;hd.CoPhiDichVu=gui.CoPhiDichVu;hd.LayHoaDonGtgt=gui.LayHoaDonGtgt;
+        var kq=await TinhTienUtil.ApDungAsync(db,don,hd,await TheNganHangUtil.LayCauHinhAsync(db));
+        if(kq.GiamHoaDon<gui.TienGiamTay)return BadRequest(new{thongBao="Giảm giá hóa đơn vượt số tiền còn lại sau khuyến mại món."});
+        KhoUtil.GhiNhatKy(db,NhanVienId,"ThuTien",$"Lưu tạm hóa đơn Order {don.Ma}: giảm {kq.GiamGia:N0}đ, phải thu {kq.PhaiThu:N0}đ");
+        await db.SaveChangesAsync();
+        return Json(new{thongBao="Đã lưu tạm hóa đơn.",tienHang=kq.TienHang,giamGia=kq.GiamGia,phiDichVu=kq.PhiDichVu,thue=kq.Thue,tienCoc=kq.TienCoc,phaiThu=kq.PhaiThu,daThu=hd.DaThu});
+    }
+
+    public sealed class DongThuGui { public string? PhuongThuc { get; set; } public int? TheId { get; set; } public decimal SoTien { get; set; } }
+    public sealed class ThuTienGui
+    {
+        public List<DongThuGui> Dong { get; set; } = []; public decimal BotTienLe { get; set; }
+        public bool KhachKhongLayTienThua { get; set; } public bool DaKiemTra { get; set; } public bool InHoaDon { get; set; }
+    }
+
+    // Popup Thu tiền: một hóa đơn trả bằng một hoặc nhiều hình thức (tiền mặt, chuyển khoản, thẻ...).
+    // Tiền mặt có thể đưa dư để trả lại; thẻ / chuyển khoản không được vượt số còn phải thu.
+    [HttpPost,ValidateAntiForgeryToken]
+    public async Task<IActionResult> ThuTienNhieu(int id,[FromForm] string duLieu)
+    {
+        ThuTienGui? gui;
+        try{gui=System.Text.Json.JsonSerializer.Deserialize<ThuTienGui>(duLieu??"",new System.Text.Json.JsonSerializerOptions{PropertyNameCaseInsensitive=true});}
+        catch(System.Text.Json.JsonException){gui=null;}
+        if(gui==null||gui.Dong.Count==0)return BadRequest(new{thongBao="Hãy chọn ít nhất một hình thức thanh toán."});
+        var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
+        if(ca==null)return BadRequest(new{thongBao="Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)."});
+        var ch=await TheNganHangUtil.LayCauHinhAsync(db);
+        await using var giaoDich=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var hoaDon=await db.HoaDons.Include(x=>x.DonHang).FirstOrDefaultAsync(x=>x.DonHangId==id);
+        if(hoaDon==null)return BadRequest(new{thongBao="Order chưa có hóa đơn. Hãy tải lại màn hình Tính tiền."});
+        if(hoaDon.TrangThai=="Đã thanh toán")return BadRequest(new{thongBao="Hóa đơn đã thanh toán xong."});
+        var conLai=Math.Max(0,hoaDon.PhaiThu-hoaDon.DaThu);
+        var botToiDa=ch.ChoBotTienLe?Math.Min(ch.BotTienLeToiDa,conLai):0;
+        if(gui.BotTienLe<0||gui.BotTienLe>botToiDa)return BadRequest(new{thongBao=ch.ChoBotTienLe?$"Bớt tiền lẻ tối đa {botToiDa:N0}đ.":"Nhà hàng không cho phép bớt tiền lẻ."});
+        var canThu=conLai-gui.BotTienLe;
+
+        var dsThe=await db.TheNganHangs.Where(x=>x.DangDung).ToDictionaryAsync(x=>x.Id);
+        decimal tienMat=0,khongTienMat=0;
+        var dsKhongTienMat=new List<(string PhuongThuc,int? TheId,decimal SoTien,string Ten)>();
+        foreach(var d in gui.Dong)
+        {
+            if(d.SoTien<=0)return BadRequest(new{thongBao="Số tiền của mỗi hình thức phải lớn hơn 0."});
+            if(d.PhuongThuc==TheNganHangUtil.PtTienMat){tienMat+=d.SoTien;continue;}
+            if(!TheNganHangUtil.CacPhuongThuc.Contains(d.PhuongThuc))return BadRequest(new{thongBao="Hình thức thanh toán không hợp lệ."});
+            string ten;
+            if(d.TheId is int theId)
+            {
+                if(!dsThe.TryGetValue(theId,out var the))return BadRequest(new{thongBao="Thẻ / tài khoản đã ngừng dùng. Hãy tải lại màn hình."});
+                var dungPt=the.Loai==TheNganHang.LoaiQr?TheNganHangUtil.PtChuyenKhoan:TheNganHangUtil.PtThe;
+                if(dungPt!=d.PhuongThuc)return BadRequest(new{thongBao="Hình thức thanh toán không khớp thẻ / tài khoản."});
+                ten=the.Ten;
+            }
+            else
+            {
+                if(d.PhuongThuc==TheNganHangUtil.PtThe)return BadRequest(new{thongBao="Thanh toán thẻ phải chọn loại thẻ."});
+                if(!ch.HienChuyenKhoanChung)return BadRequest(new{thongBao="Hãy chọn tài khoản nhận chuyển khoản."});
+                ten="Chuyển khoản";
+            }
+            khongTienMat+=d.SoTien;
+            dsKhongTienMat.Add((d.PhuongThuc!,d.TheId,d.SoTien,ten));
+        }
+        if(khongTienMat>canThu)return BadRequest(new{thongBao=$"Tiền thẻ / chuyển khoản ({khongTienMat:N0}đ) không được vượt số còn phải thu ({canThu:N0}đ)."});
+        if(tienMat+khongTienMat<canThu)return BadRequest(new{thongBao=$"Khách trả chưa đủ: còn thiếu {canThu-tienMat-khongTienMat:N0}đ."});
+        var tienMatThu=canThu-khongTienMat;
+        if(tienMat>0&&tienMatThu<=0)return BadRequest(new{thongBao="Thẻ / chuyển khoản đã đủ, hãy bỏ dòng tiền mặt."});
+        if(khongTienMat>0&&ch.BatBuocKiemTraChuyenKhoan&&!gui.DaKiemTra)return BadRequest(new{thongBao="Hãy tick \"Đã kiểm tra giao dịch\" sau khi xác nhận tiền thẻ / chuyển khoản đã về."});
+        var tienThua=tienMat-tienMatThu;
+        var loai=gui.KhachKhongLayTienThua&&tienThua>0?"Bán hàng (khách không lấy tiền thừa)":"Bán hàng";
+
+        if(tienMatThu>0)
+            db.ThuTiens.Add(new ThuTien{HoaDonId=hoaDon.Id,CaLamViecId=ca.Id,KhachHangId=hoaDon.DonHang.KhachHangId,Loai=loai,
+                PhuongThuc=TheNganHangUtil.PtTienMat,SoTien=tienMatThu,TienKhachDua=tienMat,TienTraLai=gui.KhachKhongLayTienThua?0:tienThua});
+        foreach(var k in dsKhongTienMat)
+            db.ThuTiens.Add(new ThuTien{HoaDonId=hoaDon.Id,CaLamViecId=ca.Id,KhachHangId=hoaDon.DonHang.KhachHangId,Loai="Bán hàng",
+                PhuongThuc=k.PhuongThuc,TheNganHangId=k.TheId,SoTien=k.SoTien,TienKhachDua=k.SoTien});
+        var dsTen=(tienMatThu>0?new[]{"Tiền mặt"}:[]).Concat(dsKhongTienMat.Select(x=>x.Ten)).Distinct().ToList();
+        hoaDon.PhuongThuc=dsTen.Count==1?(tienMatThu>0?TheNganHangUtil.PtTienMat:dsKhongTienMat[0].PhuongThuc):string.Join(" + ",dsTen);
+        if(hoaDon.PhuongThuc.Length>100)hoaDon.PhuongThuc=hoaDon.PhuongThuc[..100];
+        hoaDon.DaThu+=canThu;
+        if(gui.BotTienLe>0){hoaDon.PhaiThu-=gui.BotTienLe;hoaDon.GiamGia+=gui.BotTienLe;}
+        hoaDon.TrangThai="Đã thanh toán";
+        hoaDon.DonHang.TrangThai="Đã thanh toán";
+        hoaDon.DonHang.ThanhToanLuc=DateTime.Now;
+        hoaDon.DonHang.ThuNganDongLuc=DateTime.Now;
+        hoaDon.DonHang.DaTiepNhan=true;
+        try
+        {
+            KhoUtil.GhiNhatKy(db,NhanVienId,"ThuTien",$"Thu {canThu:N0}đ Order {hoaDon.DonHang.Ma} ({string.Join(", ",dsTen)})"+(gui.BotTienLe>0?$", bớt lẻ {gui.BotTienLe:N0}đ":""));
+            await db.SaveChangesAsync();
+            await giaoDich.CommitAsync();
+        }
+        catch(InvalidOperationException ex)
+        {
+            await giaoDich.RollbackAsync();
+            return BadRequest(new{thongBao=ex.Message});
+        }
+        TempData["ThongBao"]=$"Đã thu {canThu:N0}đ cho Order #{hoaDon.DonHang.Ma}."+(tienThua>0&&!gui.KhachKhongLayTienThua?$" Trả lại khách {tienThua:N0}đ.":"");
+        return Json(new{chuyenDen=gui.InHoaDon?Url.Action("InHoaDon",new{id}):Url.Action("Index")});
+    }
+
+    // Thêm nhanh khách hàng từ màn hình Tính tiền (nút + cạnh Tên thành viên).
+    [HttpPost,ValidateAntiForgeryToken]
+    public async Task<IActionResult> ThemKhachNhanh(string? ten,string? dienThoai)
+    {
+        var tenSach=KiemTraUtil.ChuanHoa(ten,100);
+        var dtSach=KiemTraUtil.ChuanHoa(dienThoai,20).Replace(" ","");
+        if(tenSach.Length==0)return BadRequest(new{thongBao="Tên khách hàng là bắt buộc."});
+        if(dtSach.Length>0&&!System.Text.RegularExpressions.Regex.IsMatch(dtSach,@"^\+?\d{8,15}$"))return BadRequest(new{thongBao="Số điện thoại gồm 8 đến 15 chữ số."});
+        if(dtSach.Length>0&&await db.KhachHangs.AnyAsync(x=>x.DienThoai==dtSach))return BadRequest(new{thongBao=$"Đã có khách hàng dùng số {dtSach}. Hãy tìm theo số điện thoại."});
+        var kh=new KhachHang{Ten=tenSach,DienThoai=dtSach.Length==0?null:dtSach};
+        db.KhachHangs.Add(kh);
+        KhoUtil.GhiNhatKy(db,NhanVienId,"ThuTien",$"Thêm nhanh khách hàng \"{tenSach}\"");
+        await db.SaveChangesAsync();
+        return Json(new{id=kh.Id,ten=kh.Ten,dienThoai=kh.DienThoai??"",ma="KH"+kh.Id.ToString("D6"),thongBao=$"Đã thêm khách hàng \"{kh.Ten}\"."});
+    }
+
     // Phieu hoa don chinh thuc chi hien thi sau khi thanh toan du.
     public async Task<IActionResult> InHoaDon(int id)
     {
@@ -255,6 +404,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         var don=await db.DonHangs.Include(x=>x.BanAn).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).FirstOrDefaultAsync(x=>x.Id==id);
         if(don==null)return NotFound();
         ViewBag.TenBan=GhepOrderUtil.NoiSoBan(don.BanAn,(await GhepOrderUtil.LayBanGhepAsync(db,[id])).GetValueOrDefault(id));
+        ViewBag.HoaDon=await db.HoaDons.AsNoTracking().FirstOrDefaultAsync(x=>x.DonHangId==id);
         return View(don);
     }
     // Liệt kê và tra cứu hóa đơn trong hệ thống.

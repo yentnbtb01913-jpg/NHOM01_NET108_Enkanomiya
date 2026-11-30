@@ -255,6 +255,99 @@ public static class NangCapCauTruc
                 );
             END
             """);
+        // Danh mục thẻ & tài khoản ngân hàng (Quỹ tiền gửi › Đối chiếu). Danh sách thẻ mặc định do TheNganHangUtil
+        // bổ sung ở lần mở đầu tiên; phiếu thu cũ không gắn thẻ và chưa đối chiếu.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.TheNganHangs', N'U') IS NULL
+            BEGIN
+                CREATE TABLE dbo.TheNganHangs (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    Ma NVARCHAR(20) NOT NULL,
+                    Ten NVARCHAR(80) NOT NULL,
+                    Loai NVARCHAR(20) NOT NULL CONSTRAINT DF_TheNganHangs_Loai DEFAULT (N'Thẻ'),
+                    NganHang NVARCHAR(100) NULL,
+                    SoTaiKhoan NVARCHAR(30) NULL,
+                    ChuTaiKhoan NVARCHAR(100) NULL,
+                    ThuTu INT NOT NULL CONSTRAINT DF_TheNganHangs_ThuTu DEFAULT (0),
+                    DangDung BIT NOT NULL CONSTRAINT DF_TheNganHangs_DangDung DEFAULT (1),
+                    GhiChu NVARCHAR(250) NULL,
+                    CapNhatLuc DATETIME2(7) NOT NULL CONSTRAINT DF_TheNganHangs_CapNhatLuc DEFAULT (SYSDATETIME()),
+                    CONSTRAINT UX_TheNganHangs_Ma UNIQUE (Ma)
+                );
+            END
+            IF COL_LENGTH('dbo.ThuTiens', 'TheNganHangId') IS NULL
+                ALTER TABLE dbo.ThuTiens ADD TheNganHangId INT NULL;
+            IF COL_LENGTH('dbo.ThuTiens', 'DaDoiChieu') IS NULL
+                ALTER TABLE dbo.ThuTiens ADD DaDoiChieu BIT NOT NULL CONSTRAINT DF_ThuTiens_DaDoiChieu DEFAULT (0);
+            IF COL_LENGTH('dbo.ThuTiens', 'DoiChieuLuc') IS NULL
+                ALTER TABLE dbo.ThuTiens ADD DoiChieuLuc DATETIME2(7) NULL;
+            IF COL_LENGTH('dbo.ThuTiens', 'NguoiDoiChieuId') IS NULL
+                ALTER TABLE dbo.ThuTiens ADD NguoiDoiChieuId INT NULL;
+            IF COL_LENGTH('dbo.ChiTietDons', 'KieuGiam') IS NULL
+                ALTER TABLE dbo.ChiTietDons ADD KieuGiam NVARCHAR(10) NULL;
+            IF COL_LENGTH('dbo.ChiTietDons', 'GiaTriGiam') IS NULL
+                ALTER TABLE dbo.ChiTietDons ADD GiaTriGiam DECIMAL(18,2) NOT NULL CONSTRAINT DF_ChiTietDons_GiaTriGiam DEFAULT (0);
+            IF COL_LENGTH('dbo.ChiTietDons', 'LyDoGiam') IS NULL
+                ALTER TABLE dbo.ChiTietDons ADD LyDoGiam NVARCHAR(100) NULL;
+            IF COL_LENGTH('dbo.HoaDons', 'KhuyenMaiId') IS NULL
+                ALTER TABLE dbo.HoaDons ADD KhuyenMaiId INT NULL;
+            IF COL_LENGTH('dbo.HoaDons', 'CoPhiDichVu') IS NULL
+                ALTER TABLE dbo.HoaDons ADD CoPhiDichVu BIT NOT NULL CONSTRAINT DF_HoaDons_CoPhiDichVu DEFAULT (0);
+            IF COL_LENGTH('dbo.HoaDons', 'LayHoaDonGtgt') IS NULL
+                ALTER TABLE dbo.HoaDons ADD LayHoaDonGtgt BIT NOT NULL CONSTRAINT DF_HoaDons_LayHoaDonGtgt DEFAULT (0);
+            IF COL_LENGTH('dbo.HoaDons', 'TienGiamTay') IS NULL
+            BEGIN
+                ALTER TABLE dbo.HoaDons ADD TienGiamTay DECIMAL(18,2) NOT NULL CONSTRAINT DF_HoaDons_TienGiamTay DEFAULT (0);
+                -- Chạy một lần khi thêm cột: hóa đơn cũ giữ nguyên giảm giá tay, phí dịch vụ và thuế đã chọn.
+                EXEC(N'UPDATE dbo.HoaDons SET TienGiamTay = GiamGia, CoPhiDichVu = CASE WHEN PhiDichVu > 0 THEN 1 ELSE 0 END, LayHoaDonGtgt = CASE WHEN Thue > 0 THEN 1 ELSE 0 END');
+            END
+            IF COL_LENGTH('dbo.GiaoDichQuys', 'SoChungTu') IS NULL
+                ALTER TABLE dbo.GiaoDichQuys ADD SoChungTu NVARCHAR(20) NULL;
+            IF COL_LENGTH('dbo.GiaoDichQuys', 'DoiTuong') IS NULL
+                ALTER TABLE dbo.GiaoDichQuys ADD DoiTuong NVARCHAR(120) NULL;
+            IF COL_LENGTH('dbo.GiaoDichQuys', 'NguoiLapId') IS NULL
+                ALTER TABLE dbo.GiaoDichQuys ADD NguoiLapId INT NULL;
+            IF COL_LENGTH('dbo.GiaoDichQuys', 'TheNganHangId') IS NULL
+                ALTER TABLE dbo.GiaoDichQuys ADD TheNganHangId INT NULL;
+            IF COL_LENGTH('dbo.GiaoDichQuys', 'CapNhatLuc') IS NULL
+                ALTER TABLE dbo.GiaoDichQuys ADD CapNhatLuc DATETIME2(7) NULL;
+            IF OBJECT_ID(N'dbo.ChiTietGiaoDichQuys', N'U') IS NULL
+                CREATE TABLE dbo.ChiTietGiaoDichQuys (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    GiaoDichQuyId INT NOT NULL CONSTRAINT FK_ChiTietGiaoDichQuys_GiaoDichQuys REFERENCES dbo.GiaoDichQuys (Id) ON DELETE CASCADE,
+                    DienGiai NVARCHAR(250) NOT NULL,
+                    SoTien DECIMAL(18,2) NOT NULL,
+                    MucThuChi NVARCHAR(60) NULL
+                );
+            IF COL_LENGTH('dbo.TheNganHangs', 'AnhQr') IS NULL
+                ALTER TABLE dbo.TheNganHangs ADD AnhQr NVARCHAR(260) NULL;
+            IF OBJECT_ID(N'dbo.CauHinhThuNgans', N'U') IS NULL
+                CREATE TABLE dbo.CauHinhThuNgans (
+                    Id INT NOT NULL PRIMARY KEY,
+                    MenhGiaNhanh NVARCHAR(120) NOT NULL CONSTRAINT DF_CauHinhThuNgans_MenhGia DEFAULT (N'500,200,100,50,20,10,5,2,1'),
+                    HienGoiYTienMat BIT NOT NULL CONSTRAINT DF_CauHinhThuNgans_GoiY DEFAULT (1),
+                    SoGoiYTienMat INT NOT NULL CONSTRAINT DF_CauHinhThuNgans_SoGoiY DEFAULT (5),
+                    SoHinhThucHienNgay INT NOT NULL CONSTRAINT DF_CauHinhThuNgans_SoHinhThuc DEFAULT (4),
+                    HienChuyenKhoanChung BIT NOT NULL CONSTRAINT DF_CauHinhThuNgans_CkChung DEFAULT (1),
+                    NutMacDinh NVARCHAR(20) NOT NULL CONSTRAINT DF_CauHinhThuNgans_Nut DEFAULT (N'Đóng'),
+                    ChoBotTienLe BIT NOT NULL CONSTRAINT DF_CauHinhThuNgans_BotLe DEFAULT (1),
+                    BotTienLeToiDa DECIMAL(18,2) NOT NULL CONSTRAINT DF_CauHinhThuNgans_BotLeToiDa DEFAULT (10000),
+                    BatBuocKiemTraChuyenKhoan BIT NOT NULL CONSTRAINT DF_CauHinhThuNgans_KiemTra DEFAULT (1),
+                    PhiDichVuPhanTram DECIMAL(5,2) NOT NULL CONSTRAINT DF_CauHinhThuNgans_Phi DEFAULT (5),
+                    ThueGtgtPhanTram DECIMAL(5,2) NOT NULL CONSTRAINT DF_CauHinhThuNgans_Thue DEFAULT (10),
+                    CapNhatLuc DATETIME2(7) NOT NULL CONSTRAINT DF_CauHinhThuNgans_CapNhat DEFAULT (SYSDATETIME())
+                );
+            """);
+        await db.Database.ExecuteSqlRawAsync("""
+            IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_ThuTiens_TheNganHangs_TheNganHangId')
+                ALTER TABLE dbo.ThuTiens ADD CONSTRAINT FK_ThuTiens_TheNganHangs_TheNganHangId
+                FOREIGN KEY (TheNganHangId) REFERENCES dbo.TheNganHangs (Id);
+            IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_GiaoDichQuys_TheNganHangs_TheNganHangId')
+                ALTER TABLE dbo.GiaoDichQuys ADD CONSTRAINT FK_GiaoDichQuys_TheNganHangs_TheNganHangId
+                FOREIGN KEY (TheNganHangId) REFERENCES dbo.TheNganHangs (Id);
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ThuTiens_DaDoiChieu_TaoLuc')
+                CREATE INDEX IX_ThuTiens_DaDoiChieu_TaoLuc ON dbo.ThuTiens (DaDoiChieu, TaoLuc);
+            """);
         // Ràng buộc dữ liệu cho cột mới, tạo một lần.
         await db.Database.ExecuteSqlRawAsync("""
             IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_TienCocYeuCau')

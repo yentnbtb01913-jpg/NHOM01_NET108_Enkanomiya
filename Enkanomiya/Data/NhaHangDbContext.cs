@@ -20,6 +20,7 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<KhuyenMai> KhuyenMais => Set<KhuyenMai>();
     public DbSet<ChiPhi> ChiPhis => Set<ChiPhi>();
     public DbSet<GiaoDichQuy> GiaoDichQuys => Set<GiaoDichQuy>();
+    public DbSet<ChiTietGiaoDichQuy> ChiTietGiaoDichQuys => Set<ChiTietGiaoDichQuy>();
     public DbSet<KhuVucNhaHang> KhuVucNhaHangs => Set<KhuVucNhaHang>();
     public DbSet<VatTheSoDo> VatTheSoDos => Set<VatTheSoDo>();
     public DbSet<NguyenVatLieu> NguyenVatLieux => Set<NguyenVatLieu>();
@@ -38,6 +39,8 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<QuyDinhGiuBan> QuyDinhGiuBans => Set<QuyDinhGiuBan>();
     public DbSet<KhungGioGiuBan> KhungGioGiuBans => Set<KhungGioGiuBan>();
     public DbSet<NhomMon> NhomMons => Set<NhomMon>();
+    public DbSet<TheNganHang> TheNganHangs => Set<TheNganHang>();
+    public DbSet<CauHinhThuNgan> CauHinhThuNgans => Set<CauHinhThuNgan>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Các mối quan hệ nhiều-nhiều dùng bảng trung gian, tránh lưu danh sách ID dạng chuỗi.
@@ -163,5 +166,12 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         b.Entity<ThuTien>().HasOne(x=>x.KhachHang).WithMany().HasForeignKey(x=>x.KhachHangId).OnDelete(DeleteBehavior.Restrict);
         // Phiếu cọc giữ lại khi phiếu đặt chỗ bị hủy, nên không xóa dây chuyền.
         b.Entity<ThuTien>().HasOne(x=>x.DatCho).WithMany().HasForeignKey(x=>x.DatChoId).OnDelete(DeleteBehavior.Restrict);
+        // Danh mục thẻ & tài khoản ngân hàng; phiếu thu giữ liên kết, không cho xóa thẻ đã có giao dịch.
+        b.Entity<TheNganHang>().HasIndex(x => x.Ma).IsUnique();
+        // Phiếu thu/chi quỹ: dòng chi tiết xóa theo phiếu; tài khoản ngân hàng không cho xóa khi đã dùng.
+        b.Entity<ChiTietGiaoDichQuy>().HasOne(x => x.GiaoDichQuy).WithMany(x => x.ChiTiets).HasForeignKey(x => x.GiaoDichQuyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<GiaoDichQuy>().HasOne(x => x.TheNganHang).WithMany().HasForeignKey(x => x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ThuTien>().HasOne(x=>x.TheNganHang).WithMany().HasForeignKey(x=>x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ThuTien>().HasIndex(x => new { x.DaDoiChieu, x.TaoLuc });
     }
 }

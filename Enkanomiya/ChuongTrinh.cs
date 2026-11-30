@@ -94,4 +94,15 @@ if (choPhepKhoiTao)
     await KhoiTaoDuLieu.ThucHien(duLieu);
 }
 
+// Thứ tự hiển thị không được trùng (thẻ & tài khoản, nhóm món, món trong nhóm): gỡ trùng dữ liệu cũ, giữ nguyên cách xếp.
+try
+{
+    using var phamViThuTu = app.Services.CreateScope();
+    await ThuTuUtil.GiaiTrungToanBoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+}
+catch (Exception loi)
+{
+    app.Logger.LogWarning(loi, "Không gỡ trùng được thứ tự hiển thị.");
+}
+
 app.Run();

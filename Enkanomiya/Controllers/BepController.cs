@@ -15,7 +15,7 @@ public class BepController(NhaHangDbContext db):CoSoController
         if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.MonAn.Ten.Contains(tim)||x.DonHang.Ma.Contains(tim));
         ViewBag.HetMon=await db.MonAns.Where(x=>x.HetMon).OrderBy(x=>x.Ten).ToListAsync();
         // Danh sách món đang bán để Bếp báo hết / báo còn trong popup Món hết.
-        ViewBag.TatCaMon=await db.MonAns.Where(x=>x.DangBan&&!x.KhongHienThiTrenThucDon).OrderBy(x=>x.KhuCheBien).ThenBy(x=>x.Ten).ToListAsync();
+        ViewBag.TatCaMon=await db.MonAns.Where(x=>x.DangBan&&!x.NgungBan&&!x.KhongHienThiTrenThucDon).OrderBy(x=>x.KhuCheBien).ThenBy(x=>x.Ten).ToListAsync();
         ViewBag.Khu=khu;
         var danhSach=await q.OrderBy(x=>x.GuiBepLuc).ToListAsync();
         ViewBag.TongHop=danhSach.GroupBy(x=>x.MonAn.Ten).OrderByDescending(x=>x.Sum(d=>d.SoLuong)).ToDictionary(x=>x.Key,x=>x.Sum(d=>d.SoLuong));

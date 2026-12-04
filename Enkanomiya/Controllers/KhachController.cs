@@ -9,7 +9,7 @@ namespace QuanLyNhaHangMVC.Controllers;
 
 // Website công khai: khách xem thực đơn và gửi hội thoại đến Lễ tân.
 [AllowAnonymous]
-public class KhachController(NhaHangDbContext db) : Controller
+public class KhachController(NhaHangDbContext db, IWebHostEnvironment moiTruongWeb) : Controller
 {
     // Đọc thông tin công khai; không gửi dữ liệu nhân viên hoặc chi phí ra ngoài.
     [HttpGet]
@@ -20,15 +20,15 @@ public class KhachController(NhaHangDbContext db) : Controller
         return View();
     }
 
-    // Hiển thị thực đơn công khai: toàn bộ món đang bán, view tự gom theo cột Nhóm do Quản lý đặt.
+    // Hiển thị thực đơn công khai: món Quản lý đã tick lên web (đang bán, chưa hết), gom theo nhóm đã bật trên web.
     // Chỉ đọc dữ liệu; cấu hình nhà hàng dùng cho khối đặt bàn và thông tin liên hệ cuối trang.
     [HttpGet]
     public async Task<IActionResult> ThucDon()
     {
-        var mon = await db.MonAns.Where(x => x.DangBan && !x.HetMon && !x.KhongHienThiTrenThucDon)
-            .OrderBy(x => x.Nhom).ThenBy(x => x.ThuTuHienThi).ThenBy(x => x.Ten).Take(500).ToListAsync();
+        // Nhóm, món, lời mở đầu theo Thiết lập hệ thống › Website khách hàng › Trang thực đơn.
+        var thucDon = await QuanLyNhaHangMVC.Util.Website.WebsiteUtil.LayThucDonAsync(db, moiTruongWeb.WebRootPath);
         ViewBag.NhaHang = await db.CauHinhNhaHangs.FindAsync(1) ?? new CauHinhNhaHang();
-        return View(mon);
+        return View(thucDon);
     }
 
     // Tạo hội thoại mới, mã bí mật đủ khó đoán để khách truy cập lại.
@@ -100,6 +100,7 @@ public class KhachController(NhaHangDbContext db) : Controller
         if (khachHang == null)
         {
             khachHang = new KhachHang { Ten = hoTen, DienThoai = dienThoai, Email = email };
+            await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.GanMaNeuThieuAsync(db, khachHang);
             db.KhachHangs.Add(khachHang);
         }
         else

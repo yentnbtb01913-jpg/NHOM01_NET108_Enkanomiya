@@ -1,0 +1,62 @@
+/* ===========================================================================
+   ENKANOMIYA - DANH MỤC › NHÂN VIÊN (lưới kiểu Danh mục › Thực đơn + popup chia thẻ)
+   ======================================================================== */
+.enka-khung-noi-bo:has(.dmnv) > .enka-vung-noi-bo { width: 100%; }
+.dmnv-vung-bang { flex: 1 1 auto; min-height: 300px; }
+.dmnv-bang { min-width: 1420px; }
+.dmnv-bang th { white-space: nowrap; }
+.dmnv-bang td { white-space: nowrap; }
+.dmnv-bang .cot-ma { width: 100px; }
+.dmnv-bang .cot-ten { min-width: 170px; }
+.dmnv-bang .cot-gt { width: 86px; }
+.dmnv-bang .cot-ngay { width: 100px; }
+.dmnv-bang .cot-dt { width: 120px; }
+.dmnv-bang .cot-dia-chi { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.dmnv-bang .cot-cccd { width: 130px; font-variant-numeric: tabular-nums; }
+.dmnv-bang .cot-tt { width: 124px; }
+.dmnv-bang .enka-hang-loc select { width: 100%; }
+.dmnv-bang tbody tr[data-dmnv-id] { cursor: pointer; }
+.dmnv-bang tbody tr.enka-dong-duoc-chon td { background: #cfe8f5 !important; }
+.dmnv-bang tbody tr[hidden] { display: none; }
+.dmnv-bang tbody tr:focus-visible { outline: 2px solid #0972b8; outline-offset: -2px; }
+.dmnv-bang tr.dmnv-ngung td { color: #8b979e; }
+.dmnv-khong-ket-qua { margin: 0; padding: 28px 12px; color: #7a8a93; text-align: center; }
+.dmnv-khong-ket-qua[hidden] { display: none; }
+.dmnv-nhan { display: inline-block; padding: 0 7px; border-radius: 8px; font-size: 11.5px; font-weight: 600; line-height: 17px; vertical-align: middle; }
+.dmnv-nhan.dung { background: #e6f4ea; color: #1e7b34; }
+.dmnv-nhan.ngung { background: #eef1f3; color: #6b7a83; }
+
+/* Popup */
+.enka-popup-cua-so.dmnv-cua-so { width: min(860px, 100%); }
+.dmnv-than { padding: 0 16px 14px; min-height: 300px; }
+.dmnv-the { display: flex; gap: 0; margin: 0 -16px 12px; padding: 0 12px; border-bottom: 1px solid #d6dee3; background: #f7f9fa; overflow-x: auto; }
+.dmnv-the button { flex: 0 0 auto; padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: #43535d; font: inherit; font-size: 13.5px; cursor: pointer; }
+.dmnv-the button[aria-selected=true] { border-bottom-color: var(--enka-xanh, #0972b8); color: var(--enka-xanh, #0972b8); font-weight: 600; }
+.dmnv-the button.co-loi { color: #d0021b; }
+.dmnv-pane[hidden] { display: none; }
+.dmnv-luoi-truong { display: grid; grid-template-columns: 130px minmax(0, 1fr) 110px minmax(0, 1fr); gap: 10px 12px; align-items: center; }
+.dmnv-luoi-truong .dmnv-nhan { display: flex; flex-direction: row; align-items: center; gap: 2px; margin: 0; padding: 0; border-radius: 0; background: none; color: #333; font-size: 13px; font-weight: 400; line-height: normal; white-space: nowrap; }
+.dmnv-nhan .enka-bat-buoc { margin-left: 3px; color: #d0021b; font-weight: 400; }
+.dmnv-nhan .enka-bat-buoc[hidden] { display: none; }
+.dmnv-o { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dmnv-o.dmnv-o-rong { grid-column: span 3; }
+.dmnv-o > input:not([type=checkbox]), .dmnv-o > select { width: 100%; min-height: 28px; padding: 3px 8px; border: 1px solid #b9c4cb; border-radius: 2px; background: #fff; font: inherit; font-size: 13px; }
+.dmnv-o > input:focus, .dmnv-o > select:focus { border-color: #0972b8; outline: none; box-shadow: 0 0 0 2px rgba(9, 114, 184, .15); }
+.dmnv-o .co-loi { border-color: #d9534f !important; background: #fff6f5 !important; }
+.dmnv-vai-tro { flex-wrap: wrap; gap: 8px 18px; }
+.dmnv-chon { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; margin: 0; min-height: 0; font-size: 13px; font-weight: 400; cursor: pointer; }
+.dmnv-chon input { width: 16px; height: 16px; min-height: 0; margin: 0; }
+.dmnv-chu-y { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: #5a6b75; font-size: 12.5px; }
+.dmnv-pane[data-dmnv-pane=tai-khoan] .dmnv-chu-y { margin: 12px 0 0; }
+.dmnv-chu-y[hidden] { display: none; }
+.dmnv-chan { justify-content: space-between; }
+.dmnv-chan .enka-nut { display: inline-flex; align-items: center; gap: 6px; }
+.dmnv-chan .bt { width: 15px; height: 15px; }
+.dmnv-giup { font-size: 13px; line-height: 1.55; color: #2c3e48; }
+.dmnv-giup ul { margin: 0; padding-left: 18px; }
+
+@media (max-width: 760px) {
+    .dmnv-luoi-truong { grid-template-columns: 110px minmax(0, 1fr); }
+    .dmnv-o.dmnv-o-rong { grid-column: span 1; }
+    .dmnv-chan { flex-wrap: wrap; }
+}

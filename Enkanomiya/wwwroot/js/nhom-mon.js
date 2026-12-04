@@ -130,6 +130,16 @@
         truong('tenNhom').value = nguon.tenNhom || '';
         truong('thuTu').value = nguon.thuTu ?? '';
         truong('ghiChu').value = nguon.ghiChu || '';
+        // Website khách hàng: tên tiếng Anh, ảnh bìa (ô chọn ảnh dùng chung), trạng thái trên web.
+        truong('tenTiengAnh').value = nguon.tenTiengAnh ?? dangSua?.tenTiengAnh ?? '';
+        const anhBia = dangSua?.anhBia || '';
+        const khungBia = document.getElementById('nm-anh-bia');
+        if (khungBia) window.EnkaChonAnh?.dat(khungBia, anhBia);
+        const xemBia = form.querySelector('[data-nm-anh-bia-xem]');
+        if (xemBia) { xemBia.hidden = !anhBia; if (anhBia) xemBia.src = anhBia; form.querySelector('[data-nm-anh-bia-trong]').hidden = !!anhBia; }
+        const ttWeb = form.querySelector('[data-nm-trang-thai-web]');
+        if (ttWeb) ttWeb.textContent = !dangSua ? 'Nhóm mới chưa lên website; bật tại Thiết lập chung › Website khách hàng.'
+            : dangSua.web ? 'Nhóm đang hiện trên website.' : 'Nhóm chưa lên website; bật tại Thiết lập chung › Website khách hàng.';
         // Nhân viên không phải Quản lý chỉ xem.
         form.querySelectorAll('input:not([type=hidden]), textarea').forEach(o => { o.readOnly = !laQuanLy; });
         capNhatCanhBaoDoiTen();
@@ -166,6 +176,7 @@
         o.setSelectionRange(viTri, viTri);
     });
     form.addEventListener('input', () => { if (laQuanLy) form.dataset.daThayDoi = 'true'; });
+    form.addEventListener('ca:doi', () => { if (laQuanLy && window.EnkaChonAnh?.daDoi(document.getElementById('nm-anh-bia'))) form.dataset.daThayDoi = 'true'; });
 
     // ===================== KIỂM TRA TRƯỚC KHI GỬI =====================
     function baoLoi(noiDung, phanTu) {

@@ -1,0 +1,25 @@
+/* ===========================================================================
+   ENKANOMIYA - THỰC ĐƠN › SỬA MÓN › ĐỊNH LƯỢNG NGUYÊN VẬT LIỆU (lưới kiểu CUKCUK)
+   ======================================================================== */
+.dlm-tieu-de { margin: 0 0 4px; font-size: 13.5px; }
+.dlm-ghi-chu { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: #43535d; font-size: 12.5px; }
+.dlm-luoi .enka-luoi-popup { min-height: 220px; max-height: 320px; }
+.dlm-luoi table { width: 100%; }
+.dlm-luoi .dlm-cot-ma { width: 92px; }
+.dlm-luoi .dlm-cot-dvt { width: 92px; }
+.dlm-luoi .dlm-cot-so { width: 88px; }
+.dlm-luoi td.dlm-so { width: 88px; }
+.dlm-luoi th.dlm-cot-so { text-align: right; }
+.dlm-luoi td input, .dlm-luoi td select { width: 100%; min-height: 26px; padding: 2px 6px; border: 1px solid transparent; background: transparent; font: inherit; font-size: 13px; }
+.dlm-luoi td input:focus, .dlm-luoi td select:focus { border-color: #0972b8; background: #fff; outline: none; }
+.dlm-luoi .dlm-so, .dlm-luoi input.dlm-so { text-align: right; font-variant-numeric: tabular-nums; }
+.dlm-luoi tfoot td { padding: 6px 8px; border-top: 1px solid #d6dee3; background: #f7f9fa; font-weight: 600; }
+.dlm-luoi .dlm-tong-chu { text-align: right; }
+#bang-thuc-don .dl-da-thiet-lap { color: #1e7b34; }
+#bang-thuc-don .dl-chua-thiet-lap { color: #8a5a00; }
+@media (max-width: 760px) {
+    .dlm-luoi .enka-luoi-popup { overflow-x: auto; }
+    .dlm-luoi .enka-luoi-popup table { min-width: 640px; }
+}
+#bang-thuc-don td.cot-ngung-ban { text-align: center; }
+#bang-thuc-don tr.mon-ngung-ban td { color: #8b979e; }

@@ -10,5 +10,7 @@ public sealed class PopUpCauHinh
     public string LopNen { get; init; } = "";
     public string LopCuaSo { get; init; } = "";
     public bool CanhBaoKhiDong { get; init; }
+    // Đóng khi có thay đổi: hỏi kiểu CUKCUK "Dữ liệu đã thay đổi, bạn có muốn cất không?" (Có / Không / Hủy bỏ).
+    public bool HoiCatKhiDong { get; init; }
     public bool TuDongMo { get; init; }
 }

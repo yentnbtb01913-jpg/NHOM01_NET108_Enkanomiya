@@ -14,6 +14,24 @@ public class NhanVien
     public bool DangLamViec { get; set; } = true;
     public string? DienThoai { get; set; }
     public string? Email { get; set; }
+    // Lab 5: đăng nhập bằng mật khẩu được cấp lại qua email thì bắt đổi mật khẩu trước khi làm việc.
+    public bool PhaiDoiMatKhau { get; set; }
+    // Hồ sơ nhân viên (Danh mục › Nhân viên, kiểu lưới Thực đơn). Mã NV dùng làm "Đối tượng" trên phiếu chi.
+    [StringLength(20)] public string? MaNhanVien { get; set; }
+    [StringLength(10)] public string? GioiTinh { get; set; }
+    public DateTime? NgaySinh { get; set; }
+    // Địa chỉ 2 cấp sau sáp nhập: lưu cả mã lẫn tên lúc lưu (đơn vị đổi tên sau này hồ sơ vẫn đúng) + chuỗi đầy đủ.
+    public int? MaTinh { get; set; }
+    [StringLength(100)] public string? TenTinh { get; set; }
+    public int? MaXa { get; set; }
+    [StringLength(100)] public string? TenXa { get; set; }
+    [StringLength(200)] public string? DuongPho { get; set; }
+    [StringLength(420)] public string? DiaChi { get; set; }
+    // Giấy tờ (không bắt buộc, chỉ Quản lý xem; lưới chỉ hiện 4 số cuối).
+    [StringLength(12)] public string? SoCccd { get; set; }
+    public DateTime? NgayCapCccd { get; set; }
+    [StringLength(150)] public string? NoiCapCccd { get; set; }
+    public DateTime? CapNhatLuc { get; set; }
 }
 public class BanAn
 {
@@ -56,7 +74,11 @@ public class MonAn
     public bool DieuChinhGiaTuDo { get; set; }
     [StringLength(100)] public string? NhomNganhNghe { get; set; }
     public bool KhongHienThiTrenThucDon { get; set; }
+    // Ngừng bán (CUKCUK): món vẫn trong danh mục nhưng ẩn khỏi màn order, đặt món trước và website khách. Khác DangBan=false (đã xóa).
+    public bool NgungBan { get; set; }
     public bool LaBanThanhPham { get; set; }
+    // Website khách hàng › Trang thực đơn: Quản lý tự tick món nào lên web (tách riêng với "Không hiển thị trên thực đơn" của máy order).
+    public bool HienTrenWeb { get; set; }
 }
 public class KhachHang
 {
@@ -66,6 +88,18 @@ public class KhachHang
     [StringLength(100)] public string? Email { get; set; }
     public string? DiaChi { get; set; }
     public bool VIP { get; set; }
+    // Danh mục › Khách hàng kiểu CUKCUK. VIP được tính lại theo nhóm có mã VIP.
+    [StringLength(30)] public string? Ma { get; set; }
+    public int? NhomKhachHangId { get; set; }
+    [StringLength(20)] public string? CCCD { get; set; }
+    [StringLength(20)] public string? SoHoChieu { get; set; }
+    public DateTime? NgaySinh { get; set; }
+    [StringLength(10)] public string? GioiTinh { get; set; }
+    [StringLength(100)] public string? NgheNghiep { get; set; }
+    [StringLength(200)] public string? TenCongTy { get; set; }
+    [StringLength(20)] public string? MaSoThue { get; set; }
+    [StringLength(20)] public string? MaDonViQhns { get; set; }
+    [StringLength(500)] public string? GhiChu { get; set; }
 }
 public class DatCho
 {
@@ -215,6 +249,10 @@ public class HoaDon
     [Column(TypeName="decimal(18,2)")] public decimal TienGiamTay { get; set; }
     public bool CoPhiDichVu { get; set; }
     public bool LayHoaDonGtgt { get; set; }
+    // Lab 6: Quản lý hủy hóa đơn đã thanh toán (giữ lại dữ liệu để truy vết, không tính vào doanh thu).
+    [StringLength(250)] public string? LyDoHuy { get; set; }
+    public DateTime? HuyLuc { get; set; }
+    public int? NguoiHuyId { get; set; }
 }
 public class ThuTien
 {
@@ -265,13 +303,6 @@ public class KhuyenMai
     public decimal TyLe { get; set; }
     public bool DangApDung { get; set; } = true;
 }
-public class ChiPhi
-{
-    public int Id { get; set; }
-    public string Ten { get; set; } = "";
-    [Column(TypeName="decimal(18,2)")] public decimal SoTien { get; set; }
-    public DateTime Ngay { get; set; } = DateTime.Now;
-}
 public class GiaoDichQuy
 {
     public int Id { get; set; }
@@ -290,6 +321,17 @@ public class GiaoDichQuy
     public TheNganHang? TheNganHang { get; set; }
     public DateTime? CapNhatLuc { get; set; }
     public List<ChiTietGiaoDichQuy> ChiTiets { get; set; } = [];
+    // Phiếu chi/thu kiểu CUKCUK: loại phiếu (Khác...), đối tượng là nhân viên (phiếu chi), địa chỉ 2 cấp,
+    // nhân viên chi/thu (người thực tế đưa/nhận tiền). Người lập (NguoiLapId) luôn là tài khoản lập phiếu, không sửa được.
+    [StringLength(40)] public string? LoaiPhieu { get; set; }
+    public int? DoiTuongNhanVienId { get; set; }
+    public int? MaTinh { get; set; }
+    [StringLength(100)] public string? TenTinh { get; set; }
+    public int? MaXa { get; set; }
+    [StringLength(100)] public string? TenXa { get; set; }
+    [StringLength(200)] public string? DuongPho { get; set; }
+    [StringLength(420)] public string? DiaChi { get; set; }
+    public int? NhanVienThucHienId { get; set; }
 }
 public class ChiTietGiaoDichQuy
 {
@@ -299,4 +341,6 @@ public class ChiTietGiaoDichQuy
     [StringLength(250)] public string DienGiai { get; set; } = "";
     [Column(TypeName="decimal(18,2)")] public decimal SoTien { get; set; }
     [StringLength(60)] public string? MucThuChi { get; set; }
+    // Mục thu/chi theo danh mục (Thiết lập hệ thống › Mục thu/chi). Phiếu cũ chỉ có tên mục ở cột MucThuChi.
+    public int? MucThuChiId { get; set; }
 }

@@ -46,3 +46,12 @@
     /* Khi mở Danh mục, thanh trái bung hết chiều cao để xem đủ các nhóm. */
     .enka-thanh-trai:has(.enka-danh-muc-lon[open]) { max-height: none; }
 }
+
+/* Thiết lập hệ thống (giống CUKCUK): hàng nút lớn ở trên cùng + 2 cột nhóm. */
+.enka-dm-tren-cung { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 36px; margin: -8px -30px 18px; padding: 0 30px 16px; border-bottom: 1px solid #e3e8eb; }
+.enka-thanh-trai .enka-dm-tren-cung a { display: inline-flex; height: auto; border: 0; background: transparent; align-items: center; gap: 10px; padding: 6px 4px; color: #333; font-size: 14px; text-decoration: none; }
+.enka-thanh-trai .enka-dm-tren-cung a .bt { width: 24px; height: 24px; color: #0972b8; }
+.enka-thanh-trai .enka-dm-tren-cung a:hover, .enka-thanh-trai .enka-dm-tren-cung a.dang-xem { background: #e8f3fb; color: #0972b8; }
+.enka-nhom-danh-muc li.chua-ap-dung > span { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 8px; color: #8b979e; font-size: 13.5px; cursor: default; }
+.enka-nhom-danh-muc li.chua-ap-dung i { font-size: 11.5px; }
+@media (max-width: 900px) { .enka-dm-tren-cung { margin: 0 0 12px; padding: 0 0 12px; } }

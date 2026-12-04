@@ -156,7 +156,7 @@
             loaiMon: mon.LoaiMon, loaiDoUong: mon.LoaiDoUong,
             loaiCombo: mon.LoaiCombo, moTa: mon.MoTa, thuTuHienThi: mon.ThuTuHienThi,
             laMonDacTrung: mon.LaMonDacTrung, thayDoiTheoThoiGia: mon.ThayDoiTheoThoiGia,
-            khongHienThiTrenThucDon: mon.KhongHienThiTrenThucDon
+            khongHienThiTrenThucDon: mon.KhongHienThiTrenThucDon, ngungBan: mon.NgungBan
         });
         chonNhomMon(form, mon.Nhom, true);
         datAnhXemTruoc(mon.Anh || '');
@@ -172,7 +172,7 @@
             const moRong = await phanHoiMoRong.json();
             (moRong.donVi || []).forEach(x => themDong('dong-don-vi-mau', 'danh-sach-don-vi', { donViChuyenDoi: x.donVi, tyLeChuyenDoi: x.tyLeQuyDoi }));
             (moRong.soThich || []).forEach(x => themDong('dong-so-thich-mau', 'danh-sach-so-thich', { soThichPhucVu: x.ten, giaSoThich: x.giaDieuChinh }));
-            (moRong.dinhLuong || []).forEach(x => themDong('dong-dinh-luong-mau', 'danh-sach-dinh-luong', { nguyenLieuId: x.nguyenLieuId, soLuongDinhLuong: x.soLuong }));
+            await window.EnkaDinhLuongMon?.nap(moRong.dinhLuong || []);
             (moRong.khungGio || []).forEach(x => themDong('dong-gia-gio-mau', 'danh-sach-gia-gio', { tenKhungGio: x.tenKhungGio, tuGio: x.tuGio, denGio: x.denGio, giaKhungGio: x.giaBan }));
             if (phanHoiCombo) (await phanHoiCombo.json()).forEach(x => themDong('dong-combo-mau', 'danh-sach-combo', { thanhPhanIds: x.monThanhPhanId, soLuongThanhPhan: x.soLuong }));
             form.dataset.daThayDoi = 'false';
@@ -604,7 +604,7 @@
                 KhuCheBien: mon.khuCheBien, LoaiMon: mon.loaiMon, LoaiDoUong: mon.loaiDoUong,
                 LoaiCombo: mon.loaiCombo, MoTa: mon.moTa, ThuTuHienThi: mon.thuTuHienThi,
                 LaMonDacTrung: mon.laMonDacTrung, ThayDoiTheoThoiGia: mon.thayDoiTheoThoiGia,
-                KhongHienThiTrenThucDon: mon.khongHienThiTrenThucDon, Anh: mon.anh
+                KhongHienThiTrenThucDon: mon.khongHienThiTrenThucDon, NgungBan: mon.ngungBan, Anh: mon.anh
             };
         }
 
@@ -631,7 +631,7 @@
             thanBang.replaceChildren();
             const dong = document.createElement('tr');
             const o = document.createElement('td');
-            o.colSpan = 9;
+            o.colSpan = 10;
             o.className = 'enka-trong';
             o.textContent = noiDung;
             dong.appendChild(o);
@@ -651,13 +651,22 @@
                 taoO(dinhDangTien(mon.gia)),
                 taoO(mon.khuCheBien)
             );
+            // Định lượng NVL như CUKCUK: bấm để mở Sửa món tại thẻ Định lượng nguyên vật liệu.
             const oDinhLuong = document.createElement('td');
-            oDinhLuong.appendChild(taoNut(mon.coDinhLuong ? 'Công thức' : 'Thiết lập', {
-                taiPopup: `/QuanLyMoRong/DinhLuong?monId=${encodeURIComponent(mon.id)}`
-            }));
+            if (mon.canDinhLuong) {
+                const nutDl = taoNut(mon.coDinhLuong ? 'Đã thiết lập' : 'Chưa thiết lập', { suaMon: '', the: 'mon-dinh-luong' });
+                nutDl.classList.add(mon.coDinhLuong ? 'dl-da-thiet-lap' : 'dl-chua-thiet-lap');
+                oDinhLuong.appendChild(nutDl);
+            }
+            const oNgungBan = document.createElement('td');
+            oNgungBan.className = 'cot-ngung-ban';
+            const oTick = document.createElement('input');
+            oTick.type = 'checkbox'; oTick.disabled = true; oTick.checked = !!mon.ngungBan; oTick.setAttribute('aria-label', 'Ngừng bán');
+            oNgungBan.appendChild(oTick);
+            if (mon.ngungBan) dong.classList.add('mon-ngung-ban');
             const oThaoTac = document.createElement('td');
             oThaoTac.appendChild(taoNut('Sửa', { suaMon: '' }));
-            dong.append(oDinhLuong, oThaoTac);
+            dong.append(oDinhLuong, oNgungBan, oThaoTac);
             return dong;
         }
 
@@ -703,7 +712,7 @@
 
         function taoThamSo(trangCanLay) {
             const thamSo = new URLSearchParams({ trang: String(trangCanLay) });
-            const tenThamSo = ['maMon', 'ten', 'loaiMon', 'nhom', 'donVi', 'gia', 'khuCheBien', 'dinhLuong'];
+            const tenThamSo = ['maMon', 'ten', 'loaiMon', 'nhom', 'donVi', 'gia', 'khuCheBien', 'dinhLuong', 'ngungBan'];
             cacOloc.slice(0, tenThamSo.length).forEach((oLoc, chiSo) => {
                 const giaTri = oLoc.value.trim();
                 if (giaTri) thamSo.set(tenThamSo[chiSo], giaTri);

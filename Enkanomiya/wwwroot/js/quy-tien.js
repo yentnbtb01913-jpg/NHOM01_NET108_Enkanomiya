@@ -136,6 +136,8 @@
         const thuCong = dongChon && !dongChon.tuDong;
         nut('xem').disabled = !dongChon;
         nut('sua').disabled = nut('xoa').disabled = nut('nhan-ban').disabled = !thuCong;
+        // Phiếu chi trả nợ NCC: không nhân bản (trả nợ lập ở Mua hàng › Trả nợ).
+        if (dongChon?.loaiPhieu === LOAI_TRA_NO) nut('nhan-ban').disabled = true;
         const ct = $('[data-qt-chi-tiet]');
         if (!dongChon) { ct.innerHTML = '<tr><td colspan="3" class="qt-trong-nho">Chọn một chứng từ để xem chi tiết.</td></tr>'; $('[data-qt-chi-tiet-tong]').textContent = ''; return; }
         ct.innerHTML = dongChon.chiTiet.map(c => `<tr><td>${maHoa(c.dienGiai)}</td><td class="cot-tien">${tien(c.soTien)}</td><td>${maHoa(c.mucThuChi)}</td></tr>`).join('');
@@ -145,19 +147,37 @@
     than.addEventListener('dblclick', e => { const tr = e.target.closest('tr[data-khoa]'); if (tr) { chon(tr); moPhieu(dongChon, dongChon.tuDong ? 'xem' : 'sua'); } });
     than.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-khoa]'); if (tr && e.key === 'Enter') { chon(tr); moPhieu(dongChon, 'xem'); } });
 
-    // ===================== POPUP PHIẾU =====================
+    // ===================== POPUP PHIẾU (kiểu CUKCUK) =====================
     const form = $('[data-qt-form]');
     const thanDong = $('[data-qtp-dong]', form);
-    let cheDo = 'them', loaiPhieu = 'Thu', idPhieu = 0;
+    const khungDiaChi = $('[data-dia-chi]', form);
+    const oNvDt = form.elements.doiTuongNhanVienId, oNvTh = form.elements.nhanVienThucHienId;
+    let cheDo = 'them', loaiPhieu = 'Thu', idPhieu = 0, phieuDangMo = null, dongDangChon = null;
     $('#qtp-tai-khoan').innerHTML = (dl.taiKhoan.length ? '<option value="">-- Chọn tài khoản --</option>' : '<option value="">Chưa có tài khoản ngân hàng (khai báo tại Chức năng nhân viên › Thu ngân)</option>')
         + dl.taiKhoan.map(t => `<option value="${t.id}">${maHoa(t.ten)}</option>`).join('');
     $$('[data-qtp-dong-tk]', form).forEach(x => { x.hidden = !dl.laTienGui; });
+    const nvTheoId = id => dl.nhanVien.find(n => n.id === Number(id));
+    const mucTheoId = id => dl.muc.find(m => m.id === Number(id));
+
+    // Ô chọn nhân viên: chỉ nhân viên đang làm việc, cộng người đang được chọn sẵn trên phiếu cũ (đã nghỉ vẫn hiện đúng).
+    function veNhanVien(o, giu, trongDau) {
+        const ds = dl.nhanVien.filter(n => n.dangLam || n.id === Number(giu));
+        o.innerHTML = (trongDau ? '<option value="">-- Chọn nhân viên --</option>' : '') + ds.map(n => `<option value="${n.id}">${maHoa(n.ma)} · ${maHoa(n.ten)}${n.dangLam ? '' : ' (ngừng làm việc)'}</option>`).join('');
+        o.value = giu ? String(giu) : '';
+    }
+    // Mục thu/chi theo danh mục: đúng loại phiếu, đang dùng (cộng mục đang chọn sẵn).
+    function luaChonMuc(giu) {
+        return dl.muc.filter(m => m.loai === loaiPhieu && (m.dangDung || m.id === Number(giu)))
+            .map(m => `<option value="${m.id}" ${m.id === Number(giu) ? 'selected' : ''}>${maHoa(m.ma)} — ${maHoa(m.ten)}${m.dangDung ? '' : ' (ngừng dùng)'}</option>`).join('');
+    }
+    const mucMacDinh = () => dl.muc.find(m => m.ma === (loaiPhieu === 'Thu' ? 'TK' : 'CK'))?.id;
 
     function themDong(d = {}) {
         const tr = document.createElement('tr');
+        const giuMuc = d.mucId ?? mucMacDinh();
         tr.innerHTML = `<td class="cot-stt"></td><td><input name="dienGiai" maxlength="250" value="${maHoa(d.dienGiai || '')}" autocomplete="off" /></td>
             <td class="cot-tien"><input name="soTien" inputmode="numeric" value="${d.soTien ? tien(d.soTien) : ''}" autocomplete="off" /></td>
-            <td class="cot-muc"><input name="mucThuChi" maxlength="60" list="ds-muc-thu-chi" value="${maHoa(d.mucThuChi || '')}" autocomplete="off" /></td>
+            <td class="cot-muc"><select name="mucThuChiId">${luaChonMuc(giuMuc)}</select></td>
             <td class="cot-x"><button type="button" data-qtp-xoa-dong aria-label="Xóa dòng">×</button></td>`;
         thanDong.appendChild(tr);
         capNhatDong();
@@ -166,64 +186,141 @@
     function capNhatDong() {
         [...thanDong.rows].forEach((tr, i) => { tr.cells[0].textContent = i + 1; });
         $('[data-qtp-tong]', form).textContent = tien([...thanDong.rows].reduce((s, tr) => s + docSo(tr.querySelector('[name=soTien]').value), 0));
+        $('[data-qtp-xoa-dong-chon]', form).disabled = cheDo === 'xem' || !dongDangChon || !thanDong.contains(dongDangChon);
+    }
+    function xoaDong(tr) {
+        tr.remove();
+        if (dongDangChon === tr) dongDangChon = null;
+        if (!thanDong.rows.length) themDong();
+        capNhatDong(); form.dataset.daThayDoi = 'true';
     }
     thanDong.addEventListener('input', e => {
         if (e.target.name === 'soTien') { const v = docSo(e.target.value); e.target.value = v ? tien(v) : ''; }
         capNhatDong();
     });
+    thanDong.addEventListener('focusin', e => {
+        const tr = e.target.closest('tr');
+        $$('tr.dang-chon', thanDong).forEach(x => x.classList.remove('dang-chon'));
+        dongDangChon = tr; tr?.classList.add('dang-chon'); capNhatDong();
+    });
     thanDong.addEventListener('click', e => {
         if (!e.target.closest('[data-qtp-xoa-dong]') || cheDo === 'xem') return;
-        e.target.closest('tr').remove();
-        if (!thanDong.rows.length) themDong();
-        capNhatDong(); form.dataset.daThayDoi = 'true';
+        xoaDong(e.target.closest('tr'));
     });
-    $('[data-qtp-them-dong]', form).addEventListener('click', () => { themDong().querySelector('input').focus(); });
-    // Dòng đầu: diễn giải tự lấy theo lý do nếu còn trống.
-    form.elements.lyDo.addEventListener('change', () => {
+    $('[data-qtp-them-dong]', form).addEventListener('click', () => {
+        // Dòng mới lấy lý do làm diễn giải gợi ý khi chưa có dòng nào có diễn giải.
+        const tr = themDong();
+        tr.querySelector('input').focus();
+    });
+    $('[data-qtp-xoa-dong-chon]', form).addEventListener('click', () => { if (dongDangChon && cheDo !== 'xem') xoaDong(dongDangChon); });
+
+    // Lý do → tự ghi vào Diễn giải dòng đầu khi ô đó còn trống hoặc vẫn đang giống lý do cũ.
+    let lyDoCu = '';
+    form.elements.lyDo.addEventListener('focus', () => { lyDoCu = form.elements.lyDo.value.trim(); });
+    form.elements.lyDo.addEventListener('input', () => {
         const o = thanDong.rows[0]?.querySelector('[name=dienGiai]');
-        if (o && !o.value.trim()) o.value = form.elements.lyDo.value.trim();
+        const moi = form.elements.lyDo.value.trim();
+        if (o && (!o.value.trim() || o.value.trim() === lyDoCu)) o.value = moi;
+        lyDoCu = moi;
     });
+
+    // Đối tượng (nhân viên) → tên + địa chỉ từ hồ sơ (chỉ khi đổi đối tượng; vẫn sửa được trên phiếu).
+    oNvDt.addEventListener('change', () => {
+        const n = nvTheoId(oNvDt.value);
+        $('[data-qtp-ten-doi-tuong]', form).value = n?.ten || '';
+        if (n) window.EnkaDiaChi?.dat(khungDiaChi, { maTinh: n.maTinh, maXa: n.maXa, tenXa: n.tenXa, duongPho: n.duongPho });
+    });
+    oNvTh.addEventListener('change', () => { $('[data-qtp-ten-nv]', form).value = nvTheoId(oNvTh.value)?.ten || ''; });
     form.addEventListener('input', () => { if (cheDo !== 'xem') form.dataset.daThayDoi = 'true'; });
 
-    const ngayLocal = d => { const x = d ? new Date(d) : new Date(); return `${x.getFullYear()}-${hai(x.getMonth() + 1)}-${hai(x.getDate())}T${hai(x.getHours())}:${hai(x.getMinutes())}`; };
+    const homNay = () => { const x = new Date(); return `${x.getFullYear()}-${hai(x.getMonth() + 1)}-${hai(x.getDate())}`; };
+    const LOAI_TRA_NO = 'Trả nợ NCC';
     const tenPhieu = l => dl.laTienGui ? (l === 'Thu' ? 'Thu tiền gửi' : 'Chi tiền gửi') : (l === 'Thu' ? 'Phiếu thu' : 'Phiếu chi');
 
     async function moPhieu(r, che, loai) {
-        cheDo = che; loaiPhieu = r?.loai || loai || 'Thu';
+        cheDo = che; loaiPhieu = r?.loai || loai || 'Thu'; phieuDangMo = r || null; dongDangChon = null;
         idPhieu = che === 'sua' && r && !r.tuDong ? Number(r.khoa.slice(1)) : 0;
+        const laChi = loaiPhieu === 'Chi', tuDong = !!r?.tuDong;
+        // Phiếu chi trả nợ NCC: đối tượng là người nhận (tự do), chỉ sửa thông tin chung, không sửa số tiền / mục chi / tài khoản.
+        const traNo = r?.loaiPhieu === LOAI_TRA_NO && che !== 'nhan-ban';
         form.reset(); delete form.dataset.daThayDoi;
         form.querySelectorAll('.co-loi').forEach(x => x.classList.remove('co-loi'));
-        $('#ds-muc-thu-chi').innerHTML = (loaiPhieu === 'Thu' ? dl.mucThu : dl.mucChi).map(m => `<option value="${maHoa(m)}"></option>`).join('');
-        $('[data-qtp-nhan-doi-tuong]', form).textContent = loaiPhieu === 'Thu' ? 'Người nộp / Đối tượng' : 'Người nhận / Đối tượng';
+        // Nhãn theo loại phiếu (Chi / Thu).
+        $('[data-qtp-ten]', form).textContent = tenPhieu(loaiPhieu);
+        $('[data-qtp-nhan-ly-do]', form).textContent = laChi ? 'Lý do chi' : 'Lý do thu';
+        $('[data-qtp-nhan-nv]', form).textContent = laChi ? 'Nhân viên chi' : 'Nhân viên thu';
+        $('[data-qtp-nhan-so]', form).textContent = laChi ? 'Số phiếu chi' : 'Số phiếu thu';
+        $('[data-qtp-nhan-ngay]', form).textContent = laChi ? 'Ngày chi tiền' : 'Ngày thu tiền';
+        $('[data-qtp-nhan-muc]', form).textContent = laChi ? 'Mục chi' : 'Mục thu';
+        $$('[data-chi-chi]', form).forEach(o => { o.hidden = !laChi; });
+        $$('[data-chi-thu]', form).forEach(o => { o.hidden = laChi; });
+        // Phiếu chi: đối tượng là nhân viên (bắt buộc). Phiếu thu và chứng từ tự sinh: đối tượng nhập tự do.
+        const dtNv = laChi && !tuDong && !traNo;
+        $('[data-qtp-dt-nv]', form).hidden = !dtNv;
+        $('[data-qtp-dt-tu-do]', form).hidden = dtNv;
+        $('[data-qtp-bb-doi-tuong]', form).hidden = !dtNv;
+        form.querySelector('[data-goi-y-chi]').hidden = !dtNv;
+        veNhanVien(oNvDt, r?.doiTuongNhanVienId, true);
+        // Nhân viên chi/thu: mặc định người đang đăng nhập; chỉ Quản lý được đổi.
+        const giuTh = che === 'sua' || che === 'xem' ? (r?.nhanVienThucHienId ?? dl.toi) : dl.toi;
+        veNhanVien(oNvTh, giuTh, false);
         thanDong.innerHTML = '';
         const tieuDe = che === 'xem' ? `${tenPhieu(loaiPhieu)} ${r.soChungTu}` : che === 'sua' ? `Sửa ${tenPhieu(loaiPhieu).toLowerCase()} ${r.soChungTu}` : `Thêm ${tenPhieu(loaiPhieu).toLowerCase()}`;
         $('#tieu-de-hop-phieu-quy').textContent = tieuDe;
+        // Loại phiếu của chứng từ tự sinh (VD Mua hàng) không có trong danh sách chọn: thêm tạm để hiển thị đúng.
+        const oLoaiPhieu = form.elements.loaiPhieu;
+        $$('option[data-tam]', oLoaiPhieu).forEach(x => x.remove());
+        if (r?.loaiPhieu && ![...oLoaiPhieu.options].some(x => x.value === r.loaiPhieu)) { const op = new Option(r.loaiPhieu, r.loaiPhieu); op.dataset.tam = ''; oLoaiPhieu.add(op); }
+        oLoaiPhieu.value = r?.loaiPhieu || 'Khác';
         if (r) {
             form.elements.soChungTu.value = che === 'nhan-ban' ? '' : r.soChungTu;
-            form.elements.ngay.value = ngayLocal(che === 'nhan-ban' ? null : r.ngay);
+            form.elements.ngay.value = che === 'nhan-ban' ? homNay() : ngayIso(r.ngay);
             form.elements.doiTuong.value = r.doiTuong;
             form.elements.lyDo.value = r.lyDo;
             form.elements.theNganHangId.value = r.theId ?? '';
-            r.chiTiet.forEach(c => themDong(c));
+            r.chiTiet.forEach(c => themDong({ ...c, mucId: c.mucId ?? dl.muc.find(m => m.loai === loaiPhieu && m.ten === c.mucThuChi)?.id }));
         } else {
-            form.elements.ngay.value = ngayLocal();
-            themDong({ mucThuChi: loaiPhieu === 'Thu' ? 'Thu khác' : 'Chi khác' });
+            form.elements.ngay.value = homNay();
+            themDong();
         }
+        $('[data-qtp-ten-doi-tuong]', form).value = nvTheoId(oNvDt.value)?.ten || '';
+        $('[data-qtp-ten-nv]', form).value = nvTheoId(oNvTh.value)?.ten || '';
+        form.elements.ngay.max = homNay();
+        window.EnkaPopup.mo('hop-phieu-quy');
+        await window.EnkaDiaChi?.dat(khungDiaChi, r ? { maTinh: r.maTinh, maXa: r.maXa, tenXa: r.tenXa, duongPho: r.duongPho } : {});
         if (che === 'them' || che === 'nhan-ban') {
             try { form.elements.soChungTu.value = (await getJson(`/QuyTien/SoMoi?quy=${maQuy}&loai=${loaiPhieu}`)).so; } catch { }
         }
         const xem = che === 'xem';
         form.querySelectorAll('input, select').forEach(o => { o.disabled = xem; });
-        $('[data-qtp-them-dong]', form).hidden = xem;
+        $$('[data-qtp-ten-doi-tuong], [data-qtp-ten-nv]', form).forEach(o => { o.disabled = false; });
+        oNvTh.disabled = xem || !dl.laQuanLy;
+        const oXa = khungDiaChi.querySelector('[data-dc-xa-chu]');
+        if (!xem) oXa.disabled = !khungDiaChi.querySelector('[data-dc-tinh]').value;
+        $('[data-qtp-them-dong]', form).hidden = $('[data-qtp-xoa-dong-chon]', form).hidden = xem;
         $$('[data-qtp-xoa-dong]', form).forEach(b => { b.hidden = xem; });
         $('[data-qtp-cat]', form).hidden = $('[data-qtp-cat-them]', form).hidden = xem;
+        if (traNo) {
+            thanDong.querySelectorAll('input, select').forEach(o => { o.disabled = true; });
+            $('[data-qtp-them-dong]', form).hidden = $('[data-qtp-xoa-dong-chon]', form).hidden = true;
+            $$('[data-qtp-xoa-dong]', form).forEach(b => { b.hidden = true; });
+            $('[data-qtp-cat-them]', form).hidden = true;
+            form.elements.loaiPhieu.disabled = form.elements.theNganHangId.disabled = true;
+        }
         $('[data-qtp-sua]', form).hidden = !(xem && r && !r.tuDong);
         $('[data-qtp-chu-dong]', form).textContent = xem ? 'Đóng' : 'Hủy bỏ';
+        const nguoiLap = $('[data-qtp-nguoi-lap]', form);
+        nguoiLap.hidden = !(r && (che === 'xem' || che === 'sua') && r.nguoiLap);
+        nguoiLap.textContent = r?.nguoiLap ? `Người lập: ${r.nguoiLap}` : '';
         const chuY = $('[data-qtp-chu-y]', form);
-        chuY.hidden = !(r?.tuDong);
-        chuY.textContent = r?.tuDong ? 'Chứng từ do Thu ngân lập khi thu / hoàn tiền đặt cọc nên chỉ xem được ở đây.' : '';
-        window.EnkaPopup.mo('hop-phieu-quy');
-        if (!xem) setTimeout(() => form.elements.lyDo.focus(), 60);
+        chuY.hidden = !tuDong && !traNo;
+        chuY.textContent = traNo
+            ? `Phiếu chi trả nợ NCC${r.traNoCho ? ` cho ${r.traNoCho}` : ''}${r.diaChiTuDo ? `; địa chỉ: ${r.diaChiTuDo}` : ''}. Chỉ sửa được thông tin chung; muốn đổi số tiền hãy xóa phiếu rồi trả nợ lại ở Mua hàng › Trả nợ.`
+            : !tuDong ? '' : r?.loaiPhieu === 'Mua hàng'
+            ? 'Phiếu chi sinh từ phiếu nhập hàng (thanh toán ngay) nên chỉ xem được ở đây. Sửa / xóa tại Mua hàng › Nhập hàng.'
+            : 'Chứng từ do Thu ngân lập khi thu / hoàn tiền đặt cọc nên chỉ xem được ở đây.';
+        capNhatDong();
+        if (!xem) setTimeout(() => (dtNv && !oNvDt.value ? oNvDt : form.elements.lyDo).focus(), 60);
     }
     $('[data-qtp-sua]', form).addEventListener('click', () => { if (dongChon) moPhieu(dongChon, 'sua'); });
 
@@ -237,7 +334,8 @@
     nut('xoa').addEventListener('click', () => {
         if (!dongChon || dongChon.tuDong) return;
         const r = dongChon;
-        window.moXacNhanNghiepVu(`Xóa ${tenPhieu(r.loai).toLowerCase()} ${r.soChungTu} (${tien(r.soTien)}đ)?`, async () => {
+        const canhBaoTraNo = r.loaiPhieu === LOAI_TRA_NO && r.traNoCho ? ` Nợ nhà cung cấp của ${r.traNoCho} sẽ được cộng lại.` : '';
+        window.moXacNhanNghiepVu(`Xóa ${tenPhieu(r.loai).toLowerCase()} ${r.soChungTu} (${tien(r.soTien)}đ)?${canhBaoTraNo}`, async () => {
             const fd = new FormData();
             fd.append('id', r.khoa.slice(1));
             fd.append('__RequestVerificationToken', window.EnkaUtil.layToken());
@@ -252,24 +350,36 @@
     function baoLoi(nd, o) { thongBao(nd, 'loi'); if (o) { o.classList.add('co-loi'); o.focus(); } return null; }
     function docPhieu() {
         form.querySelectorAll('.co-loi').forEach(x => x.classList.remove('co-loi'));
+        const laChi = loaiPhieu === 'Chi';
         const so = form.elements.soChungTu.value.trim().toUpperCase();
-        if (!so) return baoLoi('Số chứng từ là bắt buộc.', form.elements.soChungTu);
+        if (!so) return baoLoi(`Số phiếu ${laChi ? 'chi' : 'thu'} là bắt buộc.`, form.elements.soChungTu);
         if (!/^[A-Z0-9_./-]{1,20}$/.test(so)) return baoLoi('Số chứng từ chỉ gồm chữ không dấu, chữ số và - _ . / (tối đa 20 ký tự).', form.elements.soChungTu);
-        if (!form.elements.ngay.value) return baoLoi('Ngày chứng từ là bắt buộc.', form.elements.ngay);
-        if (!form.elements.lyDo.value.trim()) return baoLoi('Lý do là bắt buộc.', form.elements.lyDo);
+        if (!form.elements.ngay.value) return baoLoi(`Ngày ${laChi ? 'chi' : 'thu'} tiền là bắt buộc.`, form.elements.ngay);
+        if (form.elements.ngay.value > homNay()) return baoLoi(`Ngày ${laChi ? 'chi' : 'thu'} tiền không được ở tương lai.`, form.elements.ngay);
+        const dtNv = !$('[data-qtp-dt-nv]', form).hidden;
+        if (dtNv && !oNvDt.value) return baoLoi('Phiếu chi cần chọn Đối tượng (nhân viên nhận tiền).', oNvDt);
+        const loiDc = window.EnkaDiaChi?.kiemTra(khungDiaChi, false);
+        if (loiDc) return baoLoi(loiDc, khungDiaChi.querySelector('.co-loi'));
+        if (!form.elements.lyDo.value.trim()) return baoLoi(`Lý do ${laChi ? 'chi' : 'thu'} là bắt buộc.`, form.elements.lyDo);
+        if (!oNvTh.value) return baoLoi(`Hãy chọn nhân viên ${laChi ? 'chi' : 'thu'}.`, oNvTh);
         if (dl.laTienGui && !form.elements.theNganHangId.value) return baoLoi('Hãy chọn tài khoản ngân hàng.', form.elements.theNganHangId);
         const dong = [];
         for (const [i, tr] of [...thanDong.rows].entries()) {
-            const dg = tr.querySelector('[name=dienGiai]'), st = tr.querySelector('[name=soTien]'), muc = tr.querySelector('[name=mucThuChi]');
+            const dg = tr.querySelector('[name=dienGiai]'), st = tr.querySelector('[name=soTien]'), muc = tr.querySelector('[name=mucThuChiId]');
             if (!dg.value.trim() && !docSo(st.value)) continue;
             if (!dg.value.trim()) return baoLoi(`Dòng ${i + 1}: diễn giải là bắt buộc.`, dg);
             if (docSo(st.value) <= 0) return baoLoi(`Dòng ${i + 1}: số tiền phải lớn hơn 0.`, st);
-            dong.push({ dienGiai: dg.value.trim(), soTien: docSo(st.value), mucThuChi: muc.value.trim() });
+            if (!muc.value) return baoLoi(`Dòng ${i + 1}: chọn mục ${laChi ? 'chi' : 'thu'}.`, muc);
+            dong.push({ dienGiai: dg.value.trim(), soTien: docSo(st.value), mucThuChiId: Number(muc.value) });
         }
         if (!dong.length) return baoLoi('Phiếu cần ít nhất một dòng chi tiết.', thanDong.querySelector('[name=dienGiai]'));
+        const dc = window.EnkaDiaChi?.giaTri(khungDiaChi) || {};
         return {
-            id: idPhieu, quy: maQuy, loai: loaiPhieu, ngay: form.elements.ngay.value, soChungTu: so, doiTuong: form.elements.doiTuong.value.trim(),
-            lyDo: form.elements.lyDo.value.trim(), theNganHangId: dl.laTienGui ? Number(form.elements.theNganHangId.value) : null, dong
+            id: idPhieu, quy: maQuy, loai: loaiPhieu, loaiPhieu: form.elements.loaiPhieu.value, ngay: form.elements.ngay.value, soChungTu: so,
+            doiTuongNhanVienId: dtNv ? Number(oNvDt.value) : null, doiTuong: dtNv ? '' : form.elements.doiTuong.value.trim(),
+            diaChiMaTinh: dc.maTinh, diaChiMaXa: dc.maXa, diaChiDuongPho: dc.duongPho,
+            lyDo: form.elements.lyDo.value.trim(), nhanVienThucHienId: Number(oNvTh.value),
+            theNganHangId: dl.laTienGui ? Number(form.elements.theNganHangId.value) : null, dong
         };
     }
     form.addEventListener('submit', e => {
@@ -279,7 +389,10 @@
         if (!p) return;
         const vaThem = e.submitter?.value === 'true';
         const tong = p.dong.reduce((s, d) => s + d.soTien, 0);
-        window.moXacNhanNghiepVu(`${idPhieu ? 'Lưu thay đổi' : 'Thêm'} ${tenPhieu(loaiPhieu).toLowerCase()} ${p.soChungTu}: ${tien(tong)}đ${vaThem ? ' rồi thêm phiếu tiếp theo' : ''}?`, async () => {
+        const nguoi = nvTheoId(p.nhanVienThucHienId)?.ten || '';
+        const dt = p.doiTuongNhanVienId ? nvTheoId(p.doiTuongNhanVienId)?.ten : p.doiTuong;
+        window.moXacNhanNghiepVu(`${idPhieu ? 'Lưu thay đổi' : 'Thêm'} ${tenPhieu(loaiPhieu).toLowerCase()} ${p.soChungTu}: ${tien(tong)}đ`
+            + `${dt ? `, đối tượng ${dt}` : ''}, nhân viên ${loaiPhieu === 'Chi' ? 'chi' : 'thu'} ${nguoi}${vaThem ? ' rồi thêm phiếu tiếp theo' : ''}?`, async () => {
             const fd = new FormData();
             fd.append('duLieu', JSON.stringify(p));
             fd.append('__RequestVerificationToken', window.EnkaUtil.layToken());

@@ -1,0 +1,14 @@
+/* Ô địa chỉ dùng chung: Tỉnh/TP · Phường/Xã (gợi ý) · Số nhà, đường phố */
+.enka-dia-chi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); gap: 6px; width: 100%; min-width: 0; }
+.enka-dia-chi select, .enka-dia-chi input { width: 100%; min-height: 28px; padding: 3px 8px; border: 1px solid #b9c4cb; border-radius: 2px; background: #fff; font: inherit; font-size: 13px; }
+.enka-dia-chi select:focus, .enka-dia-chi input:focus { border-color: #0972b8; outline: none; box-shadow: 0 0 0 2px rgba(9, 114, 184, .15); }
+.enka-dia-chi input:disabled, .enka-dia-chi select:disabled { background: #f1f4f6; color: #6b7a83; }
+.enka-dia-chi .co-loi { border-color: #d9534f !important; background: #fff6f5 !important; }
+.enka-dc-xa { position: relative; min-width: 0; }
+.enka-dc-ds { position: absolute; z-index: 30; top: calc(100% + 2px); left: 0; right: 0; max-height: 240px; margin: 0; padding: 2px 0; overflow: auto; list-style: none; border: 1px solid #b9c4cb; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
+.enka-dc-ds[hidden] { display: none; }
+.enka-dc-ds li { padding: 5px 9px; font-size: 13px; cursor: pointer; }
+.enka-dc-ds li.dang-chon, .enka-dc-ds li[data-ma]:hover { background: #e2f0fb; }
+.enka-dc-ds li.ngung { color: #8b979e; }
+.enka-dc-ds li.trong { color: #7a8a93; cursor: default; }
+@media (max-width: 760px) { .enka-dia-chi { grid-template-columns: minmax(0, 1fr); } }

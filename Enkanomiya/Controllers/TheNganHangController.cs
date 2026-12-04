@@ -130,6 +130,14 @@ public class TheNganHangController(NhaHangDbContext db, IWebHostEnvironment moiT
             this.BaoLoi($"Không xóa được \"{the.Ten}\" vì đã có {soGiaoDich} giao dịch. Hãy dùng Ngừng dùng để ẩn khỏi màn hình thu tiền.");
             return VeTrang(id);
         }
+        // Tài khoản đã nhập số dư ban đầu thì không xóa (sổ tiền gửi đang dùng số dư đó).
+        var soDu = await db.SoDuBanDaus.Where(x => x.TheNganHangId == id).ToListAsync();
+        if (soDu.Any(x => x.SoTien != 0))
+        {
+            this.BaoLoi($"Không xóa được \"{the.Ten}\" vì đã có số dư ban đầu {soDu.Sum(x => x.SoTien).ToString("#,##0", new System.Globalization.CultureInfo("vi-VN"))} đ. Hãy về 0 ở Thiết lập hệ thống › Nhập số dư ban đầu, hoặc dùng Ngừng dùng.");
+            return VeTrang(id);
+        }
+        db.SoDuBanDaus.RemoveRange(soDu);
         db.TheNganHangs.Remove(the);
         KhoUtil.GhiNhatKy(db, NhanVienId, "QuyTien", $"Xóa thẻ/tài khoản ngân hàng \"{the.Ten}\" ({the.Ma})");
         await db.SaveChangesAsync();

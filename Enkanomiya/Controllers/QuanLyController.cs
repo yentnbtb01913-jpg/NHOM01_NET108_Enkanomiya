@@ -1,21 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using QuanLyNhaHangMVC.DAL;
 using QuanLyNhaHangMVC.Data;
 using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Util;
 using QuanLyNhaHangMVC.Util.BangDuLieu;
+using QuanLyNhaHangMVC.Util.BaoCao;
 using System.Globalization;
 namespace QuanLyNhaHangMVC.Controllers;
 [Authorize(Roles="QuanLy")]
 public class QuanLyController(NhaHangDbContext db):CoSoController
 {
-    private static readonly string[] CacLoaiBaoCao =
-    [
-        "DoanhThuThoiGian", "DoanhThuMatHang", "DoanhThuKhuVuc",
-        "SoLuongKhach", "ThuTheoPhuongThuc", "ThuChiThoiGian"
-    ];
-
     // Hiển thị trang tổng quan hoặc danh sách theo vai trò đang đăng nhập.
     // Trang Tổng quan: số liệu ban đầu được nhúng sẵn vào trang, các khối tự tải lại qua DuLieuTongQuan.
     public async Task<IActionResult> Index()
@@ -99,11 +95,11 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
             matHang = matHang.Select(d => new { nhan = d.Nhan, giaTri = d.GiaTri })
         };
     }
-    // Báo cáo lấy số liệu từ chứng từ đã có; không có báo cáo kho trong phạm vi hệ thống này.
+    // Báo cáo lấy số liệu từ chứng từ đã có. Chọn báo cáo ở menu Báo cáo (bảng lớn); tiền chi chỉ lấy từ Phiếu chi.
     public async Task<IActionResult> BaoCao(string loai = "DoanhThuThoiGian", DateTime? tuNgay = null,
         DateTime? denNgay = null, string? ky = "ThangNay")
     {
-        if (!CacLoaiBaoCao.Contains(loai, StringComparer.Ordinal)) loai = "DoanhThuThoiGian";
+        if (!BaoCaoUtil.HopLe(loai)) loai = "DoanhThuThoiGian";
         var khoangNgay = ChuanHoaKhoangNgay(tuNgay, denNgay, ky);
         if (khoangNgay.Den < khoangNgay.Tu)
         {
@@ -116,7 +112,9 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         ViewBag.Ky = khoangNgay.Ky;
         ViewBag.TuNgay = khoangNgay.Tu;
         ViewBag.DenNgay = khoangNgay.Den;
-        ViewBag.BangBaoCao = TaoBangBaoCao(loai, duLieu);
+        ViewBag.BangBaoCao = TaoBang(loai, duLieu, khoangNgay.Tu, khoangNgay.Den);
+        ViewBag.TomTat = TomTatBaoCao(loai, duLieu);
+        ViewBag.BieuDo = TaoBieuDo(loai, khoangNgay.Tu, khoangNgay.Den);
         return View();
     }
 
@@ -125,52 +123,88 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> XuatBaoCaoExcel(string loai = "DoanhThuThoiGian", DateTime? tuNgay = null,
         DateTime? denNgay = null, string? ky = "ThangNay")
     {
-        if (!CacLoaiBaoCao.Contains(loai, StringComparer.Ordinal)) return BadRequest("Loại báo cáo không hợp lệ.");
+        if (!BaoCaoUtil.HopLe(loai)) return BadRequest("Loại báo cáo không hợp lệ.");
         var khoangNgay = ChuanHoaKhoangNgay(tuNgay, denNgay, ky);
         if (khoangNgay.Den < khoangNgay.Tu) return BadRequest("Khoảng ngày không hợp lệ.");
 
-        var bang = TaoBangBaoCao(loai, await LayDuLieuBaoCaoAsync(khoangNgay.Tu, khoangNgay.Den));
+        var bang = TaoBang(loai, await LayDuLieuBaoCaoAsync(khoangNgay.Tu, khoangNgay.Den), khoangNgay.Tu, khoangNgay.Den);
         var tep = ExcelUtil.TaoBang("BaoCao", bang.CacCot.Select(x => x.TieuDe).ToArray(),
             bang.CacDong.Select(x => x.GiaTri.ToArray()));
         return File(tep, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"Enkanomiya_{loai}_{khoangNgay.Tu:yyyyMMdd}_{khoangNgay.Den:yyyyMMdd}.xlsx");
     }
 
-    // Mẫu chỉ phục vụ nhập chi phí. Doanh thu và hóa đơn luôn phải được sinh từ luồng bán hàng.
-    [HttpGet]
-    public IActionResult TaiMauNhapExcelBaoCao() => File(ExcelUtil.TaoMauChiPhi(),
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Enkanomiya_MauNhapChiPhi.xlsx");
-
-    // Nhập tất cả dòng chi phí trong một giao dịch để bảng báo cáo không bị thêm dở dang.
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> NhapExcelBaoCao(IFormFile tepExcel, string loai = "ThuChiThoiGian",
-        DateTime? tuNgay = null, DateTime? denNgay = null, string? ky = "TuChon")
+    // ===================== TỔNG HỢP BÁO CÁO =====================
+    // Một trang gộp mọi báo cáo theo cùng một kỳ: chỉ số chính + phần đầu của từng báo cáo (xem chi tiết ở báo cáo riêng).
+    public async Task<IActionResult> TongHopBaoCao(DateTime? tuNgay = null, DateTime? denNgay = null, string? ky = "ThangNay")
     {
-        List<ExcelUtil.DongChiPhi> cacDong;
-        try { cacDong = await ExcelUtil.DocChiPhiAsync(tepExcel); }
-        catch (Exception ex) when (ex is ArgumentException or InvalidDataException)
+        var khoangNgay = ChuanHoaKhoangNgay(tuNgay, denNgay, ky);
+        if (khoangNgay.Den < khoangNgay.Tu)
         {
-            this.BaoLoi(ex.Message);
-            return ChuyenVeBaoCao(loai, tuNgay, denNgay, ky);
+            this.BaoLoi("Khoảng ngày không hợp lệ.");
+            return RedirectToAction(nameof(TongHopBaoCao));
         }
-
-        if (cacDong.Count == 0)
-        {
-            this.BaoLoi("File không có dòng chi phí để nhập.");
-            return ChuyenVeBaoCao(loai, tuNgay, denNgay, ky);
-        }
-
-        await using var giaoDich = await db.Database.BeginTransactionAsync();
-        foreach (var dong in cacDong)
-            db.ChiPhis.Add(new ChiPhi { Ngay = dong.Ngay, Ten = dong.NoiDung[..Math.Min(dong.NoiDung.Length, 120)], SoTien = dong.SoTien });
-        await db.SaveChangesAsync();
-        await giaoDich.CommitAsync();
-        this.ThanhCong($"Đã nhập {cacDong.Count} khoản chi phí từ Excel.");
-        return ChuyenVeBaoCao("ThuChiThoiGian", tuNgay, denNgay, ky);
+        var duLieu = await LayDuLieuBaoCaoAsync(khoangNgay.Tu, khoangNgay.Den);
+        ViewBag.Ky = khoangNgay.Ky;
+        ViewBag.TuNgay = khoangNgay.Tu;
+        ViewBag.DenNgay = khoangNgay.Den;
+        ViewBag.ChiSo = ChiSoTongHop(duLieu);
+        ViewBag.CacBang = BaoCaoUtil.CacBaoCao.Select(x => (x, TaoBang(x.Ma, duLieu, khoangNgay.Tu, khoangNgay.Den), TomTatBaoCao(x.Ma, duLieu))).ToList();
+        return View();
     }
 
-    private RedirectToActionResult ChuyenVeBaoCao(string loai, DateTime? tuNgay, DateTime? denNgay, string? ky) =>
-        RedirectToAction(nameof(BaoCao), new { loai, tuNgay, denNgay, ky });
+    // Excel nhiều trang: trang "Tổng hợp" (chỉ số chính) + mỗi báo cáo một trang.
+    [HttpGet]
+    public async Task<IActionResult> XuatTongHopExcel(DateTime? tuNgay = null, DateTime? denNgay = null, string? ky = "ThangNay")
+    {
+        var khoangNgay = ChuanHoaKhoangNgay(tuNgay, denNgay, ky);
+        if (khoangNgay.Den < khoangNgay.Tu) return BadRequest("Khoảng ngày không hợp lệ.");
+        var duLieu = await LayDuLieuBaoCaoAsync(khoangNgay.Tu, khoangNgay.Den);
+        var cacTrang = new List<(string, string[], IEnumerable<string[]>)>
+        {
+            ("Tổng hợp", ["Chỉ số", "Giá trị"],
+                new[] { new[] { "Kỳ báo cáo", $"{khoangNgay.Tu:dd/MM/yyyy} - {khoangNgay.Den:dd/MM/yyyy}" } }
+                    .Concat(ChiSoTongHop(duLieu).Select(x => new[] { x.Ten, x.GiaTri })))
+        };
+        foreach (var bc in BaoCaoUtil.CacBaoCao)
+        {
+            var bang = TaoBang(bc.Ma, duLieu, khoangNgay.Tu, khoangNgay.Den);
+            cacTrang.Add((bc.Ten, bang.CacCot.Select(x => x.TieuDe).ToArray(), bang.CacDong.Select(x => x.GiaTri.ToArray())));
+        }
+        return File(ExcelUtil.TaoNhieuBang(cacTrang), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Enkanomiya_TongHopBaoCao_{khoangNgay.Tu:yyyyMMdd}_{khoangNgay.Den:yyyyMMdd}.xlsx");
+    }
+
+    public sealed record ChiSoBaoCao(string Ten, string GiaTri, string? Phu = null, string? Mau = null);
+
+    private static List<ChiSoBaoCao> ChiSoTongHop(DuLieuBaoCao d)
+    {
+        var hoaDon = d.HoaDons.Where(x => x.TrangThai == "Đã thanh toán").ToList();
+        var doanhThu = hoaDon.Sum(x => x.PhaiThu);
+        var thuKhac = d.PhieuQuy.Where(x => x.Loai == "Thu").Sum(x => x.SoTien);
+        var chi = d.PhieuQuy.Where(x => x.Loai == "Chi").Sum(x => x.SoTien);
+        var soKhach = d.DonHangs.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.SoNguoi);
+        return
+        [
+            new("Doanh thu", Tien(doanhThu) + " đ", $"{hoaDon.Count:N0} hóa đơn đã thanh toán", "xanh"),
+            new("Lượt khách", soKhach.ToString("N0"), hoaDon.Count == 0 ? null : $"Bình quân {Tien(Math.Round(doanhThu / Math.Max(1, hoaDon.Count)))} đ / hóa đơn"),
+            new("Tổng thu", Tien(doanhThu + thuKhac) + " đ", $"Hóa đơn {Tien(doanhThu)} + thu khác {Tien(thuKhac)}"),
+            new("Tổng chi (phiếu chi)", Tien(chi) + " đ", $"{d.PhieuQuy.Count(x => x.Loai == "Chi"):N0} phiếu chi", "cam"),
+            new("Chênh lệch thu - chi", Tien(doanhThu + thuKhac - chi) + " đ", "Không phải lợi nhuận theo giá vốn", doanhThu + thuKhac - chi < 0 ? "do" : "xanh"),
+        ];
+    }
+
+    // Ô tóm tắt trên đầu báo cáo (Chi phí theo mục: mỗi mục một ô, bấm để lọc bảng).
+    private static List<ChiSoBaoCao> TomTatBaoCao(string loai, DuLieuBaoCao d)
+    {
+        if (loai != "ChiPhiTheoMuc") return [];
+        var dong = DongChiPhi(d);
+        var tong = dong.Sum(x => x.SoTien);
+        return dong.GroupBy(x => x.Muc).OrderByDescending(x => x.Sum(y => y.SoTien))
+            .Select(g => new ChiSoBaoCao(g.Key, Tien(g.Sum(x => x.SoTien)) + " đ",
+                $"{g.Select(x => x.PhieuId).Distinct().Count():N0} phiếu · {(tong == 0 ? 0 : g.Sum(x => x.SoTien) * 100 / tong):0.#}%"))
+            .ToList();
+    }
 
     private static (DateTime Tu, DateTime Den, string Ky) ChuanHoaKhoangNgay(DateTime? tuNgay, DateTime? denNgay, string? ky)
     {
@@ -185,6 +219,9 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     private async Task<DuLieuBaoCao> LayDuLieuBaoCaoAsync(DateTime tu, DateTime den)
     {
         var denSau = den.AddDays(1);
+        var cas = await db.CaLamViecs.AsNoTracking().Include(x => x.NhanVien)
+            .Where(x => x.MoLuc >= tu && x.MoLuc < denSau).OrderBy(x => x.MoLuc).ToListAsync();
+        var idCa = cas.Select(x => x.Id).ToList();
         return new DuLieuBaoCao(
             await db.HoaDons.Include(x => x.DonHang).ThenInclude(x => x.BanAn)
                 .Where(x => x.LapLuc >= tu && x.LapLuc < denSau).OrderBy(x => x.LapLuc).ToListAsync(),
@@ -192,7 +229,109 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
                 .Where(x => x.DonHang.TaoLuc >= tu && x.DonHang.TaoLuc < denSau).ToListAsync(),
             await db.DonHangs.Where(x => x.TaoLuc >= tu && x.TaoLuc < denSau).ToListAsync(),
             await db.ThuTiens.Where(x => x.TaoLuc >= tu && x.TaoLuc < denSau).ToListAsync(),
-            await db.ChiPhis.Where(x => x.Ngay >= tu && x.Ngay < denSau).ToListAsync());
+            // Phiếu thu / phiếu chi (Quỹ tiền) — nguồn duy nhất của thu khác và tiền chi.
+            await db.GiaoDichQuys.AsNoTracking().Include(x => x.ChiTiets)
+                .Where(x => x.Ngay >= tu && x.Ngay < denSau).OrderBy(x => x.Ngay).ThenBy(x => x.Id).ToListAsync(),
+            await db.MucThuChis.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Ten),
+            cas,
+            idCa.Count == 0 ? [] : await db.ThuTiens.AsNoTracking().Where(x => x.CaLamViecId != null && idCa.Contains(x.CaLamViecId.Value)).ToListAsync());
+    }
+
+    private sealed record DongChiPhiBaoCao(int PhieuId, DateTime Ngay, string SoChungTu, string Muc, string DienGiai, string Quy, string DoiTuong, decimal SoTien);
+
+    // Mỗi dòng chi tiết của phiếu chi thành một dòng báo cáo; phiếu không có chi tiết lấy nội dung phiếu.
+    private static List<DongChiPhiBaoCao> DongChiPhi(DuLieuBaoCao d)
+    {
+        var kq = new List<DongChiPhiBaoCao>();
+        foreach (var p in d.PhieuQuy.Where(x => x.Loai == "Chi"))
+        {
+            var so = p.SoChungTu ?? $"PC{p.Id:00000}";
+            if (p.ChiTiets.Count == 0)
+            {
+                kq.Add(new(p.Id, p.Ngay, so, "Chưa phân mục", p.NoiDung, p.Quy, p.DoiTuong ?? "", p.SoTien));
+                continue;
+            }
+            foreach (var ct in p.ChiTiets)
+            {
+                var muc = ct.MucThuChiId is int id && d.MucThuChi.TryGetValue(id, out var ten) ? ten
+                    : string.IsNullOrWhiteSpace(ct.MucThuChi) ? "Chưa phân mục" : ct.MucThuChi!.Trim();
+                kq.Add(new(p.Id, p.Ngay, so, muc, string.IsNullOrWhiteSpace(ct.DienGiai) ? p.NoiDung : ct.DienGiai, p.Quy, p.DoiTuong ?? "", ct.SoTien));
+            }
+        }
+        return kq;
+    }
+
+    // Lab 6 – Bài 2: "Doanh thu theo thời gian" và "Doanh thu theo món ăn" lấy số liệu từ 2 stored procedure (ThongKeDAL).
+    // CSDL chưa có thủ tục (nâng cấp cấu trúc lỗi) thì dùng cách tính cũ trên dữ liệu đã nạp để báo cáo không bị gián đoạn.
+    private BangDuLieuCauHinh TaoBang(string loai, DuLieuBaoCao duLieu, DateTime tu, DateTime den)
+    {
+        try
+        {
+            if (loai == "DoanhThuThoiGian")
+            {
+                var ds = ThongKeDAL.LayDoanhThuTheoNgay(tu, den);
+                return new BangDuLieuCauHinh
+                {
+                    Id = "bang-bao-cao", CacCot = [Cot("Ngày"), Cot("Số hóa đơn", "phai"), Cot("Doanh thu", "phai")],
+                    CacDong = ds.Select(x => Dong(x.Ngay.ToString("dd/MM/yyyy"), x.SoHoaDon.ToString("N0"), Tien(x.DoanhThu))).ToList(),
+                    ChuThich = $"Tổng: {ds.Sum(x => x.SoHoaDon):N0} hóa đơn đã thanh toán, doanh thu {Tien(ds.Sum(x => x.DoanhThu))} đ."
+                };
+            }
+            if (loai == "DoanhThuMatHang")
+            {
+                var ds = ThongKeDAL.LayMonBanChay(tu, den, null);
+                var nhom = ds.Select(x => x.Nhom).Where(x => x.Length > 0).Distinct().OrderBy(x => x).ToArray();
+                return new BangDuLieuCauHinh
+                {
+                    Id = "bang-bao-cao",
+                    CacCot = [Cot("Hạng", "phai"), Cot("Mã món"), Cot("Tên món"), Cot("Nhóm thực đơn", "trai", nhom), Cot("Số lượng", "phai"), Cot("Doanh thu", "phai")],
+                    CacDong = ds.Select((x, i) => Dong((i + 1).ToString(), x.MaMon, x.Ten, x.Nhom, x.TongSoLuong.ToString("N0"), Tien(x.DoanhThu))).ToList(),
+                    ChuThich = "Sắp xếp theo số lượng bán giảm dần: món bán chạy nhất ở trên cùng."
+                };
+            }
+        }
+        catch (Exception loi) when (loi is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
+        {
+            HttpContext.RequestServices.GetService<ILogger<QuanLyController>>()?.LogWarning(loi, "Không gọi được stored procedure thống kê, dùng cách tính cũ.");
+        }
+        return TaoBangBaoCao(loai, duLieu);
+    }
+
+    // Lab 6 – Bài 3: dữ liệu biểu đồ cho 2 báo cáo thống kê (vẽ bằng wwwroot/util/bieu-do/bieu-do.js, không dùng thư viện ngoài).
+    private object? TaoBieuDo(string loai, DateTime tu, DateTime den)
+    {
+        try
+        {
+            if (loai == "DoanhThuMatHang")
+            {
+                var top5 = ThongKeDAL.LayMonBanChay(tu, den, 5);
+                return new
+                {
+                    kieu = "cot", tieuDe = "Top 5 món bán chạy", phuDe = $"theo số lượng · {tu:dd/MM/yyyy} – {den:dd/MM/yyyy}", donVi = "phần",
+                    diem = top5.Select(x => new { nhan = x.Ten, giaTri = x.TongSoLuong, chu = $"{x.TongSoLuong:N0} {x.DonVi} · {Tien(x.DoanhThu)} đ" })
+                };
+            }
+            if (loai == "DoanhThuThoiGian")
+            {
+                var theoNgay = ThongKeDAL.LayDoanhThuTheoNgay(tu, den).ToDictionary(x => x.Ngay.Date);
+                // Kỳ ngắn (≤ 62 ngày): vẽ đủ từng ngày, ngày không bán được ghi 0 để thấy rõ ngày trống.
+                var cacNgay = (den - tu).TotalDays <= 62
+                    ? Enumerable.Range(0, (den - tu).Days + 1).Select(i => tu.Date.AddDays(i)).ToList()
+                    : theoNgay.Keys.OrderBy(x => x).ToList();
+                return new
+                {
+                    kieu = "duong", tieuDe = "Doanh thu theo ngày", phuDe = $"hóa đơn đã thanh toán · {tu:dd/MM/yyyy} – {den:dd/MM/yyyy}", donVi = "đ",
+                    diem = cacNgay.Select(n => theoNgay.TryGetValue(n, out var d)
+                        ? new { nhan = n.ToString("dd/MM"), giaTri = d.DoanhThu, chu = $"{n:dd/MM/yyyy}: {Tien(d.DoanhThu)} đ · {d.SoHoaDon} hóa đơn" }
+                        : new { nhan = n.ToString("dd/MM"), giaTri = 0m, chu = $"{n:dd/MM/yyyy}: chưa có hóa đơn" })
+                };
+            }
+        }
+        catch (Exception loi) when (loi is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
+        {
+            HttpContext.RequestServices.GetService<ILogger<QuanLyController>>()?.LogWarning(loi, "Không lấy được dữ liệu biểu đồ thống kê.");
+        }
+        return null;
     }
 
     private static BangDuLieuCauHinh TaoBangBaoCao(string loai, DuLieuBaoCao duLieu)
@@ -241,17 +380,44 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
             foreach (var nhom in duLieu.ThuTiens.GroupBy(x => new { x.PhuongThuc, x.Loai }).OrderBy(x => x.Key.PhuongThuc))
                 dong.Add(Dong(nhom.Key.PhuongThuc, nhom.Key.Loai, nhom.Count().ToString("N0"), Tien(nhom.Sum(x => x.SoTien))));
         }
+        else if (loai == "ChiPhiTheoMuc")
+        {
+            var dsDong = DongChiPhi(duLieu);
+            cot.AddRange([Cot("Ngày"), Cot("Số chứng từ"), Cot("Mục chi", "trai", dsDong.Select(x => x.Muc).Distinct().OrderBy(x => x).ToArray()),
+                Cot("Diễn giải"), Cot("Quỹ", "trai", dsDong.Select(x => x.Quy).Distinct().OrderBy(x => x).ToArray()), Cot("Đối tượng"), Cot("Số tiền", "phai")]);
+            foreach (var x in dsDong.OrderByDescending(x => x.Ngay).ThenByDescending(x => x.PhieuId))
+                dong.Add(Dong(x.Ngay.ToString("dd/MM/yyyy"), x.SoChungTu, x.Muc, x.DienGiai, x.Quy, x.DoiTuong, Tien(x.SoTien)));
+            chuThich = $"Tổng chi: {Tien(dsDong.Sum(x => x.SoTien))} đ. Lấy từ Phiếu chi (Quỹ tiền); mục chi khai báo ở Thiết lập hệ thống › Mục thu/chi.";
+        }
+        else if (loai == "CaThuNgan")
+        {
+            cot.AddRange([Cot("Ca"), Cot("Thu ngân"), Cot("Mở lúc"), Cot("Đóng lúc"), Cot("Tiền đầu ca", "phai"), Cot("Tiền mặt phát sinh", "phai"),
+                Cot("Tiền theo sổ", "phai"), Cot("Tiền thực kiểm", "phai"), Cot("Chênh lệch", "phai"), Cot("Thu chuyển khoản / thẻ", "phai"), Cot("Số giao dịch", "phai")]);
+            foreach (var ca in duLieu.Cas.OrderByDescending(x => x.MoLuc))
+            {
+                // Cùng công thức với Biên bản bàn giao ca của Thu ngân.
+                var gd = duLieu.ThuTienCa.Where(x => x.CaLamViecId == ca.Id).ToList();
+                var tienMat = gd.Where(x => x.PhuongThuc == "Tiền mặt").Sum(x => x.SoTien);
+                var theoSo = ca.TienDauCa + tienMat;
+                var dong_ = ca.DongLuc != null;
+                dong.Add(Dong(ca.TenCa, ca.NhanVien?.HoTen ?? "", ca.MoLuc.ToString("dd/MM/yyyy HH:mm"), dong_ ? ca.DongLuc!.Value.ToString("dd/MM/yyyy HH:mm") : "Đang mở",
+                    Tien(ca.TienDauCa), Tien(tienMat), Tien(theoSo), dong_ ? Tien(ca.TienThucDem) : "", dong_ ? Tien(ca.TienThucDem - theoSo) : "",
+                    Tien(gd.Where(x => x.PhuongThuc != "Tiền mặt").Sum(x => x.SoTien)), gd.Count.ToString("N0")));
+            }
+            chuThich = "Tiền theo sổ = tiền đầu ca + tiền mặt phát sinh; chênh lệch = tiền thực kiểm − tiền theo sổ (chỉ tính khi đã đóng ca).";
+        }
         else
         {
-            cot.AddRange([Cot("Ngày"), Cot("Thu từ hóa đơn", "phai"), Cot("Chi phí", "phai"), Cot("Chênh lệch thu - chi", "phai")]);
-            var ngay = hoaDonDaThanhToan.Select(x => x.LapLuc.Date).Concat(duLieu.ChiPhis.Select(x => x.Ngay.Date)).Distinct().OrderBy(x => x);
+            cot.AddRange([Cot("Ngày"), Cot("Thu từ hóa đơn", "phai"), Cot("Thu khác (phiếu thu)", "phai"), Cot("Tổng thu", "phai"), Cot("Chi (phiếu chi)", "phai"), Cot("Chênh lệch thu - chi", "phai")]);
+            var ngay = hoaDonDaThanhToan.Select(x => x.LapLuc.Date).Concat(duLieu.PhieuQuy.Select(x => x.Ngay.Date)).Distinct().OrderBy(x => x);
             foreach (var giaTriNgay in ngay)
             {
                 var thu = hoaDonDaThanhToan.Where(x => x.LapLuc.Date == giaTriNgay).Sum(x => x.PhaiThu);
-                var chi = duLieu.ChiPhis.Where(x => x.Ngay.Date == giaTriNgay).Sum(x => x.SoTien);
-                dong.Add(Dong(giaTriNgay.ToString("dd/MM/yyyy"), Tien(thu), Tien(chi), Tien(thu - chi)));
+                var thuKhac = duLieu.PhieuQuy.Where(x => x.Loai == "Thu" && x.Ngay.Date == giaTriNgay).Sum(x => x.SoTien);
+                var chi = duLieu.PhieuQuy.Where(x => x.Loai == "Chi" && x.Ngay.Date == giaTriNgay).Sum(x => x.SoTien);
+                dong.Add(Dong(giaTriNgay.ToString("dd/MM/yyyy"), Tien(thu), Tien(thuKhac), Tien(thu + thuKhac), Tien(chi), Tien(thu + thuKhac - chi)));
             }
-            chuThich = "Chênh lệch thu - chi chỉ phản ánh các khoản chi đã ghi nhận; không phải lợi nhuận theo giá vốn.";
+            chuThich = "Tiền chi lấy từ Phiếu chi (Quỹ tiền). Chênh lệch thu - chi không phải lợi nhuận theo giá vốn.";
         }
 
         return new BangDuLieuCauHinh { Id = "bang-bao-cao", CacCot = cot, CacDong = dong, ChuThich = chuThich };
@@ -265,7 +431,8 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     private static string Tien(decimal giaTri) => giaTri.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));
 
     private sealed record DuLieuBaoCao(List<HoaDon> HoaDons, List<ChiTietDon> ChiTiets,
-        List<DonHang> DonHangs, List<ThuTien> ThuTiens, List<ChiPhi> ChiPhis);
+        List<DonHang> DonHangs, List<ThuTien> ThuTiens, List<GiaoDichQuy> PhieuQuy,
+        Dictionary<int, string> MucThuChi, List<CaLamViec> Cas, List<ThuTien> ThuTienCa);
     // Hiển thị danh sách thực đơn và công cụ quản lý.
     public async Task<IActionResult> ThucDon()
     {
@@ -286,10 +453,13 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     [HttpGet]
     public async Task<IActionResult> DuLieuThucDon(int trang = 1, string? maMon = null, string? ten = null,
         string? loaiMon = null, string? nhom = null, string? donVi = null, string? gia = null,
-        string? khuCheBien = null, string? dinhLuong = null, CancellationToken huy = default)
+        string? khuCheBien = null, string? dinhLuong = null, string? ngungBan = "Không", CancellationToken huy = default)
     {
         const int kichThuocTrang = 100;
         var truyVan = db.MonAns.AsNoTracking().Where(x => x.DangBan);
+        // Lọc Ngừng bán như CUKCUK: mặc định chỉ hiện món đang bán.
+        if (ngungBan == "Không") truyVan = truyVan.Where(x => !x.NgungBan);
+        else if (ngungBan == "Có") truyVan = truyVan.Where(x => x.NgungBan);
 
         var maMonDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(maMon);
         var tenDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(ten);
@@ -303,7 +473,10 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         var loaiHopLe = new[] { "Món ăn", "Đồ uống", "Combo", "Khác" };
         if (loaiHopLe.Contains(loaiMon)) truyVan = truyVan.Where(x => x.LoaiMon == loaiMon);
         if (khuCheBien is "Bếp" or "Bar") truyVan = truyVan.Where(x => x.KhuCheBien == khuCheBien);
-        if (dinhLuong == "Công thức") truyVan = truyVan.Where(x => db.DinhLuongMons.Any(d => d.MonAnId == x.Id));
+        // Định lượng NVL như CUKCUK: Đã thiết lập / Chưa thiết lập (chỉ món ăn và đồ uống pha chế mới cần định lượng).
+        if (dinhLuong is "Đã thiết lập" or "Công thức") truyVan = truyVan.Where(x => db.DinhLuongMons.Any(d => d.MonAnId == x.Id));
+        if (dinhLuong == "Chưa thiết lập") truyVan = truyVan.Where(x => (x.LoaiMon == "Món ăn" || (x.LoaiMon == "Đồ uống" && x.LoaiDoUong == "Pha chế"))
+            && !db.DinhLuongMons.Any(d => d.MonAnId == x.Id));
 
         if (!string.IsNullOrWhiteSpace(gia))
         {
@@ -331,8 +504,9 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
             {
                 x.Id, x.Ten, x.MaMon, x.TenNgonNguKhac, x.MaVach, x.Nhom, x.Gia, x.DonVi,
                 x.KhuCheBien, x.LoaiMon, x.LoaiDoUong, x.LoaiCombo, x.MoTa, x.ThuTuHienThi,
-                x.LaMonDacTrung, x.ThayDoiTheoThoiGia, x.KhongHienThiTrenThucDon, x.Anh,
-                coDinhLuong = db.DinhLuongMons.Any(d => d.MonAnId == x.Id)
+                x.LaMonDacTrung, x.ThayDoiTheoThoiGia, x.KhongHienThiTrenThucDon, x.Anh, x.NgungBan,
+                coDinhLuong = db.DinhLuongMons.Any(d => d.MonAnId == x.Id),
+                canDinhLuong = x.LoaiMon == "Món ăn" || (x.LoaiMon == "Đồ uống" && x.LoaiDoUong == "Pha chế")
             }),
             ketQua.TongSo,
             ketQua.Trang,
@@ -365,13 +539,8 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         m.Ten=ten.Trim();m.Nhom=nhom;m.Gia=gia;m.KhuCheBien=khuCheBien;m.DonVi=donVi;
         if(id==0)db.MonAns.Add(m);await db.SaveChangesAsync();TempData["ThongBao"]="Đã lưu món.";return RedirectToAction("ThucDon");
     }
-    // Tra cứu và quản lý danh sách khách hàng.
-    public async Task<IActionResult> KhachHang(string? tim)
-    {
-        var q=db.KhachHangs.AsQueryable();
-        if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ten.Contains(tim)||(x.DienThoai??"").Contains(tim));
-        return View(await q.OrderBy(x=>x.Ten).ToListAsync());
-    }
+    // Đường dẫn cũ: Danh mục › Khách hàng chuyển sang màn hình mới kiểu CUKCUK (KhachHangController).
+    public IActionResult KhachHang(string? tim) => RedirectToAction("Index", "KhachHang");
     [HttpPost,ValidateAntiForgeryToken]
     // Lưu thông tin khách hàng sau kiểm tra dữ liệu.
     public async Task<IActionResult> LuuKhach(int id,string ten,string? sdt,string? diaChi,bool vip)
@@ -379,16 +548,17 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         if(string.IsNullOrWhiteSpace(ten))return BadRequest();
         var k=id==0?new KhachHang():await db.KhachHangs.FindAsync(id);
         if(k==null)return NotFound();
-        k.Ten=ten;k.DienThoai=sdt;k.DiaChi=diaChi;k.VIP=vip;if(id==0)db.KhachHangs.Add(k);
+        k.Ten=ten;k.DienThoai=sdt;k.DiaChi=diaChi;k.VIP=vip;
+        // Khách VIP thuộc nhóm Khách VIP (mã VIP); khách mới tự nhận mã KH000xxx.
+        if(vip)k.NhomKhachHangId=await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.LayIdNhomVipAsync(db);
+        else if(k.NhomKhachHangId!=null&&k.NhomKhachHangId==await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.LayIdNhomVipAsync(db))k.NhomKhachHangId=null;
+        await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.GanMaNeuThieuAsync(db,k);
+        if(id==0)db.KhachHangs.Add(k);
         await db.SaveChangesAsync();TempData["ThongBao"]="Đã lưu thông tin khách hàng.";return RedirectToAction("KhachHang");
     }
     // Hiển thị danh mục và phân quyền nhân viên.
-    public async Task<IActionResult> NhanVien(string? tim)
-    {
-        var q=db.NhanViens.AsQueryable();if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.HoTen.Contains(tim)||x.TenDangNhap.Contains(tim));
-        ViewBag.PhanQuyen = await db.NhanVienVaiTros.ToListAsync();
-        return View(await q.OrderBy(x => x.VaiTro).ThenBy(x => x.HoTen).ToListAsync());
-    }
+    // Đường dẫn cũ: Danh mục › Nhân viên chuyển sang màn hình mới kiểu lưới Thực đơn (NhanVienController).
+    public IActionResult NhanVien(string? tim) => RedirectToAction("Index", "NhanVien");
     [HttpPost,ValidateAntiForgeryToken]
     // Tạo nhân viên và tài khoản sử dụng hệ thống.
     public async Task<IActionResult> ThemNhanVien(string tenDangNhap,string hoTen,string vaiTro,string matKhau)
@@ -439,22 +609,6 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         await db.SaveChangesAsync();
         TempData["ThongBao"]="Đã cập nhật áp dụng khuyến mãi.";
         return RedirectToAction("KhuyenMai");
-    }
-    // Hiển thị danh sách các khoản chi phí hoạt động.
-    public async Task<IActionResult> ChiPhi()=>View(await db.ChiPhis.OrderByDescending(x=>x.Ngay).ToListAsync());
-    [HttpPost,ValidateAntiForgeryToken]
-    // Ghi nhận khoản chi phí hợp lệ.
-    public async Task<IActionResult> ThemChiPhi(string ten,decimal soTien,DateTime ngay)
-    {
-        if(string.IsNullOrWhiteSpace(ten)||soTien<=0)return BadRequest();
-        db.ChiPhis.Add(new ChiPhi
-        {
-            Ten=ten,SoTien=soTien,Ngay=ngay
-        }
-        );
-        await db.SaveChangesAsync();
-        TempData["ThongBao"]="Đã ghi nhận chi phí.";
-        return RedirectToAction("ChiPhi");
     }
     // Hiển thị và đối chiếu các giao dịch quỹ tiền.
     // Trang cũ chuyển sang Quỹ tiền mới (một mục, giống CUKCUK). Dữ liệu thu chi cũ giữ nguyên.

@@ -43,7 +43,11 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
             await db.SaveChangesAsync();
         }
         ViewBag.CauHinhThuNgan=cauHinh;
-        ViewBag.HinhThuc=await TheNganHangUtil.LayHinhThucAsync(db,cauHinh);
+        // Thiết lập hệ thống › Bán hàng: tắt "Thẻ ngân hàng" thì bỏ các nút thẻ khỏi popup Thu tiền.
+        var thietLap=await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.LayAsync(db);
+        ViewBag.ThietLap=thietLap;
+        ViewBag.HinhThuc=(await TheNganHangUtil.LayHinhThucAsync(db,cauHinh))
+            .Where(x=>QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(thietLap,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.NhanThe)||x.PhuongThuc!=TheNganHangUtil.PtThe).ToList();
         ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
         ViewBag.KhuyenMais=await db.KhuyenMais.Where(x=>x.DangApDung).ToListAsync();
         ViewBag.KhachHangs=await db.KhachHangs.OrderBy(x=>x.Ten).ToListAsync();
@@ -92,7 +96,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         await using var giaoDich = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var hoaDon=await db.HoaDons.Include(x=>x.DonHang).FirstOrDefaultAsync(x=>x.DonHangId==id);
         if(hoaDon==null)return BadRequest("Vui lòng lập hóa đơn trước khi thu tiền.");
-        if(hoaDon.TrangThai=="Đã thanh toán")return BadRequest("Hóa đơn đã đóng.");
+        if(hoaDon.TrangThai=="Đã thanh toán"||hoaDon.TrangThai=="Đã hủy")return BadRequest("Hóa đơn đã đóng."); // Lab 6: hóa đơn Quản lý đã hủy cũng coi như đã đóng.
         var conLai=Math.Max(0,hoaDon.PhaiThu-hoaDon.DaThu);
         var allowed=new[]{"Tiền mặt","QR/chuyển khoản"};
         if (!allowed.Contains(phuongThuc)) return BadRequest("Phương thức không hợp lệ.");
@@ -173,6 +177,12 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         if(gui.KhachHangId is int kh&&!await db.KhachHangs.AnyAsync(x=>x.Id==kh))return BadRequest(new{thongBao="Khách hàng không còn tồn tại. Hãy chọn lại."});
         if(gui.KhuyenMaiId is int km&&!await db.KhuyenMais.AnyAsync(x=>x.Id==km&&x.DangApDung))return BadRequest(new{thongBao="Chương trình khuyến mại không còn áp dụng. Hãy chọn lại."});
         if(gui.TienGiamTay<0)return BadRequest(new{thongBao="Giảm giá hóa đơn không được âm."});
+        // Thiết lập hệ thống › Bán hàng: không xuất hóa đơn GTGT / không cho Thu ngân thêm khuyến mại khác.
+        var thietLap=await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.LayAsync(db);
+        if(!QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(thietLap,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.XuatHoaDonGtgt))gui.LayHoaDonGtgt=false;
+        if(!QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(thietLap,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.ThuNganThemKm)
+            &&(gui.TienGiamTay>0||gui.Dong.Any(x=>!string.IsNullOrEmpty(x.KieuGiam)&&don.ChiTiets.Any(d=>d.Id==x.Id&&d.KieuGiam!=x.KieuGiam))))
+            return BadRequest(new{thongBao="Thiết lập hệ thống không cho Thu ngân thêm khuyến mại khác (giảm giá tay, khuyến mại món)."});
         foreach(var g in gui.Dong)
         {
             var d=don.ChiTiets.FirstOrDefault(x=>x.Id==g.Id&&x.TrangThai!="Đã hủy");
@@ -212,12 +222,18 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         try{gui=System.Text.Json.JsonSerializer.Deserialize<ThuTienGui>(duLieu??"",new System.Text.Json.JsonSerializerOptions{PropertyNameCaseInsensitive=true});}
         catch(System.Text.Json.JsonException){gui=null;}
         if(gui==null||gui.Dong.Count==0)return BadRequest(new{thongBao="Hãy chọn ít nhất một hình thức thanh toán."});
+        // Thiết lập hệ thống › Bán hàng: không nhận thẻ ngân hàng; bắt buộc in hóa đơn khi thu tiền.
+        var thietLapThu=await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.LayAsync(db);
+        if(!QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(thietLapThu,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.NhanThe)&&gui.Dong.Any(x=>x.PhuongThuc==TheNganHangUtil.PtThe))
+            return BadRequest(new{thongBao="Nhà hàng không nhận thanh toán bằng thẻ (Thiết lập hệ thống › Bán hàng)."});
+        if(QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(thietLapThu,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatBuocInHoaDon))gui.InHoaDon=true;
         var ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null);
         if(ca==null)return BadRequest(new{thongBao="Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)."});
         var ch=await TheNganHangUtil.LayCauHinhAsync(db);
         await using var giaoDich=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var hoaDon=await db.HoaDons.Include(x=>x.DonHang).FirstOrDefaultAsync(x=>x.DonHangId==id);
         if(hoaDon==null)return BadRequest(new{thongBao="Order chưa có hóa đơn. Hãy tải lại màn hình Tính tiền."});
+        if(hoaDon.TrangThai=="Đã hủy")return BadRequest(new{thongBao="Hóa đơn đã bị Quản lý hủy, không thu tiền được."});
         if(hoaDon.TrangThai=="Đã thanh toán")return BadRequest(new{thongBao="Hóa đơn đã thanh toán xong."});
         var conLai=Math.Max(0,hoaDon.PhaiThu-hoaDon.DaThu);
         var botToiDa=ch.ChoBotTienLe?Math.Min(ch.BotTienLeToiDa,conLai):0;
@@ -298,10 +314,11 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         if(dtSach.Length>0&&!System.Text.RegularExpressions.Regex.IsMatch(dtSach,@"^\+?\d{8,15}$"))return BadRequest(new{thongBao="Số điện thoại gồm 8 đến 15 chữ số."});
         if(dtSach.Length>0&&await db.KhachHangs.AnyAsync(x=>x.DienThoai==dtSach))return BadRequest(new{thongBao=$"Đã có khách hàng dùng số {dtSach}. Hãy tìm theo số điện thoại."});
         var kh=new KhachHang{Ten=tenSach,DienThoai=dtSach.Length==0?null:dtSach};
+        await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.GanMaNeuThieuAsync(db,kh);
         db.KhachHangs.Add(kh);
         KhoUtil.GhiNhatKy(db,NhanVienId,"ThuTien",$"Thêm nhanh khách hàng \"{tenSach}\"");
         await db.SaveChangesAsync();
-        return Json(new{id=kh.Id,ten=kh.Ten,dienThoai=kh.DienThoai??"",ma="KH"+kh.Id.ToString("D6"),thongBao=$"Đã thêm khách hàng \"{kh.Ten}\"."});
+        return Json(new{id=kh.Id,ten=kh.Ten,dienThoai=kh.DienThoai??"",ma=QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.HienThiMa(kh),thongBao=$"Đã thêm khách hàng \"{kh.Ten}\"."});
     }
 
     // Phieu hoa don chinh thuc chi hien thi sau khi thanh toan du.
@@ -312,6 +329,8 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         .FirstOrDefaultAsync(x=>x.DonHangId==id);
         if(h==null)return NotFound();
         ViewBag.TenBan=GhepOrderUtil.NoiSoBan(h.DonHang.BanAn,(await GhepOrderUtil.LayBanGhepAsync(db,[id])).GetValueOrDefault(id));
+        // Tên, địa chỉ, điện thoại theo Thiết lập hệ thống › Thông tin chung.
+        ViewBag.NhaHang=await db.CauHinhNhaHangs.AsNoTracking().FirstOrDefaultAsync(x=>x.Id==1);
         return View(h);
     }
     [HttpGet]
@@ -498,14 +517,6 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
     // ===== GIAO DIỆN MÁY BÁN HÀNG: SƠ ĐỒ VÀ CÁC TRANG TRONG MENU 3 GẠCH =====
     // Sơ đồ dùng chung: bấm bàn đang phục vụ để tính tiền.
     public IActionResult SoDo() => View();
-
-    // Nhật ký truy cập và thao tác của chính nhân viên đang đăng nhập (30 ngày gần nhất).
-    public async Task<IActionResult> NhatKy()
-    {
-        var tu=DateTime.Today.AddDays(-30);
-        return View(await db.NhatKyThaoTacs.Where(x=>x.NhanVienId==NhanVienId&&x.ThoiGian>=tu)
-            .OrderByDescending(x=>x.ThoiGian).Take(300).ToListAsync());
-    }
 
     // Lịch sử món đã gửi Bếp/Bar trong ngày, kèm trạng thái chế biến.
     public async Task<IActionResult> LichSuBep()

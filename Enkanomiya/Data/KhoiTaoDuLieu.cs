@@ -144,7 +144,65 @@ public static class KhoiTaoDuLieu
         {
             HoaDonId=paid.Id,KhachHangId=khach[0].Id,CaLamViecId=oldShift.Id,
             SoTien=384000,TienKhachDua=384000,PhuongThuc="Tiền mặt",Loai="Bán hàng",TaoLuc=DateTime.Now.AddMinutes(-35)});
-        db.ChiPhis.Add(new ChiPhi{Ten="Chi phí điện, nước trong ngày",SoTien=80000,Ngay=DateTime.Now});
+        await db.SaveChangesAsync();
+    }
+
+    // Lab 6: khoảng 30 hóa đơn mẫu đã thanh toán rải trong 30 ngày gần nhất để báo cáo, biểu đồ Top 5 món bán chạy
+    // và doanh thu theo ngày có số liệu khi demo. Chỉ chạy ở chế độ khởi tạo demo (--khoi-tao); đã có order "MAU." thì bỏ qua.
+    public static async Task TaoHoaDonMauAsync(NhaHangDbContext db)
+    {
+        if (await db.DonHangs.AnyAsync(x => x.Ma.StartsWith("MAU."))) return;
+        var nhanVien = await db.NhanViens.Where(x => x.VaiTro == "PhucVu" || x.VaiTro == "ThuNgan").OrderBy(x => x.Id).ToListAsync();
+        var ban = await db.BanAns.OrderBy(x => x.Id).ToListAsync();
+        var mon = await db.MonAns.Where(x => x.LoaiMon != "Khác" && !x.NgungBan && x.Gia > 0).OrderBy(x => x.Id).ToListAsync();
+        var khach = await db.KhachHangs.OrderBy(x => x.Id).Take(10).ToListAsync();
+        if (nhanVien.Count == 0 || ban.Count == 0 || mon.Count < 5) return;
+
+        // Cố định hạt giống để lần chạy nào cũng ra cùng bộ số liệu (dễ đối chiếu khi chấm bài).
+        var ngauNhien = new Random(2026);
+        // Một vài món "ăn khách" được chọn nhiều hơn để Top 5 rõ ràng.
+        var monHot = mon.Take(Math.Min(6, mon.Count)).ToList();
+        var homNay = DateTime.Today;
+        for (var i = 0; i < 30; i++)
+        {
+            var ngay = homNay.AddDays(-(29 - i));
+            var lapLuc = ngay.AddHours(ngauNhien.Next(10, 21)).AddMinutes(ngauNhien.Next(0, 60));
+            var don = new DonHang
+            {
+                Ma = $"MAU.{i + 1:000}", BanAnId = ban[ngauNhien.Next(ban.Count)].Id, SoNguoi = ngauNhien.Next(1, 7),
+                KhachHangId = khach.Count > 0 && ngauNhien.Next(3) == 0 ? khach[ngauNhien.Next(khach.Count)].Id : null,
+                NhanVienId = nhanVien[ngauNhien.Next(nhanVien.Count)].Id, TrangThai = "Đã thanh toán",
+                TaoLuc = lapLuc.AddMinutes(-ngauNhien.Next(35, 90)), ThanhToanLuc = lapLuc
+            };
+            var daChon = new HashSet<int>();
+            for (var j = ngauNhien.Next(2, 6); j > 0; j--)
+            {
+                var m = ngauNhien.Next(10) < 6 ? monHot[ngauNhien.Next(monHot.Count)] : mon[ngauNhien.Next(mon.Count)];
+                if (!daChon.Add(m.Id)) continue;
+                var sl = ngauNhien.Next(1, 5);
+                don.ChiTiets.Add(new ChiTietDon
+                {
+                    MonAnId = m.Id, SoLuong = sl, DaTra = sl, DonGia = m.Gia, TrangThai = "Đã trả",
+                    GuiBepLuc = don.TaoLuc.AddMinutes(3), HoanThanhLuc = don.TaoLuc.AddMinutes(20)
+                });
+            }
+            db.DonHangs.Add(don);
+            await db.SaveChangesAsync();
+            var tienHang = don.ChiTiets.Sum(x => x.DonGia * x.SoLuong);
+            var phuongThuc = ngauNhien.Next(3) == 0 ? "Chuyển khoản" : "Tiền mặt";
+            var hd = new HoaDon
+            {
+                DonHangId = don.Id, TienHang = tienHang, PhaiThu = tienHang, DaThu = tienHang,
+                TrangThai = "Đã thanh toán", PhuongThuc = phuongThuc, LapLuc = lapLuc
+            };
+            db.HoaDons.Add(hd);
+            await db.SaveChangesAsync();
+            db.ThuTiens.Add(new ThuTien
+            {
+                HoaDonId = hd.Id, KhachHangId = don.KhachHangId, SoTien = tienHang, TienKhachDua = tienHang,
+                PhuongThuc = phuongThuc, Loai = "Bán hàng", TaoLuc = lapLuc
+            });
+        }
         await db.SaveChangesAsync();
     }
 }

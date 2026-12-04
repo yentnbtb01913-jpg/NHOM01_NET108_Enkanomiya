@@ -15,8 +15,6 @@ public static class ExcelUtil
     public record DongNguyenLieu(string Ma, string Ten, string DonVi,
         string DonViQuyDoi, decimal TyLeQuyDoi, decimal GiaDonVi);
 
-    public record DongChiPhi(DateTime Ngay, string NoiDung, decimal SoTien);
-
     // Xuất dữ liệu thực đơn ra file XLSX thật, không đổi đuôi CSV thành XLSX.
     public static byte[] TaoFile(IEnumerable<DongMon> duLieu) => TaoBang(
         "DanhMuc",
@@ -29,12 +27,6 @@ public static class ExcelUtil
         "NguyenLieu",
         new[] { "MaNguyenLieu", "TenNguyenLieu", "DonViTinh", "DonViQuyDoi", "TyLeQuyDoi", "GiaThamKhao" },
         new[] { new[] { "NVL001", "Gạo", "kg", "g", "1000", "22000" } });
-
-    // File mẫu nhập chi phí giúp báo cáo chỉ nhận các khoản chi có chứng từ, không nhận doanh thu nhập tay.
-    public static byte[] TaoMauChiPhi() => TaoBang(
-        "ChiPhi",
-        new[] { "Ngay", "NoiDung", "SoTien" },
-        new[] { new[] { DateTime.Today.ToString("yyyy-MM-dd"), "Chi phí vận hành", "150000" } });
 
     // Đọc và kiểm tra thực đơn trước khi gửi từng dòng đến lớp xử lý nghiệp vụ.
     public static async Task<List<DongMon>> DocFileAsync(IFormFile tepExcel)
@@ -68,24 +60,6 @@ public static class ExcelUtil
                 tyLe <= 0 || gia < 0)
                 throw new ArgumentException($"Tỷ lệ quy đổi hoặc giá không hợp lệ ở dòng {soDong}.");
             ketQua.Add(new DongNguyenLieu(cot[0], cot[1], cot[2], cot[3], tyLe, gia));
-        }
-        return ketQua;
-    }
-
-    // Đọc file chi phí theo mẫu cố định trước khi controller mở giao dịch ghi dữ liệu.
-    public static async Task<List<DongChiPhi>> DocChiPhiAsync(IFormFile tepExcel)
-    {
-        var bang = await DocBangAsync(tepExcel, 3, new[] { "Ngay", "NoiDung", "SoTien" });
-        var ketQua = new List<DongChiPhi>();
-        var dinhDangNgay = new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy" };
-        foreach (var (cot, soDong) in bang)
-        {
-            if (!DateTime.TryParseExact(cot[0], dinhDangNgay, CultureInfo.GetCultureInfo("vi-VN"),
-                    DateTimeStyles.None, out var ngay) ||
-                string.IsNullOrWhiteSpace(cot[1]) ||
-                !decimal.TryParse(cot[2], NumberStyles.Number, CultureInfo.InvariantCulture, out var soTien) || soTien <= 0)
-                throw new ArgumentException($"Ngày, nội dung hoặc số tiền không hợp lệ ở dòng {soDong}.");
-            ketQua.Add(new DongChiPhi(ngay.Date, cot[1].Trim(), soTien));
         }
         return ketQua;
     }
@@ -137,6 +111,66 @@ public static class ExcelUtil
                             new XElement(ns + "is", new XElement(ns + "t", giaTri ?? ""))))))));
             Ghi(zip, "xl/worksheets/sheet1.xml",
                 new XDocument(new XDeclaration("1.0", "UTF-8", "yes"), trang).ToString());
+        }
+        return boNho.ToArray();
+    }
+
+    // Một file XLSX nhiều trang (Tổng hợp báo cáo): mỗi phần tử là (tên trang, tiêu đề cột, các dòng).
+    public static byte[] TaoNhieuBang(IEnumerable<(string TenTrang, string[] TieuDe, IEnumerable<string[]> DuLieu)> cacTrang)
+    {
+        var ds = cacTrang.ToList();
+        if (ds.Count == 0) throw new ArgumentException("Không có trang dữ liệu để xuất.");
+        // Tên trang Excel: tối đa 31 ký tự, không chứa : \ / ? * [ ] và không trùng nhau.
+        var daDung = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string TenHopLe(string ten, int so)
+        {
+            var t = new string((ten ?? "").Where(c => !":\\/?*[]".Contains(c)).ToArray()).Trim();
+            t = string.Join(" ", t.Split(" ", StringSplitOptions.RemoveEmptyEntries));
+            if (t.Length == 0) t = $"Trang {so}";
+            if (t.Length > 31) t = t[..31].Trim();
+            var goc = t; var k = 2;
+            while (!daDung.Add(t)) { var hau = $" ({k++})"; t = (goc.Length + hau.Length > 31 ? goc[..(31 - hau.Length)] : goc) + hau; }
+            return t;
+        }
+        var tenTrang = ds.Select((x, i) => TenHopLe(x.TenTrang, i + 1)).ToList();
+        using var boNho = new MemoryStream();
+        using (var zip = new ZipArchive(boNho, ZipArchiveMode.Create, true))
+        {
+            Ghi(zip, "[Content_Types].xml", """
+                <?xml version="1.0" encoding="utf-8"?>
+                <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+                <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+                <Default Extension="xml" ContentType="application/xml"/>
+                <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+                """ + string.Concat(ds.Select((_, i) => $"""<Override PartName="/xl/worksheets/sheet{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>""")) + "</Types>");
+            Ghi(zip, "_rels/.rels", """
+                <?xml version="1.0" encoding="utf-8"?>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+                </Relationships>
+                """);
+            Ghi(zip, "xl/workbook.xml", """
+                <?xml version="1.0" encoding="utf-8"?>
+                <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>
+                """ + string.Concat(tenTrang.Select((t, i) => $"""<sheet name="{System.Security.SecurityElement.Escape(t)}" sheetId="{i + 1}" r:id="rId{i + 1}"/>""")) + "</sheets></workbook>");
+            Ghi(zip, "xl/_rels/workbook.xml.rels", """
+                <?xml version="1.0" encoding="utf-8"?>
+                <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+                """ + string.Concat(ds.Select((_, i) => $"""<Relationship Id="rId{i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i + 1}.xml"/>""")) + "</Relationships>");
+            XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            for (var so = 0; so < ds.Count; so++)
+            {
+                var hang = new List<string[]> { ds[so].TieuDe };
+                hang.AddRange(ds[so].DuLieu);
+                var trang = new XElement(ns + "worksheet",
+                    new XElement(ns + "sheetData", hang.Select((cot, i) =>
+                        new XElement(ns + "row", new XAttribute("r", i + 1),
+                            cot.Select((giaTri, j) => new XElement(ns + "c",
+                                new XAttribute("r", (char)('A' + j) + (i + 1).ToString()),
+                                new XAttribute("t", "inlineStr"),
+                                new XElement(ns + "is", new XElement(ns + "t", giaTri ?? ""))))))));
+                Ghi(zip, $"xl/worksheets/sheet{so + 1}.xml", new XDocument(new XDeclaration("1.0", "UTF-8", "yes"), trang).ToString());
+            }
         }
         return boNho.ToArray();
     }

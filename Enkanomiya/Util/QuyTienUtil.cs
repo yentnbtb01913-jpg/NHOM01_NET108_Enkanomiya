@@ -22,20 +22,19 @@ public static class QuyTienUtil
     // Tiền tố số chứng từ phiếu Quản lý lập: tiền mặt PT/PC, tiền gửi BC (báo có) / UNC (ủy nhiệm chi).
     public static string TienTo(string quy, string loai) => quy == TienGui ? (loai == "Thu" ? "BC" : "UNC") : (loai == "Thu" ? "PT" : "PC");
 
-    public static async Task<string> SoChungTuTiepTheoAsync(NhaHangDbContext db, string quy, string loai)
-    {
-        var tienTo = TienTo(quy, loai);
-        var dsSo = await db.GiaoDichQuys.AsNoTracking().Where(x => x.SoChungTu != null && x.SoChungTu.StartsWith(tienTo)).Select(x => x.SoChungTu!).ToListAsync();
-        var max = dsSo.Select(x => int.TryParse(x[tienTo.Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max();
-        return tienTo + (max + 1).ToString("D6");
-    }
+    // Số gợi ý theo Thiết lập hệ thống › Quy tắc đánh số chứng từ.
+    public static Task<string> SoChungTuTiepTheoAsync(NhaHangDbContext db, string quy, string loai) =>
+        HeThong.SoChungTuUtil.SoTiepTheoAsync(db, HeThong.SoChungTuUtil.LoaiCua(quy, loai));
 
     // Số chứng từ hiển thị của phiếu cũ (chưa có số): theo Id.
     public static string SoChungTu(GiaoDichQuy g) => g.SoChungTu ?? TienTo(g.Quy, g.Loai) + g.Id.ToString("D6");
 
     public sealed record DongPhieu(string Khoa, DateTime Ngay, string SoChungTu, string LoaiChungTu, string Loai, decimal SoTien,
-        string DoiTuong, string LyDo, string NguoiLap, string TaiKhoan, bool TuDong, List<DongChiTiet> ChiTiet, int? TheId = null);
-    public sealed record DongChiTiet(string DienGiai, decimal SoTien, string MucThuChi);
+        string DoiTuong, string LyDo, string NguoiLap, string TaiKhoan, bool TuDong, List<DongChiTiet> ChiTiet, int? TheId = null, ThongTinPhieu? Them = null);
+    public sealed record DongChiTiet(string DienGiai, decimal SoTien, string MucThuChi, int? MucId = null);
+    // Thông tin phiếu Quản lý lập (để mở Sửa / Xem / Nhân bản): loại phiếu, đối tượng nhân viên, địa chỉ, nhân viên chi/thu.
+    public sealed record ThongTinPhieu(string LoaiPhieu, int? DoiTuongNhanVienId, int? MaTinh, int? MaXa, string? TenXa, string? DuongPho, string? DiaChi,
+        int? NhanVienThucHienId, string NhanVienThucHien, string? TraNoCho = null);
 
     private static bool LaTienMat(string pt) => pt == TheNganHangUtil.PtTienMat;
     private static string HinhThucCoc(ThuTien t) => t.PhuongThuc == TheNganHangUtil.PtThe ? "bằng thẻ" : LaTienMat(t.PhuongThuc) ? "bằng tiền mặt" : "bằng chuyển khoản";
@@ -45,18 +44,30 @@ public static class QuyTienUtil
     {
         var denHet = den.Date.AddDays(1);
         var nhanVien = await db.NhanViens.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.HoTen);
+        var muc = await db.MucThuChis.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Ten);
         var ds = new List<DongPhieu>();
 
         var dsPhieu = await db.GiaoDichQuys.AsNoTracking().Include(x => x.ChiTiets).Include(x => x.TheNganHang)
             .Where(x => x.Quy == quy && x.Ngay >= tu.Date && x.Ngay < denHet).ToListAsync();
+        // Phiếu chi trả nợ NCC: kèm danh sách phiếu nhập được trả (để báo khi xóa).
+        var phanBo = await MuaHang.CongNoNhaCungCapUtil.LayPhanBoTheoPhieuChiAsync(db,
+            dsPhieu.Where(x => x.LoaiPhieu == MuaHang.CongNoNhaCungCapUtil.LoaiPhieuTraNo).Select(x => x.Id));
         foreach (var g in dsPhieu)
         {
             var ct = g.ChiTiets.Count > 0
-                ? g.ChiTiets.OrderBy(x => x.Id).Select(x => new DongChiTiet(x.DienGiai, x.SoTien, x.MucThuChi ?? "")).ToList()
+                ? g.ChiTiets.OrderBy(x => x.Id).Select(x => new DongChiTiet(x.DienGiai, x.SoTien, x.MucThuChiId is int m && muc.TryGetValue(m, out var tm) ? tm : x.MucThuChi ?? "", x.MucThuChiId)).ToList()
                 : [new DongChiTiet(g.NoiDung, g.SoTien, g.Loai == "Thu" ? "Thu khác" : "Chi khác")];
             var loaiCt = quy == TienGui ? (g.Loai == "Thu" ? "Thu tiền gửi" : "Chi tiền gửi") : (g.Loai == "Thu" ? "Phiếu thu tiền mặt" : "Phiếu chi tiền mặt");
+            // Phiếu chi tự sinh từ Mua hàng › Nhập hàng (thanh toán ngay): chỉ xem ở đây, sửa / xóa tại phiếu nhập hàng.
+            var tuMuaHang = g.LoaiPhieu == MuaHang.NhapHangUtil.LoaiPhieuChiMuaHang;
+            if (tuMuaHang) loaiCt += " (mua hàng)";
+            var traNo = phanBo.GetValueOrDefault(g.Id);
+            if (g.LoaiPhieu == MuaHang.CongNoNhaCungCapUtil.LoaiPhieuTraNo) loaiCt += " (trả nợ NCC)";
             ds.Add(new DongPhieu("q" + g.Id, g.Ngay, SoChungTu(g), loaiCt, g.Loai, g.SoTien, g.DoiTuong ?? "", g.NoiDung,
-                g.NguoiLapId is int n ? nhanVien.GetValueOrDefault(n, "") : "", g.TheNganHang == null ? "" : TheNganHangUtil.TenHienThi(g.TheNganHang, ""), false, ct, g.TheNganHangId));
+                g.NguoiLapId is int n ? nhanVien.GetValueOrDefault(n, "") : "", g.TheNganHang == null ? "" : TheNganHangUtil.TenHienThi(g.TheNganHang, ""), tuMuaHang, ct, g.TheNganHangId,
+                new ThongTinPhieu(g.LoaiPhieu ?? "Khác", g.DoiTuongNhanVienId, g.MaTinh, g.MaXa, g.TenXa, g.DuongPho, g.DiaChi,
+                    g.NhanVienThucHienId, g.NhanVienThucHienId is int th ? nhanVien.GetValueOrDefault(th, "") : "",
+                    traNo == null ? null : string.Join(", ", traNo.Select(x => $"{x.SoPhieu} ({MuaHang.CongNoNhaCungCapUtil.Tien(x.SoTien)})")))));
         }
 
         // Phiếu thu / hoàn cọc và trả cọc dư của Thu ngân (chỉ xem).
@@ -122,7 +133,8 @@ public static class QuyTienUtil
         bool Loc(PhatSinh p) => quy != TienGui || string.IsNullOrEmpty(the) || (the == "0" ? p.TheId == null : int.TryParse(the, out var id) && p.TheId == id);
         var truoc = (await LayPhatSinhAsync(db, quy, tu.Date, null, null)).Where(Loc).ToList();
         var trong = (await LayPhatSinhAsync(db, quy, null, tu.Date, den.Date.AddDays(1))).Where(Loc).OrderBy(x => x.Ngay).ThenBy(x => x.SoChungTu).ToList();
-        var dauKy = truoc.Sum(x => x.Thu - x.Chi);
+        // Số dư ban đầu (Thiết lập hệ thống › Nhập số dư ban đầu) cộng vào đầu kỳ của mọi kỳ xem.
+        var dauKy = truoc.Sum(x => x.Thu - x.Chi) + await LaySoDuBanDauAsync(db, quy, the);
         var ton = dauKy;
         var dong = new List<DongSo>();
         foreach (var p in trong)
@@ -131,6 +143,17 @@ public static class QuyTienUtil
             dong.Add(new DongSo(p.Ngay, p.SoChungTu, p.DienGiai, p.DoiTuong, p.TaiKhoan, p.Thu, p.Chi, ton, p.Khoa));
         }
         return new SoChiTiet(dauKy, trong.Sum(x => x.Thu), trong.Sum(x => x.Chi), ton, dong);
+    }
+
+    // Số dư ban đầu của quỹ: tiền mặt một dòng; tiền gửi theo tài khoản ("" = tất cả, "0" = không gắn tài khoản → 0).
+    public static async Task<decimal> LaySoDuBanDauAsync(NhaHangDbContext db, string quy, string? the)
+    {
+        var q = db.SoDuBanDaus.AsNoTracking();
+        if (quy == TienMat) return await q.Where(x => x.Loai == SoDuBanDau.TienMat).SumAsync(x => (decimal?)x.SoTien) ?? 0;
+        q = q.Where(x => x.Loai == SoDuBanDau.TienGui);
+        if (string.IsNullOrEmpty(the)) return await q.SumAsync(x => (decimal?)x.SoTien) ?? 0;
+        if (!int.TryParse(the, out var id) || id == 0) return 0;
+        return await q.Where(x => x.TheNganHangId == id).SumAsync(x => (decimal?)x.SoTien) ?? 0;
     }
 
     // ===================== XUẤT EXCEL =====================

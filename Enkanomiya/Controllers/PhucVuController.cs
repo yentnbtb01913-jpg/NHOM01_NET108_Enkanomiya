@@ -15,7 +15,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         var q=db.DonHangs.Include(x=>x.BanAn).ThenInclude(x=>x!.KhuVucLienKet).Include(x=>x.NhanVien).Include(x=>x.ChiTiets).ThenInclude(x=>x.MonAn).Where(x=>x.TrangThai!="Đã thanh toán" && x.TrangThai!="Đã hủy" && x.TrangThai!="Đặt trước" && x.TrangThai!="Đã ghép");
         if(!string.IsNullOrWhiteSpace(tim))q=q.Where(x=>x.Ma.Contains(tim)||(x.BanAn!=null && x.BanAn.SoBan.ToString()==tim));
         var danhSachDon=await q.OrderByDescending(x=>x.TaoLuc).ToListAsync();
-        var danhSachMon=await db.MonAns.Where(x=>x.DangBan&&!x.KhongHienThiTrenThucDon).OrderBy(x=>x.Nhom).ThenBy(x=>x.Ten).ToListAsync();
+        var danhSachMon=await db.MonAns.Where(x=>x.DangBan&&!x.NgungBan&&!x.KhongHienThiTrenThucDon).OrderBy(x=>x.Nhom).ThenBy(x=>x.Ten).ToListAsync();
         var danhSachBan=await db.BanAns.OrderBy(x=>x.Tang).ThenBy(x=>x.SoBan).ToListAsync();
         var danhSachDatCho=await db.DatChos.Include(x=>x.KhachHang).Include(x=>x.BanAn)
             .Where(x=>x.TrangThai=="Đã xếp bàn"||x.TrangThai=="Chờ xếp bàn").OrderBy(x=>x.GioDen).ToListAsync();
@@ -71,6 +71,12 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> Tao(int? banId,int soNguoi,bool mangVe)
     {
         if(!mangVe && !banId.HasValue){TempData["Loi"]="Phải chọn bàn hoặc chọn mang về.";return RedirectToAction("Index");}
+        // Thiết lập hệ thống › Bán hàng: bắt buộc chọn bàn khi lập order (không cho order mang về / không bàn).
+        if(mangVe&&await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatAsync(db,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatBuocChonBan))
+        {
+            TempData["Loi"]="Thiết lập hệ thống bắt buộc chọn bàn khi lập order (không lập order mang về).";
+            return RedirectToAction(nameof(Index));
+        }
         if(banId.HasValue && await GhepOrderUtil.DonChiemBan(db).AnyAsync(x=>x.BanAnId==banId))
         {
             TempData["Loi"]="Bàn đang có order. Hãy sửa order hiện tại.";
@@ -92,6 +98,12 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         if(cacDong.Count==0)
         {
             TempData["Loi"]="Cần chọn ít nhất một món trước khi cất Order.";
+            return RedirectToAction(nameof(Index));
+        }
+        // Thiết lập hệ thống › Bán hàng: bắt buộc chọn bàn khi lập order (không cho order mang về / không bàn).
+        if(mangVe&&await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatAsync(db,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatBuocChonBan))
+        {
+            TempData["Loi"]="Thiết lập hệ thống bắt buộc chọn bàn khi lập order (không lập order mang về).";
             return RedirectToAction(nameof(Index));
         }
         if(!mangVe&&!banId.HasValue)
@@ -117,7 +129,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
             }
             if(dong.MonId.HasValue)
             {
-                if(!monTheoId.TryGetValue(dong.MonId.Value,out var mon)||!mon.DangBan||mon.HetMon||mon.KhongHienThiTrenThucDon)
+                if(!monTheoId.TryGetValue(dong.MonId.Value,out var mon)||!mon.DangBan||mon.NgungBan||mon.HetMon||mon.KhongHienThiTrenThucDon)
                 {
                     TempData["Loi"]="Một món đã chọn không còn được phép bán.";
                     return RedirectToAction(nameof(Index));
@@ -179,7 +191,7 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         var don=await db.DonHangs.Include(x=>x.ChiTiets).FirstOrDefaultAsync(x=>x.Id==id);
         var mon=await db.MonAns.FindAsync(monId);
         if(don==null||mon==null)return NotFound();
-        if(mon.HetMon||!mon.DangBan||mon.KhongHienThiTrenThucDon||soLuong<1||don.TrangThai is "Đã thanh toán" or "Đã hủy")return BadRequest("Không thể gọi món này.");
+        if(mon.HetMon||!mon.DangBan||mon.NgungBan||mon.KhongHienThiTrenThucDon||soLuong<1||don.TrangThai is "Đã thanh toán" or "Đã hủy")return BadRequest("Không thể gọi món này.");
         var dong=don.ChiTiets.FirstOrDefault(x=>x.MonAnId==monId && x.TrangThai=="Chưa gửi" && x.GhiChu==(ghiChu??""));
         if(dong==null)db.ChiTietDons.Add(new ChiTietDon
         {
@@ -215,6 +227,12 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         var don=await db.DonHangs.FindAsync(id);
         if(don==null)return NotFound();
         if(don.TrangThai is "Đã thanh toán" or "Đã hủy")return BadRequest("Order đã đóng.");
+        // Thiết lập hệ thống › Bán hàng: bắt buộc chọn bàn khi lập order (không cho order mang về / không bàn).
+        if(mangVe&&await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatAsync(db,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatBuocChonBan))
+        {
+            TempData["Loi"]="Thiết lập hệ thống bắt buộc chọn bàn khi lập order (không lập order mang về).";
+            return QuayVe(id);
+        }
         if(!mangVe&&!banId.HasValue)
         {
             TempData["Loi"]="Phải chọn bàn hoặc chọn hình thức mang về.";

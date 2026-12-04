@@ -1,0 +1,13 @@
+/* ===========================================================================
+   ENKANOMIYA - CHÂN TRANG WEB KHÁCH (dùng chung mọi trang, Views/Shared/Util/ChanTrangKhach)
+   Khung lưới, màu nền, cỡ chữ giữ theo .khach-vct-chan-trang trong khach-hang.css.
+   ======================================================================== */
+.ctk a { color: inherit; text-decoration: none; }
+.ctk a:hover, .ctk a:focus-visible { color: #80d9e5; text-decoration: underline; text-underline-offset: 3px; }
+.ctk-duoi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 6px; padding-top: 22px; border-top: 1px solid rgba(236, 251, 253, .18); }
+.ctk-mxh { display: flex; flex-wrap: wrap; gap: 10px; }
+.ctk-mxh a { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(236, 251, 253, .35); border-radius: 50%; transition: background .2s, border-color .2s; }
+.ctk-mxh a:hover, .ctk-mxh a:focus-visible { background: rgba(128, 217, 229, .15); border-color: #80d9e5; text-decoration: none; }
+.ctk-mxh svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ctk-ban-quyen { margin: 0 !important; color: rgba(236, 251, 253, .7); font-size: 13px; }
+@media (max-width: 640px) { .ctk-duoi { flex-direction: column; align-items: flex-start; } }

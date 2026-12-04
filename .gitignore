@@ -1,1 +1,10 @@
 *.zip
+SaoLuu_*/
+*.tgz
+bin/
+obj/
+Enkanomiya/App_Data/mua-hang/
+Enkanomiya/KHONGQUANTRONG/
+.vs/
+Claude outputs/
+KiemThuEnkanomiya/screenshots/

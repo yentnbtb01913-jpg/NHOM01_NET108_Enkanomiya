@@ -13,7 +13,7 @@ namespace QuanLyNhaHangMVC.Controllers;
 //  - Xem danh sách, xem chi tiết: NhanVienHoacQuanLy (mọi nhân viên nội bộ).
 //  - Thêm, sửa, xóa: ChiQuanLy.
 [Authorize(Policy = "NhanVienHoacQuanLy")]
-public class NhomMonController(NhaHangDbContext db) : CoSoController
+public class NhomMonController(NhaHangDbContext db, IWebHostEnvironment moiTruong) : CoSoController
 {
     // Danh sách nhóm món (Index). Lần mở đầu tiên tự lấy các nhóm đang có trong thực đơn.
     public async Task<IActionResult> Index()
@@ -24,7 +24,8 @@ public class NhomMonController(NhaHangDbContext db) : CoSoController
         var dsDong = dsNhom.Select(x => new NhomMonDong
         {
             Id = x.Id, MaNhom = x.MaNhom, TenNhom = x.TenNhom, ThuTu = x.ThuTu, GhiChu = x.GhiChu,
-            CapNhatLuc = x.CapNhatLuc, SoMonDangBan = soMon.GetValueOrDefault(x.TenNhom)
+            CapNhatLuc = x.CapNhatLuc, SoMonDangBan = soMon.GetValueOrDefault(x.TenNhom),
+            TenTiengAnh = x.TenTiengAnh, AnhBia = QuanLyNhaHangMVC.Util.Website.WebsiteUtil.DuongDanAnhBia(x.AnhBia, moiTruong.WebRootPath), HienTrenWeb = x.HienTrenWeb
         }).ToList();
         ViewBag.LaQuanLy = User.IsInRole("QuanLy");
         ViewBag.MaGoiY = NhomMonUtil.MaTiepTheo(dsNhom.Select(x => x.MaNhom));
@@ -53,9 +54,10 @@ public class NhomMonController(NhaHangDbContext db) : CoSoController
     // Thêm (id = 0) hoặc sửa (id > 0) nhóm món từ popup. Đổi tên nhóm thì cập nhật tên nhóm trong các món.
     [Authorize(Policy = "ChiQuanLy")]
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Luu(int id, string? maNhom, string? tenNhom, int thuTu, string? ghiChu, bool luuVaThem)
+    public async Task<IActionResult> Luu(int id, string? maNhom, string? tenNhom, int thuTu, string? ghiChu, bool luuVaThem, string? tenTiengAnh)
     {
         var ma = NhomMonUtil.ChuanHoaMa(maNhom);
+        var tenEn = KiemTraUtil.ChuanHoa(tenTiengAnh, 80);
         var ten = KiemTraUtil.ChuanHoa(tenNhom, 60);
         var ghiChuSach = KiemTraUtil.ChuanHoa(ghiChu, 250);
 
@@ -63,7 +65,7 @@ public class NhomMonController(NhaHangDbContext db) : CoSoController
         {
             // Mở lại popup với đúng dữ liệu vừa nhập để Quản lý sửa tiếp.
             this.BaoLoi(loi);
-            TempData["MoLaiNhomMon"] = JsonSerializer.Serialize(new { id, maNhom = ma, tenNhom = ten, thuTu, ghiChu = ghiChuSach });
+            TempData["MoLaiNhomMon"] = JsonSerializer.Serialize(new { id, maNhom = ma, tenNhom = ten, thuTu, ghiChu = ghiChuSach, tenTiengAnh = tenEn });
             return RedirectToAction(nameof(Index), id > 0 ? new { chon = id } : null);
         }
 
@@ -84,6 +86,10 @@ public class NhomMonController(NhaHangDbContext db) : CoSoController
         if (await db.NhomMons.AnyAsync(x => x.TenNhom.ToLower() == tenThuong && x.Id != id))
             return TraLoi($"Đã có nhóm món tên \"{ten}\". Hãy đặt tên khác.");
 
+        // Website khách hàng: tên tiếng Anh + ảnh bìa (thư viện / tải mới / bỏ). Bật nhóm trên web làm ở Website khách hàng.
+        var anhBia = await QuanLyNhaHangMVC.Util.Website.WebsiteUtil.DocAnhAsync(Request.Form, "anhBia", "bia", moiTruong.WebRootPath);
+        if (anhBia.Loi != null) return TraLoi(anhBia.Loi);
+
         var laMoi = nhom == null;
         var tenCu = nhom?.TenNhom;
         nhom ??= new NhomMon();
@@ -91,6 +97,8 @@ public class NhomMonController(NhaHangDbContext db) : CoSoController
         nhom.TenNhom = ten;
         nhom.ThuTu = thuTu;
         nhom.GhiChu = ghiChuSach.Length == 0 ? null : ghiChuSach;
+        nhom.TenTiengAnh = tenEn.Length == 0 ? null : tenEn;
+        if (!anhBia.KhongDoi) nhom.AnhBia = anhBia.GiaTri;
         nhom.CapNhatLuc = DateTime.Now;
         if (laMoi) db.NhomMons.Add(nhom);
         // Thứ tự không trùng: nhóm vừa lưu giữ số đã nhập, các nhóm đang giữ số đó trở xuống lùi 1.

@@ -78,3 +78,22 @@
 /* Trang đăng nhập không còn footer: nền kéo kín tới đáy màn hình. */
 .login-body { background: #e3eafb; }
 .login-main { min-height: calc(100vh - var(--dn-cao-dau, 56px)); min-height: calc(100dvh - var(--dn-cao-dau, 56px)); }
+
+/* ----- Lab 5: Quên mật khẩu (dùng chung cho trang Đăng nhập, Quên mật khẩu, Nhập OTP, Đã cấp lại mật khẩu) ----- */
+.dn-hang-phu { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 5px 0 20px; }
+.dn-hang-phu .enka-nho-mat-khau { margin: 0; }
+.dn-quen-mat-khau { color: #0876b4; font-size: 14px; font-weight: 600; text-decoration: none; }
+.dn-quen-mat-khau:hover { text-decoration: underline; }
+.dn-buoc { display: flex; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; font-size: 12px; }
+.dn-buoc li { flex: 1; padding: 6px 4px; border-radius: 3px; background: #eef2f6; color: #647983; text-align: center; }
+.dn-buoc li.dang-o { background: #0876b4; color: #fff; font-weight: 600; }
+.dn-buoc li.da-xong { background: #d8ecf8; color: #0b5c99; }
+.dn-mo-ta { margin: -4px 0 16px; color: #50626e; font-size: 14px; line-height: 1.55; }
+.dn-mo-ta b { color: #1f2d36; }
+.dn-o-otp { letter-spacing: 10px; font-size: 24px !important; font-weight: 700; text-align: center; font-family: Consolas, monospace; }
+.dn-lien-ket-duoi { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
+.dn-lien-ket-duoi a { color: #0876b4; text-decoration: none; }
+.dn-lien-ket-duoi a:hover { text-decoration: underline; }
+.dn-thanh-cong { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px 0 14px; border-radius: 50%; background: #e3f4e7; color: #2e8540; }
+.dn-thanh-cong svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dn-nut-lien-ket { display: flex; align-items: center; justify-content: center; text-decoration: none; }

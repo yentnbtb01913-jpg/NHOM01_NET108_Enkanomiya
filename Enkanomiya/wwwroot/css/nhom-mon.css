@@ -72,3 +72,9 @@
     .nm-o-nhap.nm-o-rong { grid-column: span 1; }
     .nm-chan { flex-wrap: wrap; }
 }
+
+/* Ảnh bìa trên web (ô chọn ảnh dùng chung) + trạng thái nhóm trên website. */
+.nm-o-anh-bia { flex-direction: column; align-items: flex-start !important; gap: 6px; }
+.nm-o-anh-bia .ca { width: 100%; }
+.nm-trang-thai-web { color: #6b7a83; font-size: 12px; }
+.nm-o-anh-bia img[data-nm-anh-bia-xem] { width: 150px; height: 154px; object-fit: cover; border-radius: 3px; }

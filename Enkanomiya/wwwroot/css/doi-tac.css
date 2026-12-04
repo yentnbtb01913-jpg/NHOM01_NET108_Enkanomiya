@@ -1,0 +1,69 @@
+/* ===========================================================================
+   ENKANOMIYA - DANH MỤC › KHÁCH HÀNG, NHÀ CUNG CẤP (dùng kèm nguyen-vat-lieu.css)
+   ======================================================================== */
+.dt-bang-kh { min-width: 1500px; }
+.dt-bang-ncc { min-width: 1200px; }
+.dt-bang-kh .cot-ma, .dt-bang-ncc .cot-ma { width: 130px; }
+.dt-bang-kh .cot-ten, .dt-bang-ncc .cot-ten { min-width: 220px; }
+.dt-bang-kh .cot-nhom, .dt-bang-ncc .cot-nhom { width: 160px; }
+.dt-bang-kh .cot-dt, .dt-bang-ncc .cot-dt { width: 130px; }
+.dt-bang-kh .cot-ngay { width: 130px; text-align: center; }
+.dt-bang-kh .cot-gt { width: 100px; }
+.dt-bang-kh .cot-nghe { width: 170px; }
+.dt-bang-kh .cot-email { width: 200px; }
+.dt-bang-kh .cot-dia-chi, .dt-bang-ncc .cot-dia-chi { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.dt-bang-kh .cot-ghi-chu { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.dt-bang-ncc .cot-loai { width: 100px; }
+.dt-bang-ncc .cot-lien-he { width: 180px; }
+.dt-bang-kh .enka-hang-loc input[type=date] { width: 100%; min-width: 0; }
+
+/* Lọc Tổ chức / Cá nhân / Cả hai */
+.dt-loai-ncc { display: flex; flex-wrap: wrap; gap: 22px; margin: 0 0 8px; padding: 4px 2px; font-size: 13px; }
+.dt-loai-ncc label { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; min-height: 0 !important; margin: 0; font-weight: 400; cursor: pointer; }
+.dt-loai-ncc input { width: 15px; height: 15px; min-height: 0; margin: 0; }
+.dt-loai-popup { margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px dashed #d6dee3; }
+
+/* Popup */
+.enka-popup-cua-so.dt-cua-so { width: min(820px, 100%); }
+.enka-popup-cua-so.dt-cua-so-gop { width: min(900px, 100%); }
+.dt-luoi-truong { grid-template-columns: 134px minmax(0, 1fr) 134px minmax(0, 1fr); }
+.dt-cua-so [hidden] { display: none !important; }
+.dt-lien-he { margin: 14px 0 0; padding: 10px 12px 12px; border: 1px solid #d6dee3; border-radius: 2px; }
+.dt-lien-he legend { padding: 0 6px; color: #0b5c99; font-size: 13px; font-weight: 600; }
+
+/* Gộp khách hàng */
+.dt-gop-huong-dan { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 10px; color: #43535d; font-size: 13px; line-height: 1.5; }
+.dt-gop-huong-dan .bt { flex: 0 0 auto; margin-top: 2px; }
+.dt-gop-tim input { width: 100%; min-height: 30px; padding: 3px 8px; border: 1px solid #b9c4cb; border-radius: 2px; font: inherit; font-size: 13px; }
+.dt-gop-luoi { margin: 8px 0 12px; min-height: 220px; max-height: 320px; overflow: auto; }
+.dt-gop-luoi table { width: 100%; }
+.dt-gop-luoi td, .dt-gop-luoi th { white-space: nowrap; }
+.dt-gop-luoi tbody tr { cursor: pointer; }
+.dt-gop-luoi tr.enka-dong-duoc-chon td { background: #cfe8f5; }
+.dt-gop-luoi .cot-chon { width: 34px; text-align: center; }
+.dt-gop-luoi .cot-chon input { width: 15px; height: 15px; margin: 0; }
+.dt-gop-luoi .cot-so { text-align: right; }
+.dt-gop-giu { grid-template-columns: 150px minmax(0, 1fr) !important; }
+.dt-gop-dem { margin-right: auto; color: #43535d; font-size: 13px; }
+
+/* Thẻ Nhà cung cấp trong popup nguyên vật liệu */
+.nvl-ncc-luoi td select { width: 100%; }
+
+@media (max-width: 760px) {
+    .dt-luoi-truong { grid-template-columns: 128px minmax(0, 1fr); }
+    .dt-luoi-truong .nvl-o.nvl-o-rong { grid-column: auto; }
+}
+.dt-gop-luoi td { padding-top: 5px; padding-bottom: 5px; }
+
+/* Popup nhà cung cấp: thứ tự ô theo loại (Tổ chức --tc / Cá nhân --cn) như CUKCUK */
+.dt-thong-tin { margin-top: 0; }
+.dt-ncc-luoi > * { order: var(--tc, 99); }
+#form-ncc.dt-ncc-ca-nhan .dt-ncc-luoi > * { order: var(--cn, 99); }
+#form-ncc [data-chi-cn] { display: none !important; }
+#form-ncc.dt-ncc-ca-nhan [data-chi-cn] { display: revert !important; }
+#form-ncc.dt-ncc-ca-nhan div[data-chi-cn], #form-ncc.dt-ncc-ca-nhan label[data-chi-cn] { display: flex !important; }
+#form-ncc.dt-ncc-ca-nhan [data-chi-tc] { display: none !important; }
+#form-ncc:not(.dt-ncc-dang-sua) [data-chi-sua] { display: none !important; }
+.dt-o-trong { grid-column: span 2; }
+.dt-ncc-luoi .nvl-o select { width: 100%; }
+@media (max-width: 640px) { .dt-o-trong { display: none !important; } }

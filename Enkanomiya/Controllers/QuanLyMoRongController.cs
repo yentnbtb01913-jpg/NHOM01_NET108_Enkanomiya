@@ -16,9 +16,12 @@ namespace QuanLyNhaHangMVC.Controllers;
 public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moiTruong,
     INhanDienThucDonService dichVuAi) : CoSoController
 {
-    // Hiển thị danh sách nguyên liệu kèm tồn được tính từ phiếu nhập và xuất.
+    // Trang cũ: chuyển sang Danh mục › Nguyên vật liệu kiểu CUKCUK (NguyenVatLieuController).
     [HttpGet]
-    public async Task<IActionResult> NguyenLieu(string? tim)
+    public IActionResult NguyenLieu(string? tim) => RedirectToAction("Index", "NguyenVatLieu");
+
+    // Giữ lại để tham khảo; không còn được gọi.
+    private async Task<IActionResult> NguyenLieuCu(string? tim)
     {
         var danhSach = db.NguyenVatLieux.AsQueryable();
         if (!string.IsNullOrWhiteSpace(tim))
@@ -227,13 +230,15 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             NhanVienId = NhanVienId,
             Nguon = "Thủ công"
         };
+        var khoDong = await KhoUtil.LayKhoNgamDinhAsync(db, nguyenLieuId);
         for (var i = 0; i < nguyenLieuId.Length; i++)
         {
             phieu.ChiTiets.Add(new ChiTietPhieuKho
             {
                 NguyenVatLieuId = nguyenLieuId[i],
                 SoLuong = soLuong[i],
-                DonGia = donGia[i]
+                DonGia = donGia[i],
+                KhoId = khoDong.GetValueOrDefault(nguyenLieuId[i])
             });
         }
         db.PhieuKhos.Add(phieu);
@@ -302,7 +307,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         var soThich = await db.SoThichPhucVuMons.Where(x => x.MonAnId == monId)
             .OrderBy(x => x.Ten).Select(x => new { x.Ten, x.GiaDieuChinh }).ToListAsync();
         var dinhLuong = await db.DinhLuongMons.Where(x => x.MonAnId == monId)
-            .OrderBy(x => x.NguyenVatLieu.Ten).Select(x => new { x.NguyenVatLieuId, x.SoLuong }).ToListAsync();
+            .OrderBy(x => x.Id).Select(x => new { x.NguyenVatLieuId, x.SoLuong, x.DonViNhap, x.SoLuongNhap }).ToListAsync();
         var khungGio = (await db.GiaTheoKhungGios.Where(x => x.MonAnId == monId)
             .OrderBy(x => x.TuGio).ToListAsync())
             .Select(x => new { x.TenKhungGio, tuGio = x.TuGio.ToString("HH\\:mm"), denGio = x.DenGio.ToString("HH\\:mm"), x.GiaBan });
@@ -322,6 +327,13 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         catch (InvalidOperationException ex) { return Json(new { thanhCong = false, thongBao = ex.Message }); }
     }
 
+    // Popup Thêm món mở từ Website khách hàng › Trang thực đơn (quayVe=website): lưu xong quay lại trang đó
+    // và mở sẵn bước "Đưa món lên web" cho món vừa tạo; còn lại về Danh mục › Thực đơn như trước.
+    private IActionResult VeSauLuuMon(int? monId = null) =>
+        Request.HasFormContentType && Request.Form["quayVe"] == "website"
+            ? RedirectToAction("Index", "WebsiteKhach", new { muc = "thuc-don", chonMon = monId })
+            : RedirectToAction("ThucDon", "QuanLy");
+
     // Lưu popup Thêm/Sửa món cùng các cấu hình trực thuộc trong một giao dịch.
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> LuuMon(int id, string ten, string nhom, decimal gia,
@@ -331,7 +343,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         bool xoaAnh, bool luuVaThem, string? moTa, IFormFile? anhMoi,
         int[]? thanhPhanIds, int[]? soLuongThanhPhan, string[]? donViChuyenDoi, decimal[]? tyLeChuyenDoi,
         string[]? soThichPhucVu, decimal[]? giaSoThich, int[]? nguyenLieuId, decimal[]? soLuongDinhLuong,
-        string[]? tenKhungGio, TimeOnly[]? tuGio, TimeOnly[]? denGio, decimal[]? giaKhungGio)
+        string[]? tenKhungGio, TimeOnly[]? tuGio, TimeOnly[]? denGio, decimal[]? giaKhungGio, string[]? donViDinhLuong = null, bool ngungBan = false)
     {
         ten = KiemTraUtil.ChuanHoa(ten, 120);
         nhom = KiemTraUtil.ChuanHoa(nhom, 60);
@@ -342,27 +354,27 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             !new[] { "Món ăn", "Đồ uống", "Combo", "Khác" }.Contains(loaiMon) || !new[] { "Bếp", "Bar" }.Contains(khuCheBien))
         {
             this.BaoLoi("Thông tin bắt buộc của món không hợp lệ.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         if (maMon.Length > 0 && await db.MonAns.AnyAsync(x => x.MaMon == maMon && x.Id != id))
         {
             this.BaoLoi("Mã món đã tồn tại.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         if (maVach.Length > 0 && await db.MonAns.AnyAsync(x => x.MaVach == maVach && x.Id != id))
         {
             this.BaoLoi("Mã vạch đã tồn tại.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         if (loaiMon == "Combo" && loaiCombo != "Cố định" && loaiCombo != "Tùy chọn")
         {
             this.BaoLoi("Vui lòng chọn loại combo cố định hoặc tùy chọn.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         if (loaiMon == "Đồ uống" && loaiDoUong != "Pha chế" && loaiDoUong != "Đóng chai")
         {
             this.BaoLoi("Vui lòng chọn đồ uống pha chế hoặc đóng chai.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
 
         var dsDonVi = donViChuyenDoi ?? [];
@@ -381,7 +393,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             dsTyLe.Any(x => x <= 0) || dsGiaSoThich.Any(x => x < 0) || dsSoLuong.Any(x => x <= 0) || dsGiaKhung.Any(x => x < 0))
         {
             this.BaoLoi("Một dòng cấu hình món không hợp lệ.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         var dsDonViSach = dsDonVi.Select(x => KiemTraUtil.ChuanHoa(x, 30)).ToArray();
         var dsSoThichSach = dsSoThich.Select(x => KiemTraUtil.ChuanHoa(x, 120)).ToArray();
@@ -393,26 +405,46 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             dsNguyenLieu.Distinct().Count() != dsNguyenLieu.Length || dsTuGio.Zip(dsDenGio).Any(x => x.First >= x.Second))
         {
             this.BaoLoi("Tên cấu hình, thời gian hoặc định lượng đang trùng hay không hợp lệ.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         var duocDinhLuong = loaiMon == "Món ăn" || (loaiMon == "Đồ uống" && loaiDoUong == "Pha chế");
         if (!duocDinhLuong && dsNguyenLieu.Length > 0)
         {
             this.BaoLoi("Loại món này không có định lượng nguyên vật liệu.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
         if (dsNguyenLieu.Length > 0 && await db.NguyenVatLieux.CountAsync(x => dsNguyenLieu.Contains(x.Id)) != dsNguyenLieu.Length)
         {
             this.BaoLoi("Có nguyên liệu không tồn tại trong danh mục.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
+        // Định lượng nhập theo đơn vị người dùng chọn (Gram, Kg...): quy về ĐVT chính của nguyên vật liệu để tính kho, giá vốn.
+        var dsDonViDl = donViDinhLuong ?? [];
+        var nvlDinhLuong = await db.NguyenVatLieux.Where(x => dsNguyenLieu.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+        var cdDinhLuong = (await db.DonViChuyenDoiNguyenLieus.Where(x => dsNguyenLieu.Contains(x.NguyenVatLieuId)).ToListAsync()).ToLookup(x => x.NguyenVatLieuId);
+        var dinhLuongMoi = new List<DinhLuongMon>();
+        try
+        {
+            for (var i = 0; i < dsNguyenLieu.Length; i++)
+            {
+                var nl = nvlDinhLuong[dsNguyenLieu[i]];
+                var dvNhap = i < dsDonViDl.Length && !string.IsNullOrWhiteSpace(dsDonViDl[i]) ? KiemTraUtil.ChuanHoa(dsDonViDl[i], 30) : nl.DonVi;
+                dinhLuongMoi.Add(new DinhLuongMon
+                {
+                    NguyenVatLieuId = nl.Id, DonViNhap = dvNhap, SoLuongNhap = dsSoLuong[i],
+                    SoLuong = QuanLyNhaHangMVC.Util.KhoHang.NguyenVatLieuUtil.VeDonViChinh(dsSoLuong[i], dvNhap, nl.DonVi, cdDinhLuong[nl.Id])
+                });
+            }
+        }
+        catch (ArgumentException ex) { this.BaoLoi("Định lượng nguyên vật liệu: " + ex.Message); return VeSauLuuMon(); }
+        if (dinhLuongMoi.Any(x => x.SoLuong <= 0)) { this.BaoLoi("Số lượng định lượng sau quy đổi phải lớn hơn 0."); return VeSauLuuMon(); }
         var dsCombo = thanhPhanIds ?? [];
         var dsSoLuongCombo = soLuongThanhPhan ?? [];
         if (dsCombo.Length != dsSoLuongCombo.Length || dsSoLuongCombo.Any(x => x <= 0) ||
             (loaiMon == "Combo" && (dsCombo.Contains(id) || dsCombo.Distinct().Count() != dsCombo.Length)))
         {
             this.BaoLoi("Danh sách thành phần combo không hợp lệ.");
-            return RedirectToAction("ThucDon", "QuanLy");
+            return VeSauLuuMon();
         }
 
         var mon = id == 0 ? new MonAn() : await db.MonAns.FindAsync(id);
@@ -421,7 +453,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         if (anhMoi != null)
         {
             try { anhDuongDan = await TapTinUtil.LuuAnhMonAsync(anhMoi, moiTruong.WebRootPath); }
-            catch (ArgumentException ex) { this.BaoLoi(ex.Message); return RedirectToAction("ThucDon", "QuanLy"); }
+            catch (ArgumentException ex) { this.BaoLoi(ex.Message); return VeSauLuuMon(); }
         }
         mon.Ten = ten; mon.TenNgonNguKhac = KiemTraUtil.ChuanHoa(tenNgonNguKhac, 120);
         mon.MaMon = maMon.Length == 0 ? null : maMon; mon.MaVach = maVach.Length == 0 ? mon.MaVach : maVach;
@@ -429,6 +461,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         mon.Nhom = nhom; mon.DonVi = donVi; mon.Gia = gia; mon.KhuCheBien = khuCheBien;
         mon.ThuTuHienThi = thuTuHienThi; mon.LaMonDacTrung = laMonDacTrung; mon.ThayDoiTheoThoiGia = thayDoiTheoThoiGia;
         mon.KhongHienThiTrenThucDon = khongHienThiTrenThucDon;
+        mon.NgungBan = ngungBan;
         mon.MoTa = KiemTraUtil.ChuanHoa(moTa, 1000);
         if (anhDuongDan != null) mon.Anh = anhDuongDan; else if (xoaAnh) mon.Anh = null;
         if (id == 0) db.MonAns.Add(mon);
@@ -450,18 +483,25 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
 
         for (var i = 0; i < dsDonViSach.Length; i++) db.DonViChuyenDoiMons.Add(new DonViChuyenDoiMon { MonAnId = mon.Id, DonVi = dsDonViSach[i], TyLeQuyDoi = dsTyLe[i] });
         for (var i = 0; i < dsSoThichSach.Length; i++) db.SoThichPhucVuMons.Add(new SoThichPhucVuMon { MonAnId = mon.Id, Ten = dsSoThichSach[i], GiaDieuChinh = dsGiaSoThich[i] });
-        // Định lượng tại đây là công thức tham chiếu; không gọi KhoUtil và không tạo phiếu kho.
-        for (var i = 0; i < dsNguyenLieu.Length; i++) db.DinhLuongMons.Add(new DinhLuongMon { MonAnId = mon.Id, NguyenVatLieuId = dsNguyenLieu[i], SoLuong = dsSoLuong[i] });
+        // Định lượng: lưu số lượng theo ĐVT chính + đơn vị người dùng đã chọn. Giá vốn món tự cập nhật theo giá vốn các NVL thành phần.
+        foreach (var dl in dinhLuongMoi) { dl.MonAnId = mon.Id; db.DinhLuongMons.Add(dl); }
+        if (dinhLuongMoi.Count > 0)
+        {
+            var giaVonNvl = await QuanLyNhaHangMVC.Util.KhoHang.NguyenVatLieuUtil.LayGiaVonAsync(db);
+            mon.GiaVon = Math.Round(dinhLuongMoi.Sum(x => x.SoLuong * giaVonNvl.GetValueOrDefault(x.NguyenVatLieuId)), 0);
+        }
         if (thayDoiTheoThoiGia) for (var i = 0; i < dsKhungSach.Length; i++) db.GiaTheoKhungGios.Add(new GiaTheoKhungGio { MonAnId = mon.Id, TenKhungGio = dsKhungSach[i], TuGio = dsTuGio[i], DenGio = dsDenGio[i], GiaBan = dsGiaKhung[i] });
         if (loaiMon == "Combo" && dsCombo.Length > 0)
         {
             if (dsCombo.Contains(mon.Id) || await db.MonAns.CountAsync(x => dsCombo.Contains(x.Id) && x.LoaiMon != "Combo" && x.DangBan) != dsCombo.Length)
             {
                 this.BaoLoi("Combo chỉ được chứa món ăn hoặc đồ uống đang kinh doanh.");
-                return RedirectToAction("ThucDon", "QuanLy");
+                return VeSauLuuMon();
             }
             for (var i = 0; i < dsCombo.Length; i++) db.ThanhPhanCombos.Add(new ThanhPhanCombo { ComboId = mon.Id, MonThanhPhanId = dsCombo[i], SoLuong = dsSoLuongCombo[i], ChoTuyChon = loaiCombo == "Tùy chọn" });
         }
+        // Đồ uống đóng chai / Mặt hàng khác / Bán thành phẩm: tự có nguyên vật liệu tương ứng trong Danh mục › Nguyên vật liệu.
+        await QuanLyNhaHangMVC.Util.KhoHang.NguyenVatLieuUtil.DongBoMonAsync(db, mon);
         // Thứ tự món trong nhóm không trùng: món vừa lưu giữ số đã nhập, các món đang giữ số đó trở xuống lùi 1.
         var dsDoiThuTu = await ThuTuUtil.GiaiTrungMonAsync(db, mon.Nhom, [mon]);
         KhoUtil.GhiNhatKy(db, NhanVienId, "ThucDon", (id == 0 ? "Thêm " : "Sửa ") + ten
@@ -470,7 +510,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         await giaoDich.CommitAsync();
         this.ThanhCong("Đã lưu thông tin món " + ten + "." + (dsDoiThuTu.Count > 0 ? $" Đã dời thứ tự trong nhóm: {ThuTuUtil.MoTa(dsDoiThuTu)}." : ""));
         if (luuVaThem) TempData["MoLaiThem"] = true;
-        return RedirectToAction("ThucDon", "QuanLy");
+        return VeSauLuuMon(mon.Id);
     }
 
     // Xem trước khi lưu món: đặt thứ tự này thì những món nào trong nhóm sẽ lùi xuống (để popup xác nhận nói rõ).
@@ -539,6 +579,7 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             DieuChinhGiaTuDo = mon.DieuChinhGiaTuDo,
             NhomNganhNghe = mon.NhomNganhNghe,
             KhongHienThiTrenThucDon = mon.KhongHienThiTrenThucDon,
+            NgungBan = false,
             LaBanThanhPham = mon.LaBanThanhPham
         };
 
@@ -595,6 +636,8 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
 
         mon.DangBan = false;
         mon.HetMon = false;
+        // Nguyên vật liệu đồng bộ từ món này chuyển sang Ngừng theo dõi (giữ lại vì có thể đã phát sinh kho).
+        await QuanLyNhaHangMVC.Util.KhoHang.NguyenVatLieuUtil.DongBoMonAsync(db, mon);
         KhoUtil.GhiNhatKy(db, NhanVienId, "ThucDon", "Xóa khỏi danh mục bán: " + mon.Ten);
         await db.SaveChangesAsync();
         this.ThanhCong("Đã xóa món khỏi danh mục bán. Lịch sử đơn hàng vẫn được bảo toàn.");
@@ -672,6 +715,8 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
                 fileLoi = MauThucDonUtil.TaoFile(danhSach, NhapThucDonUtil.TaoDongLoi(ketQua.KeHoach, tam.Value.Doc), TieuDeFileLoi);
             }
             NhapThucDonUtil.DanhDauDaLuu(token!, fileLoi);
+            // Món đóng chai / mặt hàng khác vừa nhập: tạo nguyên vật liệu tương ứng ngay, không chờ khởi động lại.
+            await QuanLyNhaHangMVC.Util.KhoHang.NguyenVatLieuUtil.DongBoTatCaAsync(db);
             this.ThanhCong(ketQua.ThongBao);
             return Json(new { thanhCong = true, thongBao = ketQua.ThongBao, soMoi = ketQua.SoMoi, soCapNhat = ketQua.SoCapNhat,
                 soBoQua = ketQua.SoBoQua, soLoi = ketQua.SoLoi, soNhomMoi = ketQua.SoNhomMoi, coFileLoi = fileLoi != null });
@@ -913,13 +958,9 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
     }
 
     // Cấu hình thông tin công khai cho một nhà hàng duy nhất.
+    // Đã gộp vào Thiết lập hệ thống › Thiết lập chung › Thông tin chung (khối "Hiển thị trên website khách hàng").
     [HttpGet]
-    public async Task<IActionResult> CauHinh()
-    {
-        var cauHinh = await db.CauHinhNhaHangs.FirstOrDefaultAsync(x => x.Id == 1)
-            ?? new CauHinhNhaHang();
-        return View(cauHinh);
-    }
+    public IActionResult CauHinh() => RedirectToAction("Index", "ThietLapHeThong", new { tab = "thong-tin-chung" });
 
     // Lưu cấu hình khi người quản lý đã xác nhận, không mở rộng sang kê khai thuế.
     [HttpPost, ValidateAntiForgeryToken]

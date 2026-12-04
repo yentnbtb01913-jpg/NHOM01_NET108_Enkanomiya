@@ -117,8 +117,9 @@ public static class TongQuanUtil
         var (tu, den, tuTruoc, denTruoc) = KhoangKy(ky, bayGio);
         var hienTai = await LayHoaDonDaTTAsync(db, tu, den);
         var truoc = await LayHoaDonDaTTAsync(db, tuTruoc, denTruoc);
-        var chiHienTai = await db.ChiPhis.Where(x => x.Ngay >= tu && x.Ngay < den).SumAsync(x => x.SoTien);
-        var chiTruoc = await db.ChiPhis.Where(x => x.Ngay >= tuTruoc && x.Ngay < denTruoc).SumAsync(x => x.SoTien);
+        // Chi phí = Phiếu chi (tiền mặt + tiền gửi) trong kỳ — nguồn duy nhất của tiền chi.
+        var chiHienTai = await PhieuChi(db, tu, den).SumAsync(x => (decimal?)x.SoTien) ?? 0;
+        var chiTruoc = await PhieuChi(db, tuTruoc, denTruoc).SumAsync(x => (decimal?)x.SoTien) ?? 0;
 
         // Đường doanh thu nhỏ: theo giờ (hôm nay), theo ngày (tuần/tháng), theo tháng (năm).
         var duong = new List<DiemBieuDo>();
@@ -135,6 +136,9 @@ public static class TongQuanUtil
         return new TongQuanDoanhThu(ky, TenKy(ky), ChiSo(hienTai, chiHienTai), ChiSo(truoc, chiTruoc),
             $"{tuTruoc:dd/MM/yyyy HH:mm} – {denTruoc:dd/MM/yyyy HH:mm}", duong);
     }
+
+    private static IQueryable<GiaoDichQuy> PhieuChi(NhaHangDbContext db, DateTime tu, DateTime den) =>
+        db.GiaoDichQuys.AsNoTracking().Where(x => x.Loai == "Chi" && x.Ngay >= tu && x.Ngay < den);
 
     private static Task<List<HoaDon>> LayHoaDonDaTTAsync(NhaHangDbContext db, DateTime tu, DateTime den) =>
         db.HoaDons.AsNoTracking().Include(x => x.DonHang)
@@ -158,7 +162,7 @@ public static class TongQuanUtil
         ky = ChuanHoaKy(ky);
         var (tu, den, _, _) = KhoangKy(ky, bayGio);
         var hoaDon = await LayHoaDonDaTTAsync(db, tu, den);
-        var chiPhi = await db.ChiPhis.AsNoTracking().Where(x => x.Ngay >= tu && x.Ngay < den).ToListAsync();
+        var chiPhi = await PhieuChi(db, tu, den).ToListAsync();
         var ketQua = new List<CotThuChi>();
         if (ky == "NamNay")
             for (var thang = 1; thang <= bayGio.Month; thang++)

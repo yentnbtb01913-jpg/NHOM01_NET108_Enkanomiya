@@ -15,6 +15,13 @@ public class NhomMon
     public int ThuTu { get; set; }
     [StringLength(250)] public string? GhiChu { get; set; }
     public DateTime CapNhatLuc { get; set; } = DateTime.Now;
+
+    // Website khách hàng › Trang thực đơn: tên tiếng Anh dưới tên nhóm, ảnh bìa, có lên web không, thứ tự trên web.
+    // Nhóm mới mặc định chưa lên web; Quản lý bật khi đưa món đầu tiên của nhóm lên web.
+    [StringLength(80)] public string? TenTiengAnh { get; set; }
+    [StringLength(260)] public string? AnhBia { get; set; }
+    public bool HienTrenWeb { get; set; }
+    public int ThuTuWeb { get; set; }
 }
 
 // Một dòng của lưới Danh mục › Nhóm món (kèm số món đang bán của nhóm).
@@ -27,4 +34,7 @@ public class NhomMonDong
     public string? GhiChu { get; set; }
     public DateTime CapNhatLuc { get; set; }
     public int SoMonDangBan { get; set; }
+    public string? TenTiengAnh { get; set; }
+    public string? AnhBia { get; set; }
+    public bool HienTrenWeb { get; set; }
 }

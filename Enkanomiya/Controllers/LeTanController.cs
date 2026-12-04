@@ -58,7 +58,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
         var tuSapDen=bayGio.AddHours(-3);var denSapDen=bayGio.AddHours(24);
         trang.SoChoXepBan=await db.DatChos.CountAsync(x=>x.TrangThai=="Chờ xếp bàn");
         trang.SoSapDen=await db.DatChos.CountAsync(x=>x.TrangThai=="Đã xếp bàn"&&x.GioDen>tuSapDen&&x.GioDen<denSapDen);
-        trang.ThucDon=await db.MonAns.AsNoTracking().Where(x=>x.DangBan&&!x.KhongHienThiTrenThucDon)
+        trang.ThucDon=await db.MonAns.AsNoTracking().Where(x=>x.DangBan&&!x.NgungBan&&!x.KhongHienThiTrenThucDon)
             .OrderBy(x=>x.Nhom).ThenBy(x=>x.ThuTuHienThi).ThenBy(x=>x.Ten).ToListAsync();
         // Khách quá giờ hẹn chưa đến: đếm trên toàn bộ phiếu còn mở trong 24 giờ qua, không phụ thuộc bộ lọc.
         trang.QuyDinh=await QuyDinhGiuBanUtil.TaiAsync(db);
@@ -180,7 +180,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
         if(dat.DaGuiBep)return Loi("Món đặt trước đã được gửi Bếp/Bar.");
         if(dat.TrangThai!="Đã xếp bàn"||!dat.BanAnId.HasValue)return Loi("Cần xếp bàn trước khi gửi Bếp/Bar.");
         if(!dat.ChiTietMon.Any())return Loi("Phiếu chưa có món đặt trước.");
-        var hetMon=dat.ChiTietMon.Where(x=>x.MonAn.HetMon||!x.MonAn.DangBan).Select(x=>x.MonAn.Ten).ToList();
+        var hetMon=dat.ChiTietMon.Where(x=>x.MonAn.HetMon||!x.MonAn.DangBan||x.MonAn.NgungBan).Select(x=>x.MonAn.Ten).ToList();
         if(hetMon.Count>0)return Loi("Món đã hết hoặc ngừng bán: "+string.Join(", ",hetMon)+".");
         var order=await db.DonHangs.FirstOrDefaultAsync(x=>x.DatChoId==id&&x.TrangThai!="Đã hủy");
         if(order==null)
@@ -324,6 +324,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
         if(khach==null)
         {
             khach=new KhachHang{Ten=ten.Trim(),DienThoai=so};
+            await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.GanMaNeuThieuAsync(db,khach);
             db.KhachHangs.Add(khach);
             await db.SaveChangesAsync();
         }
@@ -350,7 +351,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
     private async Task GhiMon(DatCho dat,List<MonDatTruocGui> dsMon)
     {
         var cacMa=dsMon.Select(x=>x.MonId).Distinct().ToList();
-        var monHopLe=await db.MonAns.Where(x=>cacMa.Contains(x.Id)&&x.DangBan).ToDictionaryAsync(x=>x.Id);
+        var monHopLe=await db.MonAns.Where(x=>cacMa.Contains(x.Id)&&x.DangBan&&!x.NgungBan).ToDictionaryAsync(x=>x.Id);
         db.ChiTietDatChos.RemoveRange(dat.ChiTietMon);
         dat.ChiTietMon=[];
         // Gộp cùng món + cùng ghi chú để phiếu gọn.

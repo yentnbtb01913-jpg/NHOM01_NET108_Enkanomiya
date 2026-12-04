@@ -100,6 +100,11 @@ public sealed class TrangGhi
         RangBuoc.Add($"<dataValidation type=\"textLength\" operator=\"lessThanOrEqual\" allowBlank=\"1\" showInputMessage=\"{(goiY == null ? 0 : 1)}\" showErrorMessage=\"1\" " +
                      $"errorTitle=\"Quá dài\" error=\"{Ma(thongBaoLoi)}\"{GoiY(goiY)} sqref=\"{vung}\"><formula1>{toiDa}</formula1></dataValidation>");
 
+    // Ô ngày: chỉ nhận ngày hợp lệ (từ 01/01/1900).
+    public void RangBuocNgay(string vung, string thongBaoLoi, string? goiY = null) =>
+        RangBuoc.Add($"<dataValidation type=\"date\" operator=\"greaterThanOrEqual\" allowBlank=\"1\" showInputMessage=\"{(goiY == null ? 0 : 1)}\" showErrorMessage=\"1\" " +
+                     $"errorTitle=\"Ngày không hợp lệ\" error=\"{Ma(thongBaoLoi)}\"{GoiY(goiY)} sqref=\"{vung}\"><formula1>1</formula1></dataValidation>");
+
     // Chỉ hiện gợi ý khi chọn ô, không ràng buộc giá trị.
     public void GoiYO(string vung, string goiY) =>
         RangBuoc.Add($"<dataValidation type=\"none\" allowBlank=\"1\" showInputMessage=\"1\"{GoiY(goiY)} sqref=\"{vung}\"/>");

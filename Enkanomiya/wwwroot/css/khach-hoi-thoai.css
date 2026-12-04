@@ -1,0 +1,26 @@
+/* ===========================================================================
+   ENKANOMIYA - WEB KHÁCH › TRAO ĐỔI VỚI LỄ TÂN (Views/Khach/HoiThoai.cshtml)
+   ======================================================================== */
+.kht { padding: 110px max(20px, calc((100% - 860px) / 2)) 60px; background: #f5f1ea; color: #173445; font-family: var(--khach-font, inherit); }
+.kht-khung { padding: clamp(20px, 4vw, 40px); border-radius: 6px; background: #fff; box-shadow: 0 10px 30px rgba(6, 69, 95, .08); }
+.kht-ve { color: #06455f; font-size: 14px; text-decoration: none; }
+.kht-ve:hover { text-decoration: underline; }
+.kht h1 { margin: 10px 0 12px; color: #06455f; font-family: var(--khach-font-tieu-de, inherit); font-size: clamp(26px, 4vw, 36px); font-weight: 400; }
+.kht p { margin: 0 0 8px; line-height: 1.55; }
+.kht-trang-thai { display: inline-block; padding: 1px 10px; border-radius: 10px; background: #e2f0f5; color: #06455f; font-size: 13px; font-weight: 600; }
+.kht-ghi-chu { color: #6b7a83; font-size: 13.5px; }
+.kht-tin { max-height: 420px; margin: 18px 0; padding: 14px; overflow-y: auto; border: 1px solid #e3e8eb; border-radius: 6px; background: #f8fafb; }
+.kht-mot-tin { width: fit-content; max-width: 85%; margin-bottom: 10px; padding: 10px 14px; border: 1px solid #d6e1e6; border-radius: 10px; background: #fff; }
+.kht-mot-tin.khach { margin-left: auto; border-color: #bfe0ea; background: #e4f3f8; }
+.kht-mot-tin strong { font-size: 13px; }
+.kht-mot-tin p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kht-mot-tin small { color: #7a8a93; font-size: 12px; }
+.kht-gui { display: flex; flex-direction: column; gap: 8px; }
+.kht-gui label { font-size: 14px; font-weight: 600; }
+.kht-gui textarea { width: 100%; padding: 10px 12px; border: 1px solid #c4ced5; border-radius: 6px; font: inherit; resize: vertical; }
+.kht-gui textarea:focus { border-color: #06455f; outline: none; box-shadow: 0 0 0 3px rgba(6, 69, 95, .12); }
+.kht-nut { display: flex; flex-wrap: wrap; gap: 10px; }
+.kht-nut-chinh, .kht-nut-phu { display: inline-flex; align-items: center; height: 42px; padding: 0 20px; border-radius: 4px; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+.kht-nut-chinh { border: 0; background: #06455f; color: #fff; }
+.kht-nut-chinh:hover { background: #0a5878; }
+.kht-nut-phu { border: 1px solid #06455f; background: #fff; color: #06455f; }

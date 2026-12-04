@@ -18,19 +18,30 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<ThuTien> ThuTiens => Set<ThuTien>();
     public DbSet<CaLamViec> CaLamViecs => Set<CaLamViec>();
     public DbSet<KhuyenMai> KhuyenMais => Set<KhuyenMai>();
-    public DbSet<ChiPhi> ChiPhis => Set<ChiPhi>();
     public DbSet<GiaoDichQuy> GiaoDichQuys => Set<GiaoDichQuy>();
     public DbSet<ChiTietGiaoDichQuy> ChiTietGiaoDichQuys => Set<ChiTietGiaoDichQuy>();
     public DbSet<KhuVucNhaHang> KhuVucNhaHangs => Set<KhuVucNhaHang>();
     public DbSet<VatTheSoDo> VatTheSoDos => Set<VatTheSoDo>();
     public DbSet<NguyenVatLieu> NguyenVatLieux => Set<NguyenVatLieu>();
     public DbSet<DinhLuongMon> DinhLuongMons => Set<DinhLuongMon>();
+    public DbSet<Kho> Khos => Set<Kho>();
+    public DbSet<NhomNguyenVatLieu> NhomNguyenVatLieus => Set<NhomNguyenVatLieu>();
+    public DbSet<DonViTinh> DonViTinhs => Set<DonViTinh>();
+    public DbSet<DonViChuyenDoiNguyenLieu> DonViChuyenDoiNguyenLieus => Set<DonViChuyenDoiNguyenLieu>();
+    public DbSet<NhomKhachHang> NhomKhachHangs => Set<NhomKhachHang>();
+    public DbSet<NhomNhaCungCap> NhomNhaCungCaps => Set<NhomNhaCungCap>();
+    public DbSet<NhaCungCap> NhaCungCaps => Set<NhaCungCap>();
+    public DbSet<NguyenVatLieuNhaCungCap> NguyenVatLieuNhaCungCaps => Set<NguyenVatLieuNhaCungCap>();
     public DbSet<DonViChuyenDoiMon> DonViChuyenDoiMons => Set<DonViChuyenDoiMon>();
     public DbSet<SoThichPhucVuMon> SoThichPhucVuMons => Set<SoThichPhucVuMon>();
     public DbSet<GiaTheoKhungGio> GiaTheoKhungGios => Set<GiaTheoKhungGio>();
     public DbSet<ThanhPhanCombo> ThanhPhanCombos => Set<ThanhPhanCombo>();
     public DbSet<PhieuKho> PhieuKhos => Set<PhieuKho>();
     public DbSet<ChiTietPhieuKho> ChiTietPhieuKhos => Set<ChiTietPhieuKho>();
+    public DbSet<PhieuNhapHang> PhieuNhapHangs => Set<PhieuNhapHang>();
+    public DbSet<ChiTietPhieuNhapHang> ChiTietPhieuNhapHangs => Set<ChiTietPhieuNhapHang>();
+    public DbSet<PhanBoTraNoNhaCungCap> PhanBoTraNoNhaCungCaps => Set<PhanBoTraNoNhaCungCap>();
+    public DbSet<TepPhieuNhapHang> TepPhieuNhapHangs => Set<TepPhieuNhapHang>();
     public DbSet<NhanVienVaiTro> NhanVienVaiTros => Set<NhanVienVaiTro>();
     public DbSet<CauHinhNhaHang> CauHinhNhaHangs => Set<CauHinhNhaHang>();
     public DbSet<HoiThoai> HoiThoais => Set<HoiThoai>();
@@ -41,6 +52,14 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
     public DbSet<NhomMon> NhomMons => Set<NhomMon>();
     public DbSet<TheNganHang> TheNganHangs => Set<TheNganHang>();
     public DbSet<CauHinhThuNgan> CauHinhThuNgans => Set<CauHinhThuNgan>();
+    public DbSet<TinhThanh> TinhThanhs => Set<TinhThanh>();
+    public DbSet<PhuongXa> PhuongXas => Set<PhuongXa>();
+    public DbSet<MucThuChi> MucThuChis => Set<MucThuChi>();
+    public DbSet<ThietLapHeThong> ThietLapHeThongs => Set<ThietLapHeThong>();
+    public DbSet<QuyTacSoChungTu> QuyTacSoChungTus => Set<QuyTacSoChungTu>();
+    public DbSet<NhatKyTaiKhoan> NhatKyTaiKhoans => Set<NhatKyTaiKhoan>();
+    public DbSet<MaXacThuc> MaXacThucs => Set<MaXacThuc>();
+    public DbSet<SoDuBanDau> SoDuBanDaus => Set<SoDuBanDau>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Các mối quan hệ nhiều-nhiều dùng bảng trung gian, tránh lưu danh sách ID dạng chuỗi.
@@ -123,6 +142,55 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         // Xóa khu vực thì xóa luôn phòng và cửa vẽ trong khu đó.
         b.Entity<VatTheSoDo>().HasOne(x => x.KhuVuc).WithMany().HasForeignKey(x => x.KhuVucId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<NguyenVatLieu>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<Kho>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<NhomNguyenVatLieu>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<DonViTinh>().HasIndex(x => x.Ten).IsUnique();
+        b.Entity<NguyenVatLieu>().HasOne<Kho>().WithMany().HasForeignKey(x => x.KhoNgamDinhId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<NguyenVatLieu>().HasOne<NhomNguyenVatLieu>().WithMany().HasForeignKey(x => x.NhomNguyenVatLieuId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<DonViChuyenDoiNguyenLieu>().HasIndex(x => new { x.NguyenVatLieuId, x.DonVi }).IsUnique();
+        b.Entity<NhomKhachHang>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<NhomNhaCungCap>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<NhaCungCap>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<NhaCungCap>().HasOne<NhomNhaCungCap>().WithMany().HasForeignKey(x => x.NhomNhaCungCapId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<KhachHang>().HasIndex(x => x.Ma).IsUnique().HasFilter("[Ma] IS NOT NULL");
+        b.Entity<KhachHang>().HasOne<NhomKhachHang>().WithMany().HasForeignKey(x => x.NhomKhachHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<NguyenVatLieuNhaCungCap>().HasIndex(x => new { x.NguyenVatLieuId, x.NhaCungCapId }).IsUnique();
+        // Mục 2 – Mua hàng: không xóa dây chuyền nhà cung cấp / nguyên vật liệu / kho đã có chứng từ.
+        b.Entity<ChiTietPhieuKho>().HasOne<Kho>().WithMany().HasForeignKey(x => x.KhoId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ChiTietPhieuKho>().HasIndex(x => new { x.NguyenVatLieuId, x.KhoId });
+        b.Entity<PhieuKho>().HasIndex(x => new { x.Nguon, x.NguonId });
+        b.Entity<PhieuNhapHang>().HasIndex(x => x.SoPhieu).IsUnique();
+        b.Entity<PhieuNhapHang>().HasIndex(x => new { x.NhaCungCapId, x.Ngay });
+        b.Entity<PhieuNhapHang>().HasOne(x => x.NhaCungCap).WithMany().HasForeignKey(x => x.NhaCungCapId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhieuNhapHang>().HasOne<TheNganHang>().WithMany().HasForeignKey(x => x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhieuNhapHang>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_PhieuNhapHang_HinhThuc", "[HinhThuc] IN (N'Ghi nợ',N'Thanh toán ngay')");
+            t.HasCheckConstraint("CK_PhieuNhapHang_GhiNoCoNcc", "[HinhThuc] <> N'Ghi nợ' OR [NhaCungCapId] IS NOT NULL");
+            t.HasCheckConstraint("CK_PhieuNhapHang_TongTien", "[TongTien] >= 0");
+        });
+        b.Entity<ChiTietPhieuNhapHang>().HasOne(x => x.PhieuNhapHang).WithMany(x => x.ChiTiets).HasForeignKey(x => x.PhieuNhapHangId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<ChiTietPhieuNhapHang>().HasOne(x => x.NguyenVatLieu).WithMany().HasForeignKey(x => x.NguyenVatLieuId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ChiTietPhieuNhapHang>().HasOne<Kho>().WithMany().HasForeignKey(x => x.KhoId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ChiTietPhieuNhapHang>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_ChiTietPhieuNhapHang_SoLuong", "[SoLuong] > 0");
+            t.HasCheckConstraint("CK_ChiTietPhieuNhapHang_DonGia", "[DonGia] >= 0");
+        });
+        b.Entity<TepPhieuNhapHang>().HasOne<PhieuNhapHang>().WithMany().HasForeignKey(x => x.PhieuNhapHangId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PhanBoTraNoNhaCungCap>().HasIndex(x => new { x.GiaoDichQuyId, x.PhieuNhapHangId }).IsUnique();
+        b.Entity<PhanBoTraNoNhaCungCap>().HasOne<GiaoDichQuy>().WithMany().HasForeignKey(x => x.GiaoDichQuyId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<PhanBoTraNoNhaCungCap>().HasOne<PhieuNhapHang>().WithMany().HasForeignKey(x => x.PhieuNhapHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhanBoTraNoNhaCungCap>().ToTable(t => t.HasCheckConstraint("CK_PhanBoTraNoNhaCungCap_SoTien", "[SoTien] > 0"));
+        b.Entity<NguyenVatLieuNhaCungCap>().HasOne<NguyenVatLieu>().WithMany().HasForeignKey(x => x.NguyenVatLieuId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<NguyenVatLieuNhaCungCap>().HasOne<NhaCungCap>().WithMany().HasForeignKey(x => x.NhaCungCapId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<DonViChuyenDoiNguyenLieu>().HasOne<NguyenVatLieu>().WithMany()
+            .HasForeignKey(x => x.NguyenVatLieuId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<DonViChuyenDoiNguyenLieu>().ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_DonViChuyenDoiNguyenLieu_TyLe", "[TyLe] > 0");
+            t.HasCheckConstraint("CK_DonViChuyenDoiNguyenLieu_PhepTinh", "[PhepTinh] IN (N'*', N'/')");
+        });
         b.Entity<PhieuKho>().HasIndex(x => x.SoPhieu).IsUnique();
         b.Entity<PhieuKho>().HasIndex(x => x.DonHangId).IsUnique().HasFilter("[DonHangId] IS NOT NULL");
         b.Entity<PhieuKho>().HasMany(x => x.ChiTiets).WithOne(x => x.PhieuKho)
@@ -170,6 +238,20 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         b.Entity<TheNganHang>().HasIndex(x => x.Ma).IsUnique();
         // Phiếu thu/chi quỹ: dòng chi tiết xóa theo phiếu; tài khoản ngân hàng không cho xóa khi đã dùng.
         b.Entity<ChiTietGiaoDichQuy>().HasOne(x => x.GiaoDichQuy).WithMany(x => x.ChiTiets).HasForeignKey(x => x.GiaoDichQuyId).OnDelete(DeleteBehavior.Cascade);
+        // Thiết lập hệ thống: địa chỉ hành chính 2 cấp, mục thu/chi, quy tắc đánh số chứng từ.
+        b.Entity<PhuongXa>().HasOne<TinhThanh>().WithMany().HasForeignKey(x => x.TinhThanhId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhuongXa>().HasIndex(x => x.TinhThanhId);
+        b.Entity<MucThuChi>().HasIndex(x => x.Ma).IsUnique();
+        b.Entity<NhanVien>().HasIndex(x => x.MaNhanVien).IsUnique().HasFilter("[MaNhanVien] IS NOT NULL");
+        b.Entity<GiaoDichQuy>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.DoiTuongNhanVienId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<GiaoDichQuy>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NhanVienThucHienId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<QuyTacSoChungTu>().HasIndex(x => x.LoaiChungTu).IsUnique();
+        b.Entity<NhatKyTaiKhoan>().HasIndex(x => new { x.NhanVienId, x.ThoiGian });
+        b.Entity<NhatKyTaiKhoan>().HasIndex(x => x.MaPhien);
+        b.Entity<MaXacThuc>().HasIndex(x => x.Token).IsUnique();
+        b.Entity<MaXacThuc>().HasIndex(x => new { x.NhanVienId, x.TaoLuc });
+        b.Entity<SoDuBanDau>().HasOne<TheNganHang>().WithMany().HasForeignKey(x => x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ChiTietGiaoDichQuy>().HasOne<MucThuChi>().WithMany().HasForeignKey(x => x.MucThuChiId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<GiaoDichQuy>().HasOne(x => x.TheNganHang).WithMany().HasForeignKey(x => x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThuTien>().HasOne(x=>x.TheNganHang).WithMany().HasForeignKey(x=>x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThuTien>().HasIndex(x => new { x.DaDoiChieu, x.TaoLuc });

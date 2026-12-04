@@ -1,0 +1,10 @@
+/* Ô chọn dạng bảng (combobox kiểu CUKCUK) - xem o-chon.js */
+.enka-o-chon-hop { position: fixed; z-index: 2100; max-height: 260px; overflow: auto; border: 1px solid #9fb6c4; background: #fff; box-shadow: 0 8px 22px #0003; font-size: 13px; }
+.enka-o-chon-hop[hidden] { display: none; }
+.enka-o-chon-hop table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.enka-o-chon-hop th { position: sticky; top: 0; height: 28px; padding: 0 8px; background: #eef2f4; color: #1d2a33; font-weight: 600; text-align: left; border-bottom: 1px solid #d6dee3; }
+.enka-o-chon-hop td { height: 28px; padding: 0 8px; border-bottom: 1px solid #f0f3f5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.enka-o-chon-hop tr[data-i] { cursor: pointer; }
+.enka-o-chon-hop tr[data-i]:hover td { background: #f2f8fc; }
+.enka-o-chon-hop tr.dang-chon td { background: #cfe8f5 !important; }
+.enka-o-chon-trong { color: #7a8a93; text-align: center; }

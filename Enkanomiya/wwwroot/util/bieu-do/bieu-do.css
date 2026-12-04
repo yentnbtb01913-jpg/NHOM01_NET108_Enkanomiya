@@ -1,0 +1,8 @@
+/* Tiện ích biểu đồ SVG (Lab 6 – Bài 3): khung trắng, tiêu đề + phụ đề, tự co theo chiều rộng. */
+.enka-bd-khung { background: #fff; border: 1px solid #dfe5e8; border-radius: 6px; padding: 14px 18px 8px; margin-bottom: 14px; }
+.enka-bd-dau { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.enka-bd-dau h2 { font-size: 15px; font-weight: 700; margin: 0; color: #1f2d35; }
+.enka-bd-dau small { color: #647983; font-size: 12.5px; }
+.enka-bd-ve svg { display: block; width: 100%; height: auto; }
+.enka-bd-trong { color: #647983; text-align: center; padding: 36px 0; margin: 0; }
+@media (max-width: 600px) { .enka-bd-khung { padding: 10px 8px 4px; } }

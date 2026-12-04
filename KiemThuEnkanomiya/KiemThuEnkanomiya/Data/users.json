@@ -1,0 +1,9 @@
+[
+  { "TenDangNhap": "quanly",  "MatKhau": "Demo@123456", "VaiTro": "QuanLy",  "TrangChu": "/QuanLy",  "TieuDe": "Tổng quan" },
+  { "TenDangNhap": "letan",   "MatKhau": "Demo@123456", "VaiTro": "LeTan",   "TrangChu": "/LeTan",   "TieuDe": "Lễ tân" },
+  { "TenDangNhap": "phucvu",  "MatKhau": "Demo@123456", "VaiTro": "PhucVu",  "TrangChu": "/PhucVu",  "TieuDe": "Order đang phục vụ" },
+  { "TenDangNhap": "bep",     "MatKhau": "Demo@123456", "VaiTro": "Bep",     "TrangChu": "/Bep",     "TieuDe": "Chế biến" },
+  { "TenDangNhap": "chayban", "MatKhau": "Demo@123456", "VaiTro": "ChayBan", "TrangChu": "/ChayBan", "TieuDe": "Nhân viên chạy bàn" },
+  { "TenDangNhap": "thungan", "MatKhau": "Demo@123456", "VaiTro": "ThuNgan", "TrangChu": "/ThuNgan", "TieuDe": "Thu ngân" }
+]
+// thêm user

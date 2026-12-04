@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Cùng .NET 8 với dự án Enkanomiya. -->
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>KiemThuEnkanomiya</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <PackageReference Include="QuestPDF" Version="2025.7.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="NUnit" Version="4.3.2" />
+    <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
+    <PackageReference Include="Selenium.Support" Version="4.46.0" />
+    <PackageReference Include="Selenium.WebDriver" Version="4.46.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+  <!-- Cấu hình và dữ liệu test nằm ở file JSON, phải chép ra bin/ khi build. -->
+  <ItemGroup>
+    <None Update="Config\*.json" CopyToOutputDirectory="Always" />
+    <None Update="Data\*.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+
+  <!-- Hiện ảnh và báo cáo do test tạo ra trong Solution Explorer. -->
+  <ItemGroup Label="KetQuaTestTrongSolutionExplorer">
+    <Folder Include="screenshots\" />
+    <Folder Include="TestReport\" />
+    <None Include="..\screenshots\*.png" Link="screenshots\%(Filename)%(Extension)" />
+    <None Include="..\TestReport\*.pdf" Link="TestReport\%(Filename)%(Extension)" />
+    <None Include="..\TestReport\*.xlsx" Link="TestReport\%(Filename)%(Extension)" />
+    <None Include="..\TestReport\*.html" Link="TestReport\%(Filename)%(Extension)" />
+    <None Include="..\TestReport\*.log" Link="TestReport\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

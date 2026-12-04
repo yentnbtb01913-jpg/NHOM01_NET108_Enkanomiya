@@ -75,7 +75,7 @@
             let html = `<tr class="tt-dong-mon" data-id="${d.id}"><td>${maHoa(d.ten)}${d.ghiChu ? `<small>${maHoa(d.ghiChu)}</small>` : ''}</td>
                 <td class="cot-sl"><span class="tt-sl">${d.soLuong}</span></td><td class="cot-tien">${tien(d.donGia)}</td>
                 <td class="cot-tien">${tien(d.donGia * d.soLuong)}</td>
-                <td class="cot-nut"><button type="button" class="tt-nut-qua" data-tt-qua="${d.id}" aria-label="Khuyến mại món ${maHoa(d.ten)}" title="Khuyến mại món" ${khoaSua ? 'disabled' : ''}><svg class="bt" aria-hidden="true"><use href="/util/bieu-tuong/bieu-tuong.svg?v=8#gift"></use></svg></button></td></tr>`;
+                <td class="cot-nut">${dl.thietLap?.choKm === false ? '' : `<button type="button" class="tt-nut-qua" data-tt-qua="${d.id}" aria-label="Khuyến mại món ${maHoa(d.ten)}" title="Khuyến mại món" ${khoaSua ? 'disabled' : ''}><svg class="bt" aria-hidden="true"><use href="/util/bieu-tuong/bieu-tuong.svg?v=8#gift"></use></svg></button>`}</td></tr>`;
             if (d.kieuGiam) {
                 const laMoi = d.kieuGiam === 'Mời';
                 html += `<tr class="tt-dong-giam"><td>${moTaGiam(d)}</td><td class="cot-sl">${laMoi ? Math.floor(d.giaTri) : ''}</td>
@@ -463,6 +463,7 @@
     $('[data-tt-thu-tien]')?.addEventListener('click', moThuTien);
 
     function guiThu(inHoaDon) {
+        if (dl.thietLap?.batBuocIn) inHoaDon = true; // Thiết lập hệ thống: bắt buộc in hóa đơn khi thu tiền.
         const c = canThu(), tong = tongThu(), khongMat = tienKhongMat();
         if ($('[data-tht-loi]', hopThu).textContent) { thongBao($('[data-tht-loi]', hopThu).textContent, 'loi'); return; }
         if (docSo(oBot.value) > Math.min(Number(ch.botToiDa), canThuGoc)) { thongBao(`Bớt tiền lẻ tối đa ${tien(Math.min(Number(ch.botToiDa), canThuGoc))}đ.`, 'loi'); return; }

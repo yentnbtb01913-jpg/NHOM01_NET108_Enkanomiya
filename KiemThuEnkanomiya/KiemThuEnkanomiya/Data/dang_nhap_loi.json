@@ -1,0 +1,6 @@
+[
+  { "Ma": "SaiMatKhau",       "TenDangNhap": "quanly",         "MatKhau": "sai_mat_khau", "OTrong": "",        "ThongBao": "Tên đăng nhập hoặc mật khẩu không đúng.", "GhiChu": "Tài khoản đúng, mật khẩu sai" },
+  { "Ma": "TaiKhoanKhongCo",  "TenDangNhap": "khong_ton_tai_99", "MatKhau": "Demo@123456", "OTrong": "",      "ThongBao": "Tên đăng nhập hoặc mật khẩu không đúng.", "GhiChu": "Tài khoản không tồn tại: thông báo chung, không lộ tài khoản có hay không" },
+  { "Ma": "TrongTenDangNhap", "TenDangNhap": "",               "MatKhau": "Demo@123456",  "OTrong": "ten",     "ThongBao": "",                                         "GhiChu": "Bỏ trống tên đăng nhập: trình duyệt chặn gửi form (thuộc tính required)" },
+  { "Ma": "TrongMatKhau",     "TenDangNhap": "quanly",         "MatKhau": "",             "OTrong": "matkhau", "ThongBao": "",                                         "GhiChu": "Bỏ trống mật khẩu: trình duyệt chặn gửi form (thuộc tính required)" }
+]

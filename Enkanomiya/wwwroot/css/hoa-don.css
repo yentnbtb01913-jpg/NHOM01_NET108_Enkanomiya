@@ -1,0 +1,42 @@
+/* Quản lý bán hàng › Hóa đơn (Lab 6 – Bài 1). */
+.hd-thanh-cong-cu { flex-wrap: wrap; row-gap: 6px; }
+.hd-thanh-cong-cu label.hd-o-ngay { flex-direction: row; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #44545d; }
+.hd-o-ngay input { height: 30px; border: 1px solid #c9d3d8; border-radius: 4px; padding: 0 6px; font: inherit; }
+.hd-tom-tat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
+.hd-tom-tat > div { background: #fff; border: 1px solid #dfe5e8; border-radius: 6px; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; }
+.hd-tom-tat span { font-size: 12.5px; color: #647983; }
+.hd-tom-tat strong { font-size: 18px; color: #1f2d35; }
+.hd-tom-tat small { font-size: 12px; color: #b3412e; }
+.hd-tom-tat .hd-o-huy strong { color: #b3412e; }
+.hd-bang .cot-tien { text-align: right; white-space: nowrap; }
+.hd-bang .cot-ngay, .hd-bang .cot-so-hd, .hd-bang .cot-order { white-space: nowrap; }
+.hd-bang tr.hd-dong-huy td { color: #8a979e; }
+.hd-bang tr.hd-dong-huy td.cot-so, .hd-bang tr.hd-dong-huy td.cot-tien { text-decoration: line-through; }
+.hd-nhan { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+.hd-nhan-xong { background: #e3f4e9; color: #1f7a43; }
+.hd-nhan-huy { background: #fbe5e1; color: #b3412e; text-decoration: none; }
+.hd-nhan-cho { background: #fff3dc; color: #96610b; }
+.hd-cua-so { width: min(820px, 96vw); }
+.hd-thong-tin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; margin: 0 0 12px; }
+.hd-thong-tin > div, .hd-tong > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #e3e8eb; padding: 4px 0; }
+.hd-thong-tin dt, .hd-tong dt { color: #647983; font-weight: 400; }
+.hd-thong-tin dd, .hd-tong dd { margin: 0; font-weight: 600; text-align: right; }
+.hd-chu-huy { color: #b3412e; }
+.hd-thong-tin-huy { background: #fdf0ed; border: 1px solid #f2c9c0; color: #8c3322; border-radius: 4px; padding: 8px 10px; margin: 0 0 12px; }
+.hd-bang-mon-cuon { max-height: 300px; overflow: auto; border: 1px solid #dfe5e8; border-radius: 4px; }
+.hd-bang-mon { width: 100%; }
+.hd-bang-mon .so { text-align: right; white-space: nowrap; }
+.hd-bang-mon small { display: block; color: #8a979e; font-size: 11.5px; }
+.hd-trong { text-align: center; color: #8a979e; padding: 14px; }
+.hd-tong { width: min(340px, 100%); margin: 12px 0 0 auto; }
+.hd-tong .hd-tong-chinh dt, .hd-tong .hd-tong-chinh dd { font-size: 15px; color: #1f2d35; font-weight: 700; }
+.hd-nut-huy { color: #b3412e; }
+.enka-nut-chinh.hd-nut-huy { background: #c0442f; border-color: #c0442f; color: #fff; }
+.hd-huy .hd-truong { display: flex; flex-direction: column; gap: 5px; margin: 10px 0; }
+.hd-huy textarea { border: 1px solid #c9d3d8; border-radius: 4px; padding: 6px 8px; font: inherit; resize: vertical; }
+.hd-huy textarea.co-loi { border-color: #d14b34; box-shadow: 0 0 0 2px #fbe0da; }
+.hd-huy .bat-buoc { color: #d14b34; font-style: normal; }
+.hd-luu-y { display: flex; gap: 8px; align-items: flex-start; background: #f3f8fc; border: 1px solid #d5e5f2; border-radius: 4px; padding: 8px 10px; font-size: 13px; color: #34505f; margin: 0; }
+.hd-luu-y .bt { flex: none; margin-top: 2px; }
+@media (max-width: 900px) { .hd-tom-tat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .hd-thong-tin { grid-template-columns: 1fr; } }

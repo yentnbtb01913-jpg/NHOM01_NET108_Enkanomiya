@@ -1,0 +1,63 @@
+[INFO] Bắt đầu lượt chạy: 2026-12-01T09:08:27.7931561+07:00
+[2026-12-01 09:08:27.902 +07:00] [INFO] Web Enkanomiya đang chạy: http://localhost:5088/TaiKhoan/DangNhap
+[2026-12-01 09:08:27.922 +07:00] [INFO] BẮT ĐẦU: OD_01_PhucVuGuiBep_BepNhanDuocMon
+[2026-12-01 09:08:27.922 +07:00] [INFO] BẮT ĐẦU: PQ_01_ChuaDangNhap_VaoQuanLy
+[2026-12-01 09:08:27.922 +07:00] [INFO] BẮT ĐẦU: DN_11_DangXuat_QuayVeTrangDangNhap
+[2026-12-01 09:08:39.297 +07:00] [ERROR] RỚT: DN_11_DangXuat_QuayVeTrangDangNhap: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:08:39.304 +07:00] [INFO] BẮT ĐẦU: KH_01_TrangChu
+[2026-12-01 09:08:39.358 +07:00] [INFO] OK (Passed): PQ_01_ChuaDangNhap_VaoQuanLy — 11.4s
+[2026-12-01 09:08:39.360 +07:00] [INFO] BẮT ĐẦU: PQ_02_Bep_VaoQuanLy
+[2026-12-01 09:08:39.595 +07:00] [ERROR] RỚT: OD_01_PhucVuGuiBep_BepNhanDuocMon: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:08:39.597 +07:00] [INFO] BẮT ĐẦU: OD_02_HuyXacNhan_KhongGuiOrder
+[2026-12-01 09:08:54.561 +07:00] [ERROR] RỚT: PQ_02_Bep_VaoQuanLy: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:08:54.564 +07:00] [INFO] BẮT ĐẦU: PQ_03_PhucVu_VaoThuNgan
+[2026-12-01 09:08:54.660 +07:00] [ERROR] RỚT: OD_02_HuyXacNhan_KhongGuiOrder: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:08:54.699 +07:00] [INFO] BẮT ĐẦU: QL_01_BaoCao
+[2026-12-01 09:08:54.751 +07:00] [INFO] OK (Passed): KH_01_TrangChu — 15.4s
+[2026-12-01 09:08:54.753 +07:00] [INFO] BẮT ĐẦU: KH_02_ThucDon
+[2026-12-01 09:09:05.220 +07:00] [ERROR] RỚT: QL_01_BaoCao: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:05.265 +07:00] [INFO] BẮT ĐẦU: QL_02_TongHopBaoCao
+[2026-12-01 09:09:05.270 +07:00] [ERROR] RỚT: PQ_03_PhucVu_VaoThuNgan: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:05.314 +07:00] [INFO] BẮT ĐẦU: PQ_04_ThuNgan_VaoBep
+[2026-12-01 09:09:05.563 +07:00] [INFO] OK (Passed): KH_02_ThucDon — 10.8s
+[2026-12-01 09:09:05.565 +07:00] [INFO] BẮT ĐẦU: KH_03_DatCho
+[2026-12-01 09:09:14.728 +07:00] [ERROR] RỚT: PQ_04_ThuNgan_VaoBep: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:14.730 +07:00] [INFO] BẮT ĐẦU: PQ_05_LeTan_VaoQuanLy
+[2026-12-01 09:09:14.837 +07:00] [ERROR] RỚT: QL_02_TongHopBaoCao: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:14.839 +07:00] [INFO] BẮT ĐẦU: QL_03_ThietLapHeThong
+[2026-12-01 09:09:16.080 +07:00] [INFO] OK (Passed): KH_03_DatCho — 10.5s
+[2026-12-01 09:09:16.082 +07:00] [INFO] BẮT ĐẦU: KH_04_VeChungToi
+[2026-12-01 09:09:23.295 +07:00] [ERROR] RỚT: PQ_05_LeTan_VaoQuanLy: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:23.296 +07:00] [INFO] BẮT ĐẦU: PQ_06_ChayBan_VaoQuanLy
+[2026-12-01 09:09:24.456 +07:00] [ERROR] RỚT: QL_03_ThietLapHeThong: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:24.511 +07:00] [INFO] BẮT ĐẦU: QL_04_WebsiteKhach
+[2026-12-01 09:09:25.173 +07:00] [INFO] OK (Passed): KH_04_VeChungToi — 9.1s
+[2026-12-01 09:09:32.293 +07:00] [ERROR] RỚT: QL_04_WebsiteKhach: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:32.295 +07:00] [INFO] BẮT ĐẦU: QL_05_NhomMon
+[2026-12-01 09:09:32.736 +07:00] [ERROR] RỚT: PQ_06_ChayBan_VaoQuanLy: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:32.738 +07:00] [INFO] BẮT ĐẦU: PQ_07_QuanLy_VaoBep
+[2026-12-01 09:09:40.995 +07:00] [ERROR] RỚT: PQ_07_QuanLy_VaoBep: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:41.054 +07:00] [ERROR] RỚT: QL_05_NhomMon: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:41.057 +07:00] [INFO] BẮT ĐẦU: QL_06_NhanVien
+[2026-12-01 09:09:47.043 +07:00] [ERROR] RỚT: QL_06_NhanVien: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:47.045 +07:00] [INFO] BẮT ĐẦU: QL_07_QuyTien
+[2026-12-01 09:09:52.821 +07:00] [ERROR] RỚT: QL_07_QuyTien: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.
+[2026-12-01 09:09:52.825 +07:00] [INFO] BẮT ĐẦU: QL_08_Kho
+[2026-12-01 09:09:58.166 +07:00] [ERROR] RỚT: QL_08_Kho: System.Text.Json.JsonException : '/' is invalid after a single JSON value. Expected end of data. Path: $[6] | LineNumber: 8 | BytePositionInLine: 0.
+  ----> System.Text.Json.JsonReaderException : '/' is invalid after a single JSON value. Expected end of data. LineNumber: 8 | BytePositionInLine: 0.

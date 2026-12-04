@@ -14,6 +14,67 @@ public class NguyenVatLieu
     [Column(TypeName = "decimal(18,6)")] public decimal TyLeQuyDoi { get; set; } = 1m;
     [Column(TypeName = "decimal(18,2)")] public decimal GiaDonVi { get; set; }
     [NotMapped] public decimal TonHienTai { get; set; }
+    // Danh mục › Nguyên vật liệu kiểu CUKCUK: tính chất, nhóm, kho ngầm định, hạn sử dụng, tồn tối thiểu, ngừng theo dõi.
+    [StringLength(30)] public string TinhChat { get; set; } = "Nguyên vật liệu";
+    public int? NhomNguyenVatLieuId { get; set; }
+    public int? KhoNgamDinhId { get; set; }
+    public int HanSuDung { get; set; }
+    [StringLength(10)] public string DonViHanSuDung { get; set; } = "Ngày";
+    [Column(TypeName = "decimal(18,3)")] public decimal TonToiThieu { get; set; }
+    [StringLength(500)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+    // Nguyên vật liệu đồng bộ từ món Đồ uống đóng chai / Mặt hàng khác / Bán thành phẩm của Thực đơn.
+    public int? MonAnId { get; set; }
+}
+
+// Danh mục đơn giản có Mã + Tên (Kho, Nhóm NVL, Nhóm khách hàng, Nhóm nhà cung cấp) dùng chung một màn hình.
+public interface IDanhMucMaTen
+{
+    int Id { get; set; }
+    string Ma { get; set; }
+    string Ten { get; set; }
+    string? GhiChu { get; set; }
+    bool NgungTheoDoi { get; set; }
+}
+
+// Danh mục › Kho: nhà hàng có thể có nhiều kho (Kho tổng, Kho bếp, Kho bar...).
+public class Kho : IDanhMucMaTen
+{
+    public int Id { get; set; }
+    [Required, StringLength(20)] public string Ma { get; set; } = "";
+    [Required, StringLength(100)] public string Ten { get; set; } = "";
+    [StringLength(255)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+}
+
+// Danh mục › Nhóm nguyên vật liệu.
+public class NhomNguyenVatLieu : IDanhMucMaTen
+{
+    public int Id { get; set; }
+    [Required, StringLength(20)] public string Ma { get; set; } = "";
+    [Required, StringLength(100)] public string Ten { get; set; } = "";
+    [StringLength(255)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+}
+
+// Danh mục › Đơn vị tính dùng cho nguyên vật liệu (ĐVT chính và đơn vị chuyển đổi).
+public class DonViTinh
+{
+    public int Id { get; set; }
+    [Required, StringLength(30)] public string Ten { get; set; } = "";
+    [StringLength(255)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+}
+
+// Đơn vị chuyển đổi của nguyên vật liệu: 1 DonVi = TyLe (PhepTinh) ĐVT chính. "*" nhân, "/" chia.
+public class DonViChuyenDoiNguyenLieu
+{
+    public int Id { get; set; }
+    public int NguyenVatLieuId { get; set; }
+    [Required, StringLength(30)] public string DonVi { get; set; } = "";
+    [Column(TypeName = "decimal(18,6)")] public decimal TyLe { get; set; } = 1m;
+    [Required, StringLength(1)] public string PhepTinh { get; set; } = "*";
+    public int ThuTu { get; set; }
 }
 
 // Mỗi món có thể tiêu hao nhiều nguyên liệu; lưu định lượng theo đơn vị chính.
@@ -25,6 +86,9 @@ public class DinhLuongMon
     public int NguyenVatLieuId { get; set; }
     public NguyenVatLieu NguyenVatLieu { get; set; } = null!;
     [Column(TypeName = "decimal(18,6)")] public decimal SoLuong { get; set; }
+    // Đơn vị người dùng chọn khi định lượng (Gram, Kg...) và số lượng theo đơn vị đó; SoLuong luôn quy về ĐVT chính.
+    [StringLength(30)] public string? DonViNhap { get; set; }
+    [Column(TypeName = "decimal(18,6)")] public decimal? SoLuongNhap { get; set; }
 }
 
 // Đơn vị quy đổi chỉ phục vụ cách bán món; không sinh ra bất kỳ giao dịch kho nào.
@@ -79,6 +143,11 @@ public class PhieuKho
     [StringLength(30)] public string Nguon { get; set; } = "Thủ công";
     public int? DonHangId { get; set; }
     public int NhanVienId { get; set; }
+    // Chứng từ gốc sinh ra phiếu (Nguon = "Mua hàng" → Id phiếu nhập hàng; "Kiểm kê", "Chuyển kho"... dùng ở các mục sau).
+    public int? NguonId { get; set; }
+    // Lý do xuất kho (hư hỏng, hết hạn sử dụng...), đối tượng nhà cung cấp của phiếu nhập từ mua hàng.
+    [StringLength(100)] public string? LyDo { get; set; }
+    public int? NhaCungCapId { get; set; }
     public List<ChiTietPhieuKho> ChiTiets { get; set; } = [];
 }
 
@@ -92,6 +161,8 @@ public class ChiTietPhieuKho
     public NguyenVatLieu NguyenVatLieu { get; set; } = null!;
     [Column(TypeName = "decimal(18,6)")] public decimal SoLuong { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal DonGia { get; set; }
+    // Kho chứa dòng này (nhiều kho). Dữ liệu cũ tự gán kho ngầm định của nguyên vật liệu hoặc kho mặc định.
+    public int? KhoId { get; set; }
 }
 
 // Một nhân viên có thể đảm nhận nhiều quyền, không nhân bản tài khoản.
@@ -183,4 +254,64 @@ public class VaiTro
 {
     [Key, StringLength(30)] public string Ma { get; set; } = "";
     [Required, StringLength(100)] public string Ten { get; set; } = "";
+}
+
+// Danh mục › Nhóm khách hàng (VD Khách VIP – mã VIP thay cho cờ VIP cũ).
+public class NhomKhachHang : IDanhMucMaTen
+{
+    public int Id { get; set; }
+    [Required, StringLength(20)] public string Ma { get; set; } = "";
+    [Required, StringLength(100)] public string Ten { get; set; } = "";
+    [StringLength(255)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+}
+
+// Danh mục › Nhóm nhà cung cấp.
+public class NhomNhaCungCap : IDanhMucMaTen
+{
+    public int Id { get; set; }
+    [Required, StringLength(20)] public string Ma { get; set; } = "";
+    [Required, StringLength(100)] public string Ten { get; set; } = "";
+    [StringLength(255)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+}
+
+// Danh mục › Nhà cung cấp kiểu CUKCUK: Tổ chức (có người liên hệ) hoặc Cá nhân. Số nợ tối đa / Hạn nợ dùng cho công nợ ở Mua hàng.
+public class NhaCungCap
+{
+    public int Id { get; set; }
+    public bool LaCaNhan { get; set; }
+    [Required, StringLength(30)] public string Ma { get; set; } = "";
+    [Required, StringLength(200)] public string Ten { get; set; } = "";
+    [StringLength(255)] public string? DiaChi { get; set; }
+    [StringLength(20)] public string? MaSoThue { get; set; }
+    [StringLength(20)] public string? DienThoai { get; set; }
+    [StringLength(20)] public string? Fax { get; set; }
+    [StringLength(100)] public string? Email { get; set; }
+    public int? NhomNhaCungCapId { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal SoNoToiDa { get; set; }
+    public int HanNo { get; set; }
+    [StringLength(30)] public string? SoTaiKhoan { get; set; }
+    [StringLength(150)] public string? NganHang { get; set; }
+    // Tổ chức: xưng hô của người liên hệ. Cá nhân: xưng hô của chính nhà cung cấp.
+    [StringLength(20)] public string? XungHo { get; set; }
+    // Chỉ dùng cho Cá nhân: ngày cấp, nơi cấp CCCD (MaSoThue lưu số CCCD).
+    public DateTime? NgayCap { get; set; }
+    [StringLength(100)] public string? NoiCap { get; set; }
+    [StringLength(100)] public string? NguoiLienHe { get; set; }
+    [StringLength(100)] public string? ChucDanh { get; set; }
+    [StringLength(255)] public string? DiaChiLienHe { get; set; }
+    [StringLength(20)] public string? DiDongLienHe { get; set; }
+    [StringLength(100)] public string? EmailLienHe { get; set; }
+    [StringLength(500)] public string? GhiChu { get; set; }
+    public bool NgungTheoDoi { get; set; }
+}
+
+// Nguyên vật liệu thường mua của những nhà cung cấp nào (thẻ Nhà cung cấp trong popup NVL).
+public class NguyenVatLieuNhaCungCap
+{
+    public int Id { get; set; }
+    public int NguyenVatLieuId { get; set; }
+    public int NhaCungCapId { get; set; }
+    public int ThuTu { get; set; }
 }

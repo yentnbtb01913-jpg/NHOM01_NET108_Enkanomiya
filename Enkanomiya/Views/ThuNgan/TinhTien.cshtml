@@ -11,17 +11,25 @@
     var dsHinhThuc = (List<TheNganHangUtil.HinhThuc>)ViewBag.HinhThuc;
     var coCa = ViewBag.Ca != null;
     var daThanhToan = Model.TrangThai == "Đã thanh toán" || h?.TrangThai == "Đã thanh toán";
+    // Thiết lập hệ thống › Bán hàng › Tính tiền/Thu tiền.
+    var tl = ViewBag.ThietLap as Dictionary<string, string> ?? new();
+    var xuatGtgt = QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(tl, QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.XuatHoaDonGtgt);
+    var choKm = QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(tl, QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.ThuNganThemKm);
+    var coTamTinh = !QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(tl, QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.AnInTamTinh)
+        && QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(tl, QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.CoInPhieuTamTinh);
+    var batBuocIn = QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(tl, QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.BatBuocInHoaDon);
     var tenBan = Model.MangVe ? "Mang về" : Model.BanAn == null ? "Chưa có bàn" : (string)ViewBag.TenBan;
     // Toàn bộ dữ liệu cho màn hình (trình duyệt xem trước; máy chủ tính lại khi Lưu tạm HĐ / Thu tiền).
     var duLieu = new
     {
+        thietLap = new { xuatGtgt, choKm, batBuocIn },
         don = new { id = Model.Id, ma = Model.Ma, ban = tenBan, soNguoi = Model.SoNguoi, gioVao = Model.TaoLuc, trangThai = Model.TrangThai },
         dong = Model.ChiTiets.Where(x => x.TrangThai != "Đã hủy").OrderBy(x => x.Id).Select(x => new
         {
             id = x.Id, ten = x.MonAn?.Ten ?? "", soLuong = x.SoLuongTinhTien, donGia = x.DonGia, ghiChu = x.GhiChu ?? "",
             kieuGiam = x.KieuGiam ?? "", giaTri = x.GiaTriGiam, lyDo = x.LyDoGiam ?? ""
         }),
-        khach = khach.Select(x => new { id = x.Id, ten = x.Ten, dienThoai = x.DienThoai ?? "", ma = "KH" + x.Id.ToString("D6"), vip = x.VIP }),
+        khach = khach.Select(x => new { id = x.Id, ten = x.Ten, dienThoai = x.DienThoai ?? "", ma = QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.HienThiMa(x), vip = x.VIP }),
         khuyenMai = km.Select(x => new { id = x.Id, ten = x.Ten, tyLe = x.TyLe }),
         hd = new
         {
@@ -62,7 +70,7 @@
             <ul class="tt-ds-km" data-tt-ds-km></ul>
         </section>
         <div class="tt-trai-chan">
-            <button type="button" class="tt-nut-khac" data-mo-popup="hop-tt-giam-hd">@BieuTuongUtil.Ve("plus") KHUYẾN MẠI KHÁC</button>
+            @if (choKm) { <button type="button" class="tt-nut-khac" data-mo-popup="hop-tt-giam-hd">@BieuTuongUtil.Ve("plus") KHUYẾN MẠI KHÁC</button> }
             <button type="button" class="tt-nut-phim-tat" data-mo-popup="hop-tt-phim-tat">@BieuTuongUtil.Ve("arrow-left-right") Phím tắt</button>
         </div>
     </aside>
@@ -101,7 +109,7 @@
                 </dl>
             </div>
             <div class="tt-tong-chan">
-                <label class="tt-chon"><input type="checkbox" data-tt-gtgt /> Khách lấy hóa đơn GTGT</label>
+                <label class="tt-chon" @(xuatGtgt ? null : "hidden")><input type="checkbox" data-tt-gtgt /> Khách lấy hóa đơn GTGT</label>
                 <button type="button" class="tt-lien-ket" data-mo-popup="hop-tt-chi-tiet">Xem chi tiết &gt;&gt;</button>
                 <label class="tt-chon"><input type="checkbox" data-tt-phi-dv /> Phí dịch vụ <span data-tt-pt-phi-2></span></label>
                 @if (cocDu > 0)
@@ -121,7 +129,7 @@
             <a class="tt-nut" asp-action="Index" data-tt-quay-lai>@BieuTuongUtil.Ve("chevron-left") QUAY LẠI</a>
             <span class="tt-gian"></span>
             <button type="button" class="tt-nut" data-mo-popup="hop-tt-tach" disabled="@daThanhToan">TÁCH HĐ</button>
-            <a class="tt-nut" asp-action="PhieuTamTinh" asp-route-id="@Model.Id" data-tt-in-tam-tinh>@BieuTuongUtil.Ve("printer") IN TẠM TÍNH</a>
+            @if (coTamTinh) { <a class="tt-nut" asp-action="PhieuTamTinh" asp-route-id="@Model.Id" data-tt-in-tam-tinh>@BieuTuongUtil.Ve("printer") IN TẠM TÍNH</a> }
             <button type="button" class="tt-nut" data-tt-luu-tam disabled="@daThanhToan">@BieuTuongUtil.Ve("save") LƯU TẠM HĐ</button>
             @if (daThanhToan)
             {

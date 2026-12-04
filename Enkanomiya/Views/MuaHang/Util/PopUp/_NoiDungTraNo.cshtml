@@ -1,0 +1,47 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Trả nợ (như CUKCUK): hình thức thanh toán, nhà cung cấp, ngày trả + Lấy dữ liệu, Số trả (tự chia phiếu cũ trước),
+   lưới phiếu nhập còn nợ có ô chọn (tích = trả hết số chưa trả). Trả tiền → phiếu chi tiền (chưa lưu). *@
+<form data-tn-form novalidate>
+    <div class="enka-popup-than mh-tn-than">
+        <div class="mh-tn-hang">
+            <span class="qtp-nhan">Hình thức thanh toán</span>
+            <div class="mh-hinh-thuc mh-chon" role="radiogroup" aria-label="Hình thức thanh toán">
+                <label><input type="radio" name="quy" value="TienMat" checked /> Tiền mặt</label>
+                <label><input type="radio" name="quy" value="TienGui" /> Tiền gửi</label>
+            </div>
+        </div>
+        <div class="mh-tn-luoi-o">
+            <label class="qtp-nhan" for="tn-ncc">Nhà cung cấp <b class="enka-bat-buoc">(*)</b></label>
+            <div class="mh-ncc mh-ncc-tn">
+                <input id="tn-ncc" data-tn-ncc-ma placeholder="Mã nhà cung cấp" maxlength="30" />
+                <input type="text" readonly tabindex="-1" data-tn-ncc-ten aria-label="Tên nhà cung cấp" />
+            </div>
+            <label class="qtp-nhan" for="tn-ngay">Ngày trả tiền <b class="enka-bat-buoc">(*)</b></label>
+            <div class="mh-tn-ngay">
+                <input id="tn-ngay" type="date" name="ngay" />
+                <button type="button" class="qt-nut" data-tn-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+            </div>
+            <label class="qtp-nhan" for="tn-so-tra">Số trả
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Gõ tổng số tiền muốn trả: hệ thống tự chia vào các phiếu nhập cũ trước. Hoặc tích từng phiếu / sửa Số trả từng dòng.">?</span></label>
+            <div><input id="tn-so-tra" data-tn-so-tra inputmode="numeric" class="mh-tn-so-tra" /></div>
+        </div>
+        <div class="qtp-the"><span class="dang-chon">Chi tiết</span></div>
+        <div class="qtp-luoi mh-luoi mh-luoi-tn">
+            <table>
+                <thead><tr>
+                    <th class="mh-c-chon"><input type="checkbox" data-tn-chon-het aria-label="Chọn tất cả" /></th>
+                    <th>Ngày chứng từ</th><th>Số chứng từ</th><th class="mh-c-tien">Số phải trả</th><th class="mh-c-tien">Số chưa trả</th><th class="mh-c-tien">Số trả</th>
+                </tr></thead>
+                <tbody data-tn-dong></tbody>
+                <tfoot><tr><td></td><td colspan="2" data-tn-dem-phieu></td><td class="mh-c-tien" data-tn-tong-phai></td><td class="mh-c-tien" data-tn-tong-chua></td><td class="mh-c-tien" data-tn-tong-tra>0</td></tr></tfoot>
+            </table>
+        </div>
+    </div>
+    <div class="enka-popup-chan qtp-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-tra-no">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" data-tn-tra-tien>@BieuTuongUtil.Ve("check") Trả tiền</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-tra-no">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

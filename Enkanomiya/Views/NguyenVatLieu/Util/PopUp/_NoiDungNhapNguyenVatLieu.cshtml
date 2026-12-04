@@ -1,0 +1,61 @@
+@using QuanLyNhaHangMVC.Util.Excel
+@* Nhập khẩu nguyên vật liệu 3 bước như CUKCUK: Chọn tệp nguồn → Kiểm tra dữ liệu (cột Tình trạng) → Kết quả nhập khẩu. *@
+<div class="ntd-khung" data-nnvl-khung>
+    <aside class="ntd-buoc" aria-label="Các bước nhập khẩu">
+        <ol>
+            <li data-nnvl-buoc="1" class="dang-o">1. Chọn tệp nguồn</li>
+            <li data-nnvl-buoc="2">2. Kiểm tra dữ liệu</li>
+            <li data-nnvl-buoc="3">3. Kết quả nhập khẩu</li>
+        </ol>
+    </aside>
+    <div class="ntd-noi-dung">
+        <form asp-controller="NguyenVatLieu" asp-action="KiemTraNhap" method="post" enctype="multipart/form-data" class="ntd-pane" data-nnvl-pane="1" data-nnvl-form>
+            @Html.AntiForgeryToken()
+            <h3>Bước 1: Chọn tệp nguồn</h3>
+            <p>Chọn tệp nguyên vật liệu đã chuẩn bị để nhập khẩu vào phần mềm</p>
+            <div class="ntd-chon-tep">
+                <input type="text" readonly data-nnvl-ten-tep placeholder="Chưa chọn tệp (.xlsx, .xls, .csv)" aria-label="Tệp đã chọn" />
+                <label class="enka-nut">Chọn<input type="file" name="tepExcel" accept="@DocExcelUtil.DinhDangChapNhan" hidden /></label>
+            </div>
+            <fieldset class="ntd-khi-trung">
+                <legend>Khi gặp mã nguyên vật liệu đã có trong hệ thống thì</legend>
+                <div class="ntd-che-do">
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.CapNhat" checked /> Cập nhật</label>
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.GhiDe" /> Ghi đè</label>
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.BoQua" /> Bỏ qua</label>
+                </div>
+                <ul class="ntd-giai-thich-che-do">
+                    <li data-nnvl-giai-thich="@GopDanhSachUtil.CapNhat"><b>Cập nhật:</b> Ô có dữ liệu trong tệp thay giá trị cũ, ô để trống giữ nguyên. Đơn vị chuyển đổi được gộp: đơn vị đã có thì sửa tỷ lệ, đơn vị mới thì thêm.</li>
+                    <li data-nnvl-giai-thich="@GopDanhSachUtil.GhiDe" hidden><b>Ghi đè:</b> Như Cập nhật, riêng <b>đơn vị chuyển đổi</b> được thay toàn bộ bằng dữ liệu trong tệp (nguyên vật liệu không có dòng đơn vị chuyển đổi nào thì giữ nguyên).</li>
+                    <li data-nnvl-giai-thich="@GopDanhSachUtil.BoQua" hidden><b>Bỏ qua:</b> Không thay đổi nguyên vật liệu đã có, chỉ thêm nguyên vật liệu mới.</li>
+                </ul>
+            </fieldset>
+            <div class="ntd-loi-tep" data-nnvl-loi-tep hidden></div>
+            <p class="ntd-mau">Chưa có tệp mẫu để chuẩn bị dữ liệu?<br />Tải tệp excel mẫu mà phần mềm cung cấp để chuẩn bị dữ liệu nhập khẩu
+                <a asp-controller="NguyenVatLieu" asp-action="MauExcel">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("cloud-download", "nho") Tại đây</a></p>
+            <p class="enka-chu-thich">Nhận .xlsx, .xls (Excel 97-2003, tệp tải từ CUKCUK) và .csv. Dòng hợp lệ được nhập; dòng lỗi được ghi rõ lý do ở cột Tình trạng.</p>
+        </form>
+        <section class="ntd-pane" data-nnvl-pane="2" hidden>
+            <h3>Bước 2: Kiểm tra dữ liệu</h3>
+            <div class="nnvl-dem"><span data-nnvl-so-hop-le></span><span class="loi" data-nnvl-so-loi></span></div>
+            <div class="nnvl-loc" role="radiogroup" aria-label="Lọc dòng">
+                <label><input type="radio" name="nnvl-loc" value="tat-ca" checked /> Tất cả</label>
+                <label><input type="radio" name="nnvl-loc" value="hop-le" /> Hợp lệ</label>
+                <label><input type="radio" name="nnvl-loc" value="loi" /> Không hợp lệ</label>
+            </div>
+            <div class="ntd-luoi" data-nnvl-luoi></div>
+        </section>
+        <section class="ntd-pane" data-nnvl-pane="3" hidden>
+            <h3>Bước 3: Kết quả nhập khẩu</h3>
+            <div class="nnvl-ket-qua" data-nnvl-ket-qua></div>
+        </section>
+    </div>
+</div>
+<div class="enka-popup-chan ntd-chan">
+    <span class="ntd-tom-tat"></span>
+    <button type="button" class="enka-nut" data-nnvl-quay-lai hidden>Quay lại</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-nnvl-tiep-tuc disabled>Tiếp tục</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-nnvl-thuc-hien hidden>Thực hiện</button>
+    <button type="button" class="enka-nut" data-nnvl-huy>Hủy bỏ</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-nnvl-dong hidden>Đóng</button>
+</div>

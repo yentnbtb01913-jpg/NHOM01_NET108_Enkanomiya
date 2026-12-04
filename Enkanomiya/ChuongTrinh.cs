@@ -9,7 +9,8 @@ using QuanLyNhaHangMVC.Util;
 var builder = WebApplication.CreateBuilder(args);
 
 // Đăng ký các dịch vụ và DbContext dùng chung cho tất cả vai trò.
-builder.Services.AddControllersWithViews();
+// Lab 5: bộ lọc toàn cục bắt đổi mật khẩu sau khi đăng nhập bằng mật khẩu được cấp lại qua email.
+builder.Services.AddControllersWithViews(tuyChon => tuyChon.Filters.Add<QuanLyNhaHangMVC.Util.HeThong.BatDoiMatKhauFilter>());
 // Đăng ký DAL và dịch vụ AI theo Dependency Injection, không gọi HTTP trong Controller.
 builder.Services.AddScoped<PhienNhanDienDAL>();
 builder.Services.AddHttpClient<INhanDienThucDonService, NhanDienThucDonService>(http =>
@@ -63,6 +64,12 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+// Nhật ký tài khoản: cập nhật "hoạt động cuối" của phiên đăng nhập (tối đa 2 phút / lần) để tính thời lượng sử dụng.
+app.Use(async (ngCanh, tiep) =>
+{
+    await tiep();
+    await QuanLyNhaHangMVC.Util.HeThong.NhatKyTaiKhoanUtil.GhiHoatDongAsync(ngCanh);
+});
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Khach}/{action=Index}/{id?}");
@@ -83,6 +90,19 @@ catch (Exception loi)
     app.Logger.LogWarning(loi, "Không nâng cấp được cấu trúc bảng DonHangs.");
 }
 
+// Dữ liệu danh mục hệ thống (chỉ nạp khi bảng còn trống): địa chỉ hành chính 2 cấp sau sáp nhập, mục thu/chi mặc định.
+try
+{
+    using var phamViHeThong = app.Services.CreateScope();
+    var csdlHeThong = phamViHeThong.ServiceProvider.GetRequiredService<NhaHangDbContext>();
+    await QuanLyNhaHangMVC.Util.DiaChi.DiaChiUtil.NapSanAsync(csdlHeThong, app.Environment.ContentRootPath);
+    await QuanLyNhaHangMVC.Util.HeThong.MucThuChiUtil.NapSanAsync(csdlHeThong);
+}
+catch (Exception loi)
+{
+    app.Logger.LogWarning(loi, "Không nạp được dữ liệu danh mục hệ thống (địa chỉ, mục thu/chi).");
+}
+
 // Chỉ nạp dữ liệu DEMO khi chủ dự án chủ động bật, tránh sửa dữ liệu thật.
 var choPhepKhoiTao = args.Contains("--khoi-tao") ||
     (app.Environment.IsDevelopment() &&
@@ -92,6 +112,7 @@ if (choPhepKhoiTao)
     using var phamVi = app.Services.CreateScope();
     var duLieu = phamVi.ServiceProvider.GetRequiredService<NhaHangDbContext>();
     await KhoiTaoDuLieu.ThucHien(duLieu);
+    await KhoiTaoDuLieu.TaoHoaDonMauAsync(duLieu);
 }
 
 // Thứ tự hiển thị không được trùng (thẻ & tài khoản, nhóm món, món trong nhóm): gỡ trùng dữ liệu cũ, giữ nguyên cách xếp.
@@ -99,6 +120,14 @@ try
 {
     using var phamViThuTu = app.Services.CreateScope();
     await ThuTuUtil.GiaiTrungToanBoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    // Nhân viên chưa có mã NV (dữ liệu cũ, dữ liệu mẫu) được cấp NV + Id.
+    await QuanLyNhaHangMVC.Util.HeThong.NhanVienUtil.GanMaThieuAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    // Website khách hàng (lần đầu): món/nhóm đang hiện giữ nguyên trên web; gắn tên tiếng Anh, ảnh bìa, thứ tự nhóm như trước.
+    await QuanLyNhaHangMVC.Util.Website.WebsiteUtil.KhoiTaoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>(), app.Environment.WebRootPath);
+    // Kho: kho mặc định, đơn vị tính, chuyển đơn vị quy đổi cũ sang lưới mới, đồng bộ đồ uống đóng chai / mặt hàng khác từ Thực đơn.
+    await QuanLyNhaHangMVC.Util.KhoHang.NguyenVatLieuUtil.KhoiTaoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    // Danh mục › Khách hàng: nhóm Khách VIP, mã KH000xxx cho khách cũ.
+    await QuanLyNhaHangMVC.Util.DoiTac.KhachHangUtil.KhoiTaoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
 }
 catch (Exception loi)
 {

@@ -1,0 +1,31 @@
+@using QuanLyNhaHangMVC.Util
+@{ var ch = (QuanLyNhaHangMVC.Controllers.DanhMucKhoController.CauHinhDanhMuc)ViewBag.CauHinh; }
+@* Popup Thêm/Sửa kho, nhóm nguyên vật liệu, đơn vị tính. (*) là bắt buộc. *@
+<form asp-controller="DanhMucKho" asp-action="Luu" method="post" id="form-dmk" novalidate data-canh-bao-thay-doi data-confirm="" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="loai" value="@ch.Loai" />
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than nvl-than">
+        <div class="nvl-luoi-truong nvl-luoi-truong-1">
+            @if (ch.CoMa)
+            {
+                <label class="nvl-nhan" for="dmk-ma">Mã <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o"><input id="dmk-ma" name="ma" maxlength="20" required /></div>
+            }
+            <label class="nvl-nhan" for="dmk-ten">Tên <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><input id="dmk-ten" name="ten" maxlength="@(ch.Loai == "don-vi" ? 30 : 100)" required /></div>
+            <label class="nvl-nhan" for="dmk-ghi-chu">Ghi chú</label>
+            <div class="nvl-o"><textarea id="dmk-ghi-chu" name="ghiChu" maxlength="255" rows="3"></textarea></div>
+            <span class="nvl-nhan"></span>
+            <div class="nvl-o"><label class="nvl-chon"><input type="checkbox" name="ngungTheoDoi" value="true" /> Ngừng theo dõi</label><input type="hidden" name="ngungTheoDoi" value="false" /></div>
+        </div>
+    </div>
+    <div class="enka-popup-chan nvl-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-dmk">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false" data-nut-cat>@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-dmk">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

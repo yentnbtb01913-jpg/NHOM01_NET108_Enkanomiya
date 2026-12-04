@@ -1,0 +1,16 @@
+@using QuanLyNhaHangMVC.Util
+@* Hộp Thêm nhanh danh mục Mã + Tên (nhóm khách hàng, nhóm nhà cung cấp...) mở từ nút (+) trong popup. Dùng với util/danh-muc/them-nhanh.js. *@
+<div class="enka-modal" id="hop-them-nhanh-dm" hidden style="z-index:1850">
+    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-them-nhanh-dm">
+        <div class="enka-dau-modal"><h2 id="tieu-de-them-nhanh-dm">Thêm nhanh</h2><button type="button" class="enka-dong" data-tn-dong aria-label="Đóng">×</button></div>
+        <div class="enka-than-modal">
+            <div class="nvl-luoi-truong nvl-luoi-truong-1">
+                <label class="nvl-nhan" for="tn-dm-ma">Mã <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o"><input id="tn-dm-ma" maxlength="20" /></div>
+                <label class="nvl-nhan" for="tn-dm-ten">Tên <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o"><input id="tn-dm-ten" maxlength="100" /></div>
+            </div>
+        </div>
+        <div class="enka-chan-modal"><button type="button" class="enka-nut enka-nut-chinh" data-tn-cat>@BieuTuongUtil.Ve("save") Cất</button><button type="button" class="enka-nut" data-tn-dong>Hủy bỏ</button></div>
+    </div>
+</div>

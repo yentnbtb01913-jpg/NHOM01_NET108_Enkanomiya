@@ -1,0 +1,27 @@
+@using QuanLyNhaHangMVC.Util
+@* Gộp khách hàng: tick các khách là cùng một người, chọn khách giữ lại. Đặt bàn, đơn hàng, phiếu thu của khách bị gộp chuyển sang khách giữ lại. *@
+<form asp-controller="KhachHang" asp-action="Gop" method="post" id="form-gop-kh" novalidate data-confirm="">
+    @Html.AntiForgeryToken()
+    <div class="enka-popup-than nvl-than">
+        <p class="dt-gop-huong-dan">@BieuTuongUtil.Ve("info", "nho") <span>Tick các khách hàng bị nhập trùng (cùng một người), rồi chọn <b>khách hàng giữ lại</b>. Các khách còn lại sẽ bị xóa sau khi chuyển toàn bộ đặt bàn, đơn hàng, phiếu thu sang khách giữ lại; thông tin còn trống của khách giữ lại được bổ sung từ khách bị gộp.</span></p>
+        <div class="dt-gop-tim"><input type="search" placeholder="Tìm theo mã, tên, số điện thoại..." aria-label="Tìm khách hàng cần gộp" data-gop-tim /></div>
+        <div class="enka-luoi-popup dt-gop-luoi">
+            <table>
+                <thead><tr><th class="cot-chon"></th><th>Mã khách hàng</th><th>Tên khách hàng</th><th>ĐT di động</th><th>Địa chỉ</th><th class="cot-so">Số chứng từ</th></tr></thead>
+                <tbody data-gop-than></tbody>
+            </table>
+        </div>
+        <div class="nvl-luoi-truong nvl-luoi-truong-1 dt-gop-giu">
+            <label class="nvl-nhan" for="gop-giu-lai">Khách hàng giữ lại <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><select id="gop-giu-lai" name="giuLaiId"></select></div>
+        </div>
+        <div data-gop-an></div>
+    </div>
+    <div class="enka-popup-chan nvl-chan">
+        <span class="dt-gop-dem" data-gop-dem>Chưa chọn khách hàng nào.</span>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("merge") Gộp</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-gop-kh">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

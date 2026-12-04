@@ -7,11 +7,14 @@
     var laTienGui = quy == QuyTienUtil.TienGui;
     var dsThe = ViewBag.DsThe as List<TheNganHang> ?? [];
     var dsDoiTuong = ViewBag.DsDoiTuong as List<string> ?? [];
+    var dsNhanVien = ViewBag.DsNhanVien as List<NhanVien> ?? [];
+    var dsMuc = ViewBag.DsMuc as List<MucThuChi> ?? [];
     ViewData["Title"] = "Quỹ tiền › " + quy;
     ViewData["Quy"] = quy;
     ViewData["TabQuy"] = tab;
 }
 <link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/dia-chi/dia-chi.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
 
 @* Quỹ tiền (một mục, giống CUKCUK Quỹ tiền mặt / Quỹ tiền gửi): Thu, chi tiền và Sổ chi tiết. *@
@@ -124,7 +127,10 @@
 {
     quy, laTienGui,
     mucThu = QuyTienUtil.MucThu, mucChi = QuyTienUtil.MucChi,
-    taiKhoan = dsThe.Where(t => t.DangDung && t.Loai == TheNganHang.LoaiQr).Select(t => new { id = t.Id, ten = TheNganHangUtil.TenHienThi(t, t.Loai) })
+    taiKhoan = dsThe.Where(t => t.DangDung && t.Loai == TheNganHang.LoaiQr).Select(t => new { id = t.Id, ten = TheNganHangUtil.TenHienThi(t, t.Loai) }),
+    nhanVien = dsNhanVien.Select(n => new { id = n.Id, ma = n.MaNhanVien ?? "", ten = n.HoTen, dangLam = n.DangLamViec, maTinh = n.MaTinh, maXa = n.MaXa, tenXa = n.TenXa ?? "", duongPho = n.DuongPho ?? "" }),
+    muc = dsMuc.Select(m => new { id = m.Id, ma = m.Ma, ten = m.Ten, loai = m.Loai, dangDung = m.DangDung }),
+    toi = (int)ViewBag.Toi, laQuanLy = (bool)ViewBag.LaQuanLy
 }))</script>
 
 <div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
@@ -141,5 +147,6 @@
     <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
     <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
     <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/util/dia-chi/dia-chi.js" asp-append-version="true"></script>
     <script src="~/js/quy-tien.js" asp-append-version="true"></script>
 }

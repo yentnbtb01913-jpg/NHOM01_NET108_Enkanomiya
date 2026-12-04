@@ -1,0 +1,25 @@
+@{ ViewData["Title"] = "Quên mật khẩu"; }
+<link rel="stylesheet" href="~/css/dang-nhap.css" asp-append-version="true" />
+@* Lab 5 – Bước 1: nhân viên nhập tên đăng nhập + email đã khai trong hồ sơ để nhận mã OTP. *@
+<section class="enka-dang-nhap" aria-labelledby="quen-tieu-de">
+    <partial name="_CotAnhDangNhap" />
+    <div class="enka-dang-nhap-form">
+        <h1 id="quen-tieu-de">Quên mật khẩu</h1>
+        <ol class="dn-buoc" aria-label="Các bước cấp lại mật khẩu">
+            <li class="dang-o">1. Xác minh tài khoản</li><li>2. Nhập mã OTP</li><li>3. Nhận mật khẩu mới</li>
+        </ol>
+        <p class="dn-mo-ta">Nhập <b>tên đăng nhập</b> và <b>email</b> đã khai trong hồ sơ nhân viên. Hệ thống sẽ gửi mã OTP 6 số tới email đó.</p>
+        <form method="post" asp-action="QuenMatKhau" novalidate>
+            <div asp-validation-summary="All" class="login-error" role="alert"></div>
+            <label for="quen-ten-dang-nhap">Tên đăng nhập</label>
+            <input id="quen-ten-dang-nhap" name="tenDangNhap" value="@ViewData["TenDangNhap"]" required autofocus autocomplete="username" maxlength="60" placeholder="Nhập tài khoản nhân viên" />
+            <label for="quen-email">Email</label>
+            <input id="quen-email" name="email" type="email" value="@ViewData["Email"]" required autocomplete="email" maxlength="100" placeholder="Email trong hồ sơ nhân viên" />
+            <button class="primary enka-nut-dang-nhap-chinh" type="submit" data-dn-gui>GỬI MÃ OTP</button>
+        </form>
+        <div class="dn-lien-ket-duoi"><a asp-action="DangNhap">← Quay lại đăng nhập</a></div>
+    </div>
+</section>
+<p class="enka-dang-nhap-ho-tro">Chưa khai email trong hồ sơ? Hãy nhờ Quản lý cập nhật tại Danh mục › Nhân viên.</p>
+<script src="~/js/dang-nhap.js" asp-append-version="true"></script>
+<script src="~/js/quen-mat-khau.js" asp-append-version="true"></script>

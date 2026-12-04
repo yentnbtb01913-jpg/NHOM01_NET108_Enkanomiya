@@ -1,0 +1,62 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.DoiTac
+@* Popup Thêm/Sửa khách hàng như CUKCUK (bỏ phần thẻ thành viên). (*) là bắt buộc. *@
+<form asp-controller="KhachHang" asp-action="Luu" method="post" id="form-kh" novalidate data-canh-bao-thay-doi data-confirm="" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than nvl-than">
+        <div class="nvl-luoi-truong dt-luoi-truong">
+            <label class="nvl-nhan" for="kh-ma">Mã khách hàng <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><input id="kh-ma" name="ma" maxlength="30" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="kh-nhom">Nhóm khách hàng</label>
+            <div class="nvl-o"><select id="kh-nhom" name="nhomKhachHangId"><option value=""></option></select>
+                <button type="button" class="nvl-nut-them-nhanh" data-dt-them-nhanh="nhom-kh" title="Thêm nhanh nhóm khách hàng" aria-label="Thêm nhanh nhóm khách hàng">@BieuTuongUtil.Ve("plus")</button></div>
+
+            <label class="nvl-nhan" for="kh-ten">Tên khách hàng <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o nvl-o-rong"><input id="kh-ten" name="ten" maxlength="100" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <label class="nvl-nhan" for="kh-cccd">Số CCCD</label>
+            <div class="nvl-o"><input id="kh-cccd" name="cccd" maxlength="12" inputmode="numeric" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="kh-ho-chieu">Số hộ chiếu</label>
+            <div class="nvl-o"><input id="kh-ho-chieu" name="soHoChieu" maxlength="20" /></div>
+
+            <label class="nvl-nhan" for="kh-dt">ĐT di động <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><input id="kh-dt" name="dienThoai" maxlength="20" inputmode="tel" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="kh-ngay-sinh">Ngày sinh</label>
+            <div class="nvl-o"><input id="kh-ngay-sinh" name="ngaySinh" type="date" min="1900-01-01" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <label class="nvl-nhan" for="kh-gioi-tinh">Giới tính</label>
+            <div class="nvl-o"><select id="kh-gioi-tinh" name="gioiTinh"><option value=""></option>@foreach (var g in KhachHangUtil.GioiTinh) { <option>@g</option> }</select></div>
+            <label class="nvl-nhan" for="kh-nghe">Nghề nghiệp</label>
+            <div class="nvl-o"><input id="kh-nghe" name="ngheNghiep" maxlength="100" list="ds-nghe-kh" placeholder="Chọn hoặc gõ nghề nghiệp" /></div>
+
+            <label class="nvl-nhan" for="kh-cong-ty">Tên công ty</label>
+            <div class="nvl-o nvl-o-rong"><input id="kh-cong-ty" name="tenCongTy" maxlength="200" /></div>
+
+            <label class="nvl-nhan" for="kh-mst">Mã số thuế</label>
+            <div class="nvl-o"><input id="kh-mst" name="maSoThue" maxlength="14" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="kh-qhns">Mã số ĐVCQHVNS
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Mã số đơn vị có quan hệ với ngân sách (7 chữ số) – dùng khi khách là cơ quan, đơn vị nhà nước cần xuất hóa đơn.">?</span></label>
+            <div class="nvl-o"><input id="kh-qhns" name="maDonViQhns" maxlength="7" inputmode="numeric" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <label class="nvl-nhan" for="kh-email">Email</label>
+            <div class="nvl-o nvl-o-rong"><input id="kh-email" name="email" type="email" maxlength="100" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="kh-dia-chi">Địa chỉ</label>
+            <div class="nvl-o nvl-o-rong"><input id="kh-dia-chi" name="diaChi" maxlength="255" /></div>
+            <label class="nvl-nhan" for="kh-ghi-chu">Ghi chú</label>
+            <div class="nvl-o nvl-o-rong"><textarea id="kh-ghi-chu" name="ghiChu" maxlength="500" rows="2"></textarea></div>
+        </div>
+        <datalist id="ds-nghe-kh"></datalist>
+    </div>
+    <div class="enka-popup-chan nvl-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-kh">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false" data-nut-cat>@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-kh">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>
+
+@* Thêm nhanh nhóm khách hàng ngay trong popup (nút +). *@
+<partial name="~/Views/Shared/Util/PopUp/_ThemNhanhDanhMuc.cshtml" />

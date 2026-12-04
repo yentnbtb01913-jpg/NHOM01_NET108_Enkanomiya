@@ -1,0 +1,34 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Thêm/Sửa mục thu/chi; (*) là bắt buộc. *@
+<form asp-controller="ThietLapHeThong" asp-action="LuuMucThuChi" method="post" id="form-muc-thu-chi" novalidate data-canh-bao-thay-doi data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than tlh-than">
+        <div class="tlh-luoi-truong">
+            <label class="tlh-nhan-truong" for="tlh-ma">Mã <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Mã ngắn gồm chữ không dấu, chữ số và dấu . _ - (tối đa 30 ký tự). Ví dụ: CMDV.TD.">?</span></label>
+            <div class="tlh-o-nhap"><input id="tlh-ma" name="ma" maxlength="30" required autocomplete="off" /></div>
+
+            <label class="tlh-nhan-truong" for="tlh-loai">Loại <b class="enka-bat-buoc">(*)</b></label>
+            <div class="tlh-o-nhap"><select id="tlh-loai" name="loai"><option value="Chi">Chi</option><option value="Thu">Thu</option></select></div>
+
+            <label class="tlh-nhan-truong" for="tlh-ten">Tên <b class="enka-bat-buoc">(*)</b></label>
+            <div class="tlh-o-nhap tlh-o-rong"><input id="tlh-ten" name="ten" maxlength="100" required autocomplete="off" /></div>
+
+            <label class="tlh-nhan-truong" for="tlh-dien-giai">Diễn giải</label>
+            <div class="tlh-o-nhap tlh-o-rong"><textarea id="tlh-dien-giai" name="dienGiai" maxlength="250" rows="2"></textarea></div>
+
+            <span class="tlh-nhan-truong">Trạng thái</span>
+            <div class="tlh-o-nhap"><label class="tlh-chon"><input type="checkbox" name="dangDung" value="true" checked /> Đang dùng</label><input type="hidden" name="dangDung" value="false" /></div>
+        </div>
+        <p class="tlh-ghi-chu-popup" data-tlh-ghi-chu-mac-dinh hidden>@BieuTuongUtil.Ve("info", "nho") Mục mặc định của hệ thống: chỉ sửa được tên và diễn giải.</p>
+    </div>
+    <div class="enka-popup-chan tlh-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-thiet-lap">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-muc-thu-chi">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

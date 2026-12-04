@@ -1,0 +1,43 @@
+@model ThietLapHeThongTrang
+@using QuanLyNhaHangMVC.Util.HeThong
+@* Mua hàng/Bán hàng (CUKCUK): khối Mua hàng; khối Bán hàng có menu con Chung | Ghi order | Tính tiền/Thu tiền (cuộn tới mục).
+   Đã bỏ Thuế/Phí dịch vụ (vẫn ở Chức năng nhân viên › Thu ngân). *@
+@{ var tl = Model.ThietLap; }
+<section class="tlh-noi-dung tlh-cuon">
+    <form asp-action="LuuThietLap" method="post" class="tlh-khoi" data-tlh-khoi novalidate data-confirm="Lưu thiết lập Mua hàng?">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="khoi" value="mh" />
+        <partial name="_KhoiDau" model='@("Mua hàng")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <partial name="_DanhSachMuc" model='ThietLapUtil.Khoi(tl, "mh")' />
+        </fieldset>
+    </form>
+
+    <form asp-action="LuuThietLap" method="post" class="tlh-khoi tlh-khoi-ban-hang" data-tlh-khoi novalidate
+          data-confirm="Lưu thiết lập Bán hàng? Các mục đã áp dụng có hiệu lực ngay ở màn hình Phục vụ, Tính tiền, Thu tiền.">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="khoi" value="bh" />
+        <partial name="_KhoiDau" model='@("Bán hàng")' />
+        <div class="tlh-bh">
+            <nav class="tlh-bh-menu" aria-label="Mục bán hàng">
+                <a href="#tlh-bh-chung" class="dang-chon" data-tlh-bh-muc>Chung</a>
+                <a href="#tlh-bh-order" data-tlh-bh-muc>Ghi order</a>
+                <a href="#tlh-bh-tien" data-tlh-bh-muc>Tính tiền/Thu tiền</a>
+            </nav>
+            <fieldset class="tlh-khoi-than tlh-bh-than" disabled data-tlh-khoi-truong data-tlh-bh-cuon>
+                <h3 id="tlh-bh-chung">Chung</h3>
+                <partial name="_DanhSachMuc" model='ThietLapUtil.Khoi(tl, "bh-chung")' />
+                <h3 id="tlh-bh-order">Ghi order</h3>
+                <partial name="_DanhSachMuc" model='ThietLapUtil.Khoi(tl, "bh-order")' />
+                <h3 id="tlh-bh-tien">Tính tiền/Thu tiền</h3>
+                <partial name="_DanhSachMuc" model='ThietLapUtil.Khoi(tl, "bh-tien")' />
+                <h4 class="tlh-bh-tieu-de-phu">Chấp nhận hình thức thanh toán</h4>
+                <div class="tlh-ht">
+                    <label class="tlh-muc-chon"><input type="checkbox" checked disabled /> <span>Tiền mặt</span></label>
+                    <partial name="_DanhSachMuc" model='ThietLapUtil.Khoi(tl, "bh-tien-ht")' />
+                </div>
+            </fieldset>
+        </div>
+    </form>
+    <p class="tlh-chu-nho">Mục ghi <i>(chưa áp dụng)</i>: thiết lập được lưu, nghiệp vụ sẽ bổ sung sau. Thuế GTGT và phí dịch vụ thiết lập tại Danh mục › Chức năng nhân viên › Thu ngân.</p>
+</section>

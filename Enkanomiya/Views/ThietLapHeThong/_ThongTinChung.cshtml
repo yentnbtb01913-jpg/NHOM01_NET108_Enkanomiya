@@ -1,0 +1,117 @@
+@model ThietLapHeThongTrang
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.HeThong
+@* Thông tin chung (CUKCUK): Thông tin chung · (Hiển thị trên website → thẻ Website khách hàng) · Mô hình triển khai · Địa chỉ hành chính. Mỗi khối Sửa | Cất | Hoãn. *@
+@{
+    var tl = Model.ThietLap;
+    string Gt(string ma) => tl.TryGetValue(ma, out var v) ? v : "";
+    int? So(string ma) => int.TryParse(Gt(ma), out var n) ? n : null;
+    var maTinh = So("TTC.MaTinh");
+    var oDiaChi = new QuanLyNhaHangMVC.Util.DiaChi.ODiaChiCauHinh { TienTo = "diaChi", IdGoc = "ttc-dc", MaTinh = maTinh, MaXa = So("TTC.MaXa"), DuongPho = Gt("TTC.DuongPho") };
+    var ch = Model.CauHinh;
+    var chua = new Func<string, bool>(ma => !(ThietLapUtil.TimMuc(ma)?.ApDung ?? true));
+}
+<section class="tlh-noi-dung tlh-cuon">
+    <form asp-action="LuuThongTinChung" method="post" class="tlh-khoi" data-tlh-khoi novalidate data-tlh-khoi-ttc
+          data-confirm="Lưu thông tin chung của nhà hàng? Tên, số điện thoại và địa chỉ được dùng trên hóa đơn và website khách hàng.">
+        @Html.AntiForgeryToken()
+        <partial name="_KhoiDau" model='@("Thông tin chung")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <div class="tlh-luoi-ttc">
+                <label class="tlh-nhan-ttc" for="ttc-ten">Tên nhà hàng <b class="enka-bat-buoc">(*)</b></label>
+                <div class="tlh-o-ttc rong"><input id="ttc-ten" name="ten" value="@ch.Ten" maxlength="120" required /></div>
+
+                <label class="tlh-nhan-ttc">Phong cách ẩm thực</label>
+                <div class="tlh-o-ttc rong">@await Html.PartialAsync("_MotMuc", (ThietLapUtil.TimMuc("TTC.PhongCach")!, new ThietLapUtil.KhoiHien([ThietLapUtil.TimMuc("TTC.PhongCach")!], tl), 9))</div>
+
+                <label class="tlh-nhan-ttc" for="ttc-dt">Số điện thoại</label>
+                <div class="tlh-o-ttc"><input id="ttc-dt" name="dienThoai" value="@ch.DienThoai" maxlength="25" inputmode="tel" /></div>
+                <label class="tlh-nhan-ttc">Quốc gia <b class="enka-bat-buoc">(*)</b></label>
+                <div class="tlh-o-ttc"><input value="Việt Nam" readonly tabindex="-1" /></div>
+
+                <span class="tlh-nhan-ttc">Địa chỉ <b class="enka-bat-buoc">(*)</b></span>
+                <div class="tlh-o-ttc rong"><partial name="~/Views/Shared/Util/DiaChi/_ODiaChi.cshtml" model="oDiaChi" /></div>
+            </div>
+        </fieldset>
+    </form>
+
+    <div class="tlh-khoi">
+        <div class="tlh-khoi-dau"><h2>Hiển thị trên website khách hàng</h2></div>
+        <div class="tlh-khoi-than">
+            <p class="tlh-mo-ta">Email, giờ mở cửa, giới thiệu, chân trang (mạng xã hội, bản quyền) và trang Thực đơn trên website
+                được chỉnh tại thẻ <a asp-controller="WebsiteKhach" asp-action="Index"><strong>Website khách hàng</strong></a>.</p>
+        </div>
+    </div>
+
+    @* Lab 5: email gửi mã OTP và mật khẩu mới khi nhân viên quên mật khẩu (SMTP, VD Gmail + Mật khẩu ứng dụng). *@
+    @{ var em = Model.CauHinhEmail ?? new QuanLyNhaHangMVC.Util.ThuDienTu.EmailUtil.CauHinhEmail("smtp.gmail.com", 587, true, "", "Enkanomiya", false); }
+    <form asp-action="LuuEmail" method="post" class="tlh-khoi" data-tlh-khoi novalidate id="form-email-gui"
+          data-confirm="Lưu cấu hình email gửi thông báo? Email này dùng để gửi mã OTP và mật khẩu mới khi nhân viên quên mật khẩu.">
+        @Html.AntiForgeryToken()
+        <partial name="_KhoiDau" model='@("Email gửi thông báo")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <p class="tlh-mo-ta tlh-email-trang-thai">
+                @if (em.DaThietLap)
+                {
+                    <span class="tlh-nhan-trang-thai da-co">Đã thiết lập</span> <text>Nhân viên dùng được chức năng <b>Quên mật khẩu</b> ở trang đăng nhập.</text>
+                }
+                else
+                {
+                    <span class="tlh-nhan-trang-thai chua-co">Chưa thiết lập</span> <text>Chức năng <b>Quên mật khẩu</b> chưa dùng được cho tới khi nhập đủ thông tin bên dưới.</text>
+                }
+            </p>
+            <div class="tlh-luoi-ttc">
+                <label class="tlh-nhan-ttc" for="em-may-chu">Máy chủ SMTP <b class="enka-bat-buoc">(*)</b></label>
+                <div class="tlh-o-ttc"><input id="em-may-chu" name="mayChu" value="@em.MayChu" maxlength="100" required /></div>
+                <label class="tlh-nhan-ttc" for="em-cong">Cổng <b class="enka-bat-buoc">(*)</b></label>
+                <div class="tlh-o-ttc"><input id="em-cong" name="cong" type="number" min="1" max="65535" value="@em.Cong" required />
+                    <label class="tlh-nhan-ttc tlh-chon-tls"><input type="checkbox" name="tls" value="true" checked="@em.Tls" /> Mã hóa TLS</label><input type="hidden" name="tls" value="false" /></div>
+
+                <label class="tlh-nhan-ttc" for="em-dia-chi">Email gửi <b class="enka-bat-buoc">(*)</b></label>
+                <div class="tlh-o-ttc"><input id="em-dia-chi" name="diaChi" type="email" value="@em.DiaChi" maxlength="100" placeholder="VD tenquan@gmail.com" required /></div>
+                <label class="tlh-nhan-ttc" for="em-ten">Tên hiển thị</label>
+                <div class="tlh-o-ttc"><input id="em-ten" name="tenHienThi" value="@em.TenHienThi" maxlength="100" /></div>
+
+                <label class="tlh-nhan-ttc" for="em-mat-khau">Mật khẩu ứng dụng @if (!em.CoMatKhau) { <b class="enka-bat-buoc">(*)</b> }
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Gmail không cho dùng mật khẩu đăng nhập thường. Bật Xác minh 2 bước cho tài khoản Google rồi tạo Mật khẩu ứng dụng (16 ký tự) tại myaccount.google.com/apppasswords. Mật khẩu được mã hóa trước khi lưu và không hiện lại.">?</span></label>
+                <div class="tlh-o-ttc rong"><input id="em-mat-khau" name="matKhauUngDung" type="password" maxlength="100" autocomplete="new-password"
+                        placeholder="@(em.CoMatKhau ? "Đã lưu (mã hóa) – để trống nếu không đổi" : "Dán mật khẩu ứng dụng 16 ký tự")" />
+                    @if (em.CoMatKhau) { <label class="tlh-nhan-ttc"><input type="checkbox" name="xoaMatKhau" value="true" /> Xóa mật khẩu đã lưu</label> }</div>
+            </div>
+        </fieldset>
+    </form>
+    <form asp-action="GuiThuEmail" method="post" class="tlh-gui-thu" novalidate data-confirm="Gửi thư thử bằng cấu hình email đã lưu?">
+        @Html.AntiForgeryToken()
+        <label class="tlh-nhan-ttc" for="em-gui-thu">Gửi thư thử tới</label>
+        <input id="em-gui-thu" name="den" type="email" maxlength="100" placeholder="Email nhận thư thử" value="@em.DiaChi" />
+        <button type="submit" class="enka-nut" disabled="@(!em.DaThietLap)" title="@(em.DaThietLap ? "Gửi một thư thử" : "Lưu cấu hình email trước")">@BieuTuongUtil.Ve("send") Gửi thử</button>
+    </form>
+
+    <form asp-action="LuuThietLap" method="post" class="tlh-khoi" data-tlh-khoi novalidate data-confirm="Lưu mô hình triển khai?">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="khoi" value="mhtk" />
+        <partial name="_KhoiDau" model='@("Mô hình triển khai")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <partial name="_DanhSachMuc" model='ThietLapUtil.Khoi(tl, "mhtk")' />
+        </fieldset>
+    </form>
+
+    <div class="tlh-khoi">
+        <div class="tlh-khoi-dau"><h2>Địa chỉ hành chính</h2></div>
+        <div class="tlh-khoi-than">
+            <p class="tlh-mo-ta">Danh mục <strong>Tỉnh/Thành phố → Phường/Xã</strong> theo đơn vị hành chính sau sáp nhập (từ 07/2025, không còn cấp Quận/Huyện),
+                cùng mã với <strong>provinces.open-api.vn</strong> phiên bản 2. Dùng cho địa chỉ nhân viên, phiếu chi và thông tin nhà hàng.</p>
+            <dl class="tlh-so-lieu">
+                <div><dt>Tỉnh/Thành phố</dt><dd>@Model.SoTinh</dd></div>
+                <div><dt>Phường/Xã/Đặc khu</dt><dd>@Model.SoPhuongXa.ToString("N0", new System.Globalization.CultureInfo("vi-VN"))</dd></div>
+                <div><dt>Cập nhật lần cuối</dt><dd>@(Model.DiaChiCapNhatLuc?.ToString("dd/MM/yyyy HH:mm") ?? "Chưa có dữ liệu")</dd></div>
+            </dl>
+            <form asp-action="DongBoDiaChi" method="post" data-tai-du-lieu
+                  data-confirm="Đồng bộ danh mục địa chỉ với provinces.open-api.vn? Đơn vị mới được thêm, đổi tên được cập nhật; đơn vị không còn chỉ đánh dấu ngừng dùng (hồ sơ, chứng từ cũ giữ nguyên).">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="enka-nut">@BieuTuongUtil.Ve("refresh-cw") Đồng bộ địa chỉ</button>
+                <small class="tlh-chu-nho">Cần kết nối Internet. Không kết nối được thì dữ liệu đang có vẫn dùng bình thường.</small>
+            </form>
+        </div>
+    </div>
+</section>

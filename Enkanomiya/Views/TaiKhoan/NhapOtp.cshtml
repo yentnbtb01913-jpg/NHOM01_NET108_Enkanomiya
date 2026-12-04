@@ -1,0 +1,38 @@
+@using QuanLyNhaHangMVC.Util.HeThong
+@{ ViewData["Title"] = "Nhập mã OTP"; var biKhoa = ViewData["BiKhoa"] is true; }
+<link rel="stylesheet" href="~/css/dang-nhap.css" asp-append-version="true" />
+@* Lab 5 – Bước 2: nhập mã OTP 6 số nhận qua email (hiệu lực vài phút, sai quá số lần thì khóa). *@
+<section class="enka-dang-nhap" aria-labelledby="otp-tieu-de">
+    <partial name="_CotAnhDangNhap" />
+    <div class="enka-dang-nhap-form">
+        <h1 id="otp-tieu-de">Nhập mã OTP</h1>
+        <ol class="dn-buoc" aria-label="Các bước cấp lại mật khẩu">
+            <li class="da-xong">1. Xác minh tài khoản</li><li class="dang-o">2. Nhập mã OTP</li><li>3. Nhận mật khẩu mới</li>
+        </ol>
+        <p class="dn-mo-ta">
+            @if (ViewData["EmailDaChe"] is string { Length: > 0 } emailChe)
+            {
+                <text>Nếu tên đăng nhập và email khớp hồ sơ, mã OTP 6 số đã được gửi tới <b>@emailChe</b>.</text>
+            }
+            else
+            {
+                <text>Nhập mã OTP 6 số vừa được gửi tới email của bạn.</text>
+            }
+            Mã có hiệu lực <b>@QuenMatKhauUtil.SoPhutHetHan phút</b>, nhập sai tối đa @QuenMatKhauUtil.SoLanSaiToiDa lần.
+        </p>
+        <form method="post" asp-action="NhapOtp" novalidate>
+            <input type="hidden" name="token" value="@ViewData["Token"]" />
+            <div asp-validation-summary="All" class="login-error" role="alert"></div>
+            <label for="otp-ma">Mã OTP</label>
+            <input id="otp-ma" name="maOtp" class="dn-o-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required autofocus placeholder="••••••" disabled="@biKhoa" />
+            <button class="primary enka-nut-dang-nhap-chinh" type="submit" disabled="@biKhoa">XÁC NHẬN</button>
+        </form>
+        <div class="dn-lien-ket-duoi">
+            <a asp-action="QuenMatKhau">Không nhận được mã? Gửi lại</a>
+            <a asp-action="DangNhap">← Quay lại đăng nhập</a>
+        </div>
+    </div>
+</section>
+<p class="enka-dang-nhap-ho-tro">Không thấy thư? Hãy kiểm tra cả mục Thư rác (Spam) và Quảng cáo trong hộp thư.</p>
+<script src="~/js/dang-nhap.js" asp-append-version="true"></script>
+<script src="~/js/quen-mat-khau.js" asp-append-version="true"></script>

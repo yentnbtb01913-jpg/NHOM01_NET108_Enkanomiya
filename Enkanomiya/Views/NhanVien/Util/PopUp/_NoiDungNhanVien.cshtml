@@ -1,0 +1,89 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.HeThong
+@{ var oDiaChi = new QuanLyNhaHangMVC.Util.DiaChi.ODiaChiCauHinh { TienTo = "diaChi", IdGoc = "dmnv-dc" }; }
+@* Popup Thêm/Sửa nhân viên chia thẻ: Thông tin chung | Liên hệ & địa chỉ | Giấy tờ | Tài khoản & phân quyền. (*) là bắt buộc. *@
+<form asp-controller="NhanVien" asp-action="Luu" method="post" id="form-nhan-vien" novalidate data-canh-bao-thay-doi data-confirm="" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than dmnv-than">
+        <div class="dmnv-the" role="tablist" aria-label="Thông tin nhân viên">
+            <button type="button" role="tab" data-dmnv-the="chung" aria-selected="true">Thông tin chung</button>
+            <button type="button" role="tab" data-dmnv-the="lien-he" aria-selected="false">Liên hệ &amp; địa chỉ</button>
+            <button type="button" role="tab" data-dmnv-the="giay-to" aria-selected="false">Giấy tờ</button>
+            <button type="button" role="tab" data-dmnv-the="tai-khoan" aria-selected="false">Tài khoản &amp; phân quyền</button>
+        </div>
+
+        <div class="dmnv-pane" data-dmnv-pane="chung">
+            <div class="dmnv-luoi-truong">
+                <label class="dmnv-nhan" for="dmnv-ma">Mã nhân viên <b class="enka-bat-buoc">(*)</b>
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Hệ thống gợi ý mã tiếp theo (NV0001, NV0002...). Có thể sửa, không trùng. Mã dùng để chọn nhân viên trên phiếu chi.">?</span></label>
+                <div class="dmnv-o"><input id="dmnv-ma" name="maNhanVien" maxlength="20" required /></div>
+                <label class="dmnv-nhan" for="dmnv-gioi-tinh">Giới tính</label>
+                <div class="dmnv-o"><select id="dmnv-gioi-tinh" name="gioiTinh"><option value="">-- Chọn --</option>@foreach (var g in NhanVienUtil.CacGioiTinh) { <option>@g</option> }</select></div>
+
+                <label class="dmnv-nhan" for="dmnv-ten">Họ và tên <b class="enka-bat-buoc">(*)</b></label>
+                <div class="dmnv-o"><input id="dmnv-ten" name="hoTen" maxlength="100" required /></div>
+                <label class="dmnv-nhan" for="dmnv-ngay-sinh">Ngày sinh</label>
+                <div class="dmnv-o"><input id="dmnv-ngay-sinh" name="ngaySinh" type="date" /></div>
+            </div>
+        </div>
+
+        <div class="dmnv-pane" data-dmnv-pane="lien-he" hidden>
+            <div class="dmnv-luoi-truong">
+                <label class="dmnv-nhan" for="dmnv-dt">Điện thoại</label>
+                <div class="dmnv-o"><input id="dmnv-dt" name="dienThoai" maxlength="30" inputmode="tel" /></div>
+                <label class="dmnv-nhan" for="dmnv-email">Email</label>
+                <div class="dmnv-o"><input id="dmnv-email" name="email" type="email" maxlength="100" /></div>
+
+                <span class="dmnv-nhan">Địa chỉ
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Địa chỉ 2 cấp sau sáp nhập: Tỉnh/Thành phố → Phường/Xã → Số nhà, đường phố. Gõ không dấu để tìm phường/xã. Địa chỉ này tự điền vào phiếu chi khi chọn nhân viên.">?</span></span>
+                <div class="dmnv-o dmnv-o-rong">
+                    <partial name="~/Views/Shared/Util/DiaChi/_ODiaChi.cshtml" model="oDiaChi" />
+                </div>
+            </div>
+        </div>
+
+        <div class="dmnv-pane" data-dmnv-pane="giay-to" hidden>
+            <p class="dmnv-chu-y">@BieuTuongUtil.Ve("info", "nho") Thông tin giấy tờ <b>không bắt buộc</b>; chỉ Quản lý xem được, trên danh sách chỉ hiện 4 số cuối.</p>
+            <div class="dmnv-luoi-truong">
+                <label class="dmnv-nhan" for="dmnv-cccd">Số CCCD</label>
+                <div class="dmnv-o"><input id="dmnv-cccd" name="soCccd" maxlength="12" inputmode="numeric" placeholder="12 chữ số" /></div>
+                <label class="dmnv-nhan" for="dmnv-ngay-cap">Ngày cấp</label>
+                <div class="dmnv-o"><input id="dmnv-ngay-cap" name="ngayCapCccd" type="date" /></div>
+
+                <label class="dmnv-nhan" for="dmnv-noi-cap">Nơi cấp</label>
+                <div class="dmnv-o dmnv-o-rong"><input id="dmnv-noi-cap" name="noiCapCccd" maxlength="150" placeholder="Ví dụ: Cục Cảnh sát quản lý hành chính về trật tự xã hội" /></div>
+            </div>
+        </div>
+
+        <div class="dmnv-pane" data-dmnv-pane="tai-khoan" hidden>
+            <div class="dmnv-luoi-truong">
+                <label class="dmnv-nhan" for="dmnv-tk">Tên đăng nhập <b class="enka-bat-buoc">(*)</b></label>
+                <div class="dmnv-o"><input id="dmnv-tk" name="tenDangNhap" maxlength="60" required autocomplete="off" /></div>
+                <label class="dmnv-nhan" for="dmnv-mk">Mật khẩu <b class="enka-bat-buoc" data-dmnv-mk-bat-buoc>(*)</b></label>
+                <div class="dmnv-o"><input id="dmnv-mk" name="matKhau" type="password" minlength="10" autocomplete="new-password" placeholder="Tối thiểu 10 ký tự" /></div>
+
+                <span class="dmnv-nhan">Vai trò <b class="enka-bat-buoc">(*)</b>
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Một nhân viên có thể đảm nhiệm nhiều vai trò. Màn hình được kiểm tra quyền phía máy chủ.">?</span></span>
+                <div class="dmnv-o dmnv-o-rong dmnv-vai-tro">
+                    @foreach (var v in NhanVienUtil.CacVaiTro)
+                    {
+                        <label class="dmnv-chon"><input type="checkbox" name="vaiTros" value="@v.Ma" /> @v.Ten</label>
+                    }
+                </div>
+
+                <span class="dmnv-nhan">Trạng thái</span>
+                <div class="dmnv-o dmnv-o-rong"><label class="dmnv-chon"><input type="checkbox" name="dangLamViec" value="true" checked /> Đang làm việc</label><input type="hidden" name="dangLamViec" value="false" /></div>
+            </div>
+            <p class="dmnv-chu-y" data-dmnv-goi-y-mk hidden>@BieuTuongUtil.Ve("info", "nho") Để trống mật khẩu nếu giữ mật khẩu cũ.</p>
+        </div>
+    </div>
+    <div class="enka-popup-chan dmnv-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-nhan-vien">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-nhan-vien">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

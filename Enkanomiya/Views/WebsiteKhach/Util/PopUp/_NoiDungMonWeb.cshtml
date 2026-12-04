@@ -1,0 +1,56 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.ChonAnh
+@* Popup Thêm món lên website: ① Chọn món có sẵn trong Danh mục (kèm ảnh: giữ / thư viện / tải mới) · ② Tạo món mới (popup Thêm món đầy đủ).
+   Nhóm của món chưa lên web thì hỏi luôn tên tiếng Anh, ảnh bìa và vị trí nhóm. Cũng dùng cho "Đổi ảnh món". *@
+<form asp-controller="WebsiteKhach" asp-action="DuaMonLenWeb" method="post" enctype="multipart/form-data" id="form-wk-mon" novalidate data-canh-bao-thay-doi data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="monId" value="0" />
+    <div class="enka-popup-than wk-popup-than">
+        <div class="enka-the wk-the-popup" role="tablist" data-wk-the-popup>
+            <button type="button" aria-selected="true" data-wk-the="co-san">@BieuTuongUtil.Ve("list") Chọn món có sẵn</button>
+            <button type="button" aria-selected="false" data-wk-the="tao-moi">@BieuTuongUtil.Ve("plus") Tạo món mới</button>
+        </div>
+        <section class="wk-co-san" data-wk-phan="co-san">
+            <div class="wk-chon-mon" data-wk-chon-mon>
+                <div class="wk-chon-mon-loc">
+                    <input type="search" placeholder="Tìm món (gõ không dấu được)" data-wk-tim-mon aria-label="Tìm món" />
+                    <select data-wk-loc-nhom aria-label="Lọc theo nhóm"></select>
+                </div>
+                <ul class="wk-ds-chon" data-wk-ds-chon role="listbox" aria-label="Món chưa lên web"></ul>
+            </div>
+            <div class="wk-chi-tiet">
+                <div class="wk-mon-chon" data-wk-mon-chon><p class="wk-ghi-chu">Chọn một món trong danh sách.</p></div>
+                <div class="wk-anh-mon" data-wk-khoi-anh-mon hidden>
+                    <h4>Ảnh món <b class="enka-bat-buoc" data-wk-bat-buoc-anh>(*)</b></h4>
+                    <partial name="~/Views/Shared/Util/ChonAnh/_ChonAnh.cshtml" model='new ChonAnhCauHinh { Ten = "anhMon", Loai = "mon", BatBuoc = true, ChoBoAnh = false, IdGoc = "wk-anh-mon" }' />
+                    <small class="wk-ghi-chu">Ảnh chọn ở đây là ảnh của món ở mọi nơi (máy order, thu ngân). Ảnh cũ vẫn nằm trong thư viện.</small>
+                </div>
+                <div class="wk-nhom-moi" data-wk-khoi-nhom-moi hidden>
+                    <h4>@BieuTuongUtil.Ve("triangle-alert") <span data-wk-nhom-moi-ten></span></h4>
+                    <div class="wk-luoi-2">
+                        <label class="wk-truong" for="wk-mn-en">Tên tiếng Anh</label>
+                        <input id="wk-mn-en" name="tenTiengAnhNhom" maxlength="80" placeholder="Ví dụ: Hot pot" />
+                        <label class="wk-truong" for="wk-mn-vi-tri">Vị trí nhóm</label>
+                        <select id="wk-mn-vi-tri" name="sauNhomId" data-wk-vi-tri></select>
+                        <span class="wk-truong">Ảnh bìa</span>
+                        <partial name="~/Views/Shared/Util/ChonAnh/_ChonAnh.cshtml" model='new ChonAnhCauHinh { Ten = "anhBia", Loai = "bia", IdGoc = "wk-mn-anh-bia" }' />
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="wk-tao-moi" data-wk-phan="tao-moi" hidden>
+            <p>Món mới được thêm vào <strong>Danh mục › Thực đơn</strong> bằng form Thêm món đầy đủ (nhóm, giá, đơn vị, chế biến tại, ảnh…),
+                dùng ngay cho máy order và thu ngân. Lưu xong, hệ thống quay lại đây và mở sẵn bước <b>đưa món lên web</b> để bạn kiểm tra ảnh rồi tick.</p>
+            <p class="wk-ghi-chu" data-wk-tao-moi-nhom></p>
+            <button type="button" class="enka-nut enka-nut-chinh" data-wk-mo-form-mon>@BieuTuongUtil.Ve("plus") Mở form Thêm món</button>
+        </section>
+    </div>
+    <div class="enka-popup-chan">
+        <span></span>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" data-wk-nut-cat>@BieuTuongUtil.Ve("eye") Đưa lên web</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-mon-web">Hủy bỏ</button>
+        </span>
+    </div>
+</form>
+<button type="button" data-tao-mon="Món ăn" hidden data-wk-tao-mon-an></button>

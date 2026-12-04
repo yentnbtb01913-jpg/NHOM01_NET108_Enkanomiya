@@ -6,9 +6,8 @@
     var gioiThieu = string.IsNullOrWhiteSpace(nhaHang.GioiThieu) || nhaHang.GioiThieu == "Chào mừng đến với nhà hàng Enkanomiya."
         ? "Nơi những cuộc gặp gỡ được kết nối bằng không gian ấm cúng và những món ăn được chuẩn bị chỉn chu."
         : nhaHang.GioiThieu;
-    var diaChi = string.IsNullOrWhiteSpace(nhaHang.DiaChi) ? "Phường Biên Hòa | Đồng Nai" : nhaHang.DiaChi;
-    var dienThoai = string.IsNullOrWhiteSpace(nhaHang.DienThoai) ? "0832 227 072" : nhaHang.DienThoai;
-    var email = string.IsNullOrWhiteSpace(nhaHang.Email) ? "yentnbtb01913@gmail.com" : nhaHang.Email;
+    // Chưa nhập địa chỉ thì ẩn dòng địa chỉ ở banner (không hiện dữ liệu giả). Chân trang dùng chung nằm ở _BoCucKhach.
+    var diaChi = nhaHang.DiaChi?.Trim() ?? "";
     ViewData["DienThoaiNhaHang"] = nhaHang.DienThoai;
 }
 @* Trang chủ khách hàng (bố cục theo mẫu Madame Lân):
@@ -26,7 +25,7 @@
             <p class="khach-tc-khau-hieu-phu">@tenNhaHang Restaurant – Ocean in every flavor</p>
         </div>
     </div>
-    <p class="khach-tc-banner-dia-chi" data-hieu-ung="len" data-tre="550">@diaChi</p>
+    @if (diaChi.Length > 0) { <p class="khach-tc-banner-dia-chi" data-hieu-ung="len" data-tre="550">@diaChi</p> }
 </section>
 
 @* 2. Lời ngỏ: ảnh dọc bên trái có khung nhãn "Lời ngỏ", nội dung bên phải, tranh phác họa làng chài phía dưới. *@
@@ -84,10 +83,3 @@
     </div>
 </section>
 
-@* 6. Chân trang: dùng chung kiểu với trang "Về chúng tôi" (logo, địa chỉ, giờ mở cửa, liên hệ). *@
-<footer class="khach-vct-chan-trang" id="lien-he">
-    <div class="khach-vct-chan-trang-logo" data-hieu-ung="len"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
-    <div data-hieu-ung="len"><h2>Địa chỉ</h2><p>@diaChi</p></div>
-    <div data-hieu-ung="len"><h2>Thời gian mở cửa</h2><p>@nhaHang.GioMo – @nhaHang.GioDong</p><p>Hàng ngày</p></div>
-    <div data-hieu-ung="len"><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
-</footer>

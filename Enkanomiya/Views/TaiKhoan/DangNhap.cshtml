@@ -37,7 +37,11 @@
                 </button>
             </div>
             @* Ghi nhớ đăng nhập trong 7 ngày (cookie còn sau khi đóng trình duyệt); không tick thì đóng trình duyệt là phải đăng nhập lại. *@
-            <label class="check enka-nho-mat-khau"><input type="checkbox" name="nhoDangNhap" value="true" checked="@(ViewData["NhoDangNhap"] is true)" /> Ghi nhớ đăng nhập (7 ngày)</label>
+            <div class="dn-hang-phu">
+                <label class="check enka-nho-mat-khau"><input type="checkbox" name="nhoDangNhap" value="true" checked="@(ViewData["NhoDangNhap"] is true)" /> Ghi nhớ đăng nhập (7 ngày)</label>
+                @* Lab 5: quên mật khẩu → nhận OTP qua email → hệ thống cấp mật khẩu ngẫu nhiên gửi về email. *@
+                <a class="dn-quen-mat-khau" asp-action="QuenMatKhau">Quên mật khẩu?</a>
+            </div>
             <button class="primary enka-nut-dang-nhap-chinh" type="submit">ĐĂNG NHẬP</button>
         </form>
     </div>

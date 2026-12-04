@@ -1,0 +1,62 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Mua hàng › Trả nợ";
+}
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/o-chon/o-chon.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/mua-hang.css" asp-append-version="true" />
+
+@* Mua hàng › Trả nợ (như CUKCUK): danh sách nhà cung cấp đang nợ → popup Trả nợ (chọn phiếu nhập, số trả)
+   → Trả tiền mở phiếu chi tiền loại Trả nợ (chưa lưu) → Cất lưu phiếu chi + phần trả cho từng phiếu nhập. *@
+<div class="enka-quan-ly qt mh" data-tn>
+    <div class="qt-dau"><h1>Mua hàng</h1></div>
+    <nav class="qt-the" aria-label="Nghiệp vụ mua hàng">
+        <a asp-controller="MuaHang" asp-action="Index">Nhập hàng</a>
+        <a class="dang-chon" asp-controller="MuaHang" asp-action="TraNo">Trả nợ</a>
+    </nav>
+    <div class="qt-cong-cu" role="toolbar" aria-label="Nghiệp vụ trả nợ">
+        <button type="button" class="qt-nut" data-tn-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+        <button type="button" class="qt-nut" data-mo-popup="hop-giup-tra-no">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+    </div>
+    <div class="qt-luoi mh-luoi-tra-no">
+        <table class="enka-bang">
+            <thead>
+                <tr><th class="mh-cot-nut-tn"></th><th class="mh-cot-ma">Mã NCC</th><th>Nhà cung cấp</th><th class="mh-cot-so-phieu">Số phiếu còn nợ</th><th class="cot-tien">Số còn nợ</th></tr>
+                <tr class="enka-hang-loc">
+                    <th></th>
+                    <th><input type="search" data-tn-loc="ma" aria-label="Lọc mã nhà cung cấp" /></th>
+                    <th><input type="search" data-tn-loc="ten" aria-label="Lọc tên nhà cung cấp" /></th>
+                    <th></th>
+                    <th class="qt-loc-so"><select data-tn-loc-pt aria-label="Phép so sánh"><option value="le">≤</option><option value="ge">≥</option><option value="eq">=</option></select><input type="search" data-tn-loc="conNo" inputmode="numeric" aria-label="Lọc số còn nợ" /></th>
+                </tr>
+            </thead>
+            <tbody data-tn-than></tbody>
+            <tfoot><tr class="qt-dong-tong"><td colspan="4" data-tn-dem></td><td class="cot-tien" data-tn-tong></td></tr></tfoot>
+        </table>
+        <p class="qt-trong" data-tn-trong>Đang lấy dữ liệu...</p>
+    </div>
+    <footer data-tn-phan-trang></footer>
+</div>
+@Html.AntiForgeryToken()
+<template data-tn-bieu-tuong>@BieuTuongUtil.Ve("circle-dollar-sign")</template>
+<script type="application/json" id="du-lieu-tra-no">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dm = ViewBag.DanhMuc }))</script>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang xử lý...</span></div>
+</div>
+@{
+    var cauHinhTraNo = new PopUpCauHinh { Id = "hop-tra-no", TieuDe = "Trả nợ", DuongDanNoiDung = "~/Views/MuaHang/Util/PopUp/_NoiDungTraNo.cshtml", LopCuaSo = "mh-cua-so-tra-no" };
+    var cauHinhChi = new PopUpCauHinh { Id = "hop-chi-tra-no", TieuDe = "Thêm phiếu chi tiền", DuongDanNoiDung = "~/Views/MuaHang/Util/PopUp/_NoiDungPhieuChiTraNo.cshtml", LopCuaSo = "mh-cua-so-chi-tra-no", HoiCatKhiDong = true };
+    var cauHinhGiup = new PopUpCauHinh { Id = "hop-giup-tra-no", TieuDe = "Hướng dẫn Mua hàng › Trả nợ", DuongDanNoiDung = "~/Views/MuaHang/Util/PopUp/_NoiDungGiupTraNo.cshtml", LopCuaSo = "nho" };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhTraNo" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhChi" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/o-chon/o-chon.js" asp-append-version="true"></script>
+    <script src="~/js/mua-hang-tra-no.js" asp-append-version="true"></script>
+}

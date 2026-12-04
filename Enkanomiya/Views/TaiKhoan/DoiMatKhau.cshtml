@@ -1,0 +1,36 @@
+@{ ViewData["Title"] = "Đổi mật khẩu"; var batBuoc = ViewData["BatBuoc"] is true; }
+<link rel="stylesheet" href="~/css/tai-khoan.css" asp-append-version="true" />
+@* Đổi mật khẩu: bắt buộc sau khi đăng nhập bằng mật khẩu được cấp lại qua email (Lab 5); nhân viên cũng tự mở được từ menu tài khoản. *@
+<div class="enka-quan-ly tk-doi-mat-khau">
+    <nav class="enka-duong-dan" aria-label="Vị trí hiện tại"><span>Tài khoản</span>
+        <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg><strong>Đổi mật khẩu</strong></nav>
+    <section class="panel tk-khung">
+        <h1>Đổi mật khẩu</h1>
+        @if (batBuoc)
+        {
+            <p class="tk-canh-bao" role="status">Bạn đang dùng <b>mật khẩu được cấp lại qua email</b>. Hãy đặt mật khẩu mới để tiếp tục sử dụng hệ thống.</p>
+        }
+        <form method="post" asp-action="DoiMatKhau" novalidate data-confirm="Đổi mật khẩu tài khoản của bạn?" id="form-doi-mat-khau">
+            <div asp-validation-summary="All" class="login-error" role="alert"></div>
+            <label for="tk-mk-cu">Mật khẩu hiện tại @(batBuoc ? "(mật khẩu nhận qua email)" : "")</label>
+            <input id="tk-mk-cu" name="matKhauHienTai" type="password" required autocomplete="current-password" autofocus />
+            <label for="tk-mk-moi">Mật khẩu mới</label>
+            <input id="tk-mk-moi" name="matKhauMoi" type="password" required autocomplete="new-password" maxlength="100" />
+            <p class="tk-goi-y">Tối thiểu 8 ký tự, có cả chữ cái và chữ số, không chứa khoảng trắng.</p>
+            <label for="tk-mk-nhap-lai">Nhập lại mật khẩu mới</label>
+            <input id="tk-mk-nhap-lai" name="nhapLaiMatKhau" type="password" required autocomplete="new-password" maxlength="100" />
+            <label class="tk-hien"><input type="checkbox" data-tk-hien-mat-khau /> Hiện mật khẩu</label>
+            <div class="tk-nut">
+                <button class="enka-nut enka-nut-chinh" type="submit">Lưu mật khẩu mới</button>
+                @if (batBuoc)
+                {
+                    <button class="enka-nut" type="submit" form="form-dang-xuat-doi-mk">Đăng xuất</button>
+                }
+            </div>
+        </form>
+        <form id="form-dang-xuat-doi-mk" asp-action="DangXuat" method="post" hidden></form>
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/quen-mat-khau.js" asp-append-version="true"></script>
+}

@@ -1,11 +1,12 @@
 @using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.ChonAnh
 @{
     var laQuanLy = ViewBag.LaQuanLy is true;
 }
 @* Popup Thêm/Sửa/Xem nhóm món theo khung popup chuẩn: ô nhập 2 cột, (*) là bắt buộc, dấu ? để xem giải thích,
    tab "Món trong nhóm" (chỉ xem), chân popup: Giúp · Cất · Cất & Thêm · Hủy bỏ.
    Nhân viên không phải Quản lý mở ở chế độ chỉ xem (chi tiết nhóm), không có nút Cất. *@
-<form asp-controller="NhomMon" asp-action="Luu" method="post" id="form-nhom-mon" novalidate data-canh-bao-thay-doi data-confirm="">
+<form asp-controller="NhomMon" asp-action="Luu" method="post" enctype="multipart/form-data" id="form-nhom-mon" novalidate data-canh-bao-thay-doi data-confirm="">
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" value="0" />
     <div class="enka-popup-than nm-than">
@@ -25,6 +26,18 @@
 
             <label class="nm-nhan-truong" for="nm-ghi-chu">Ghi chú</label>
             <div class="nm-o-nhap nm-o-rong"><textarea id="nm-ghi-chu" name="ghiChu" rows="2" maxlength="250" placeholder="Ví dụ: Món nấu tại bàn, phục vụ kèm bếp ga"></textarea></div>
+
+            @* Hiển thị trên website khách hàng (trang Thực đơn): tên tiếng Anh dưới tên nhóm và ảnh bìa nhóm. *@
+            <label class="nm-nhan-truong" for="nm-ten-en">Tên tiếng Anh
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Dòng nhỏ dưới tên nhóm trên trang Thực đơn của website khách hàng, ví dụ: Hot pot.">?</span></label>
+            <div class="nm-o-nhap nm-o-rong"><input id="nm-ten-en" name="tenTiengAnh" maxlength="80" autocomplete="off" placeholder="Ví dụ: Hot pot" /></div>
+            <span class="nm-nhan-truong">Ảnh bìa trên web
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Ảnh lớn đầu mỗi nhóm trên trang Thực đơn của website. Bật/tắt nhóm trên web và xếp vị trí tại Thiết lập hệ thống › Thiết lập chung › Website khách hàng.">?</span></span>
+            <div class="nm-o-nhap nm-o-rong nm-o-anh-bia">
+                @if (laQuanLy) { <partial name="~/Views/Shared/Util/ChonAnh/_ChonAnh.cshtml" model='new ChonAnhCauHinh { Ten = "anhBia", Loai = "bia", IdGoc = "nm-anh-bia" }' /> }
+                else { <img data-nm-anh-bia-xem alt="Ảnh bìa nhóm" hidden /><span data-nm-anh-bia-trong>Chưa có ảnh bìa</span> }
+                <small class="nm-trang-thai-web" data-nm-trang-thai-web></small>
+            </div>
         </div>
 
         @* Hiện khi Quản lý đổi tên một nhóm đang có món. *@

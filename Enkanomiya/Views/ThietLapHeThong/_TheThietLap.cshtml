@@ -1,0 +1,12 @@
+@model string
+@* Thẻ ngang của Thiết lập chung (dùng chung cho ThietLapHeThong/Index và WebsiteKhach/Index). *@
+@{
+    var cacTab = new[] { ("thong-tin-chung", "Thông tin chung"), ("mua-ban-hang", "Mua hàng/Bán hàng"), ("danh-so", "Quy tắc đánh số chứng từ"), ("muc-thu-chi", "Mục thu/chi") };
+}
+<nav class="tlh-the" aria-label="Các thẻ thiết lập">
+    @foreach (var (ma, ten) in cacTab)
+    {
+        <a asp-controller="ThietLapHeThong" asp-action="Index" asp-route-tab="@ma" aria-current="@(Model == ma ? "page" : null)">@ten</a>
+    }
+    <a asp-controller="WebsiteKhach" asp-action="Index" aria-current="@(Model == "website" ? "page" : null)">Website khách hàng</a>
+</nav>

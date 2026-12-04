@@ -1,0 +1,62 @@
+@using QuanLyNhaHangMVC.Util
+@* Phiếu chi tiền loại Trả nợ (như CUKCUK, sinh khi bấm Trả tiền): chưa lưu cho tới khi Cất.
+   Số tiền, mục chi và phần trả từng phiếu nhập lấy từ popup Trả nợ (không sửa ở đây; bấm Quay lại để đổi). *@
+<form data-tnc-form novalidate data-canh-bao-thay-doi>
+    <div class="enka-popup-than qtp-than">
+        <div class="qtp-dau"><h3 data-tnc-ten>Phiếu chi tiền</h3><input type="text" readonly tabindex="-1" value="Trả nợ" class="mh-tnc-loai" aria-label="Loại phiếu" /></div>
+        <div class="qtp-khung">
+            <fieldset class="qtp-nhom">
+                <legend>Thông tin chung</legend>
+                <div class="qtp-luoi-truong">
+                    <span class="qtp-nhan">Nhà cung cấp</span>
+                    <div class="qtp-o mh-ncc mh-ncc-tn"><input type="text" readonly tabindex="-1" data-tnc-ncc-ma aria-label="Mã nhà cung cấp" /><input type="text" readonly tabindex="-1" data-tnc-ncc-ten aria-label="Tên nhà cung cấp" /></div>
+                    <label class="qtp-nhan" for="tnc-nguoi-nhan">Người nhận</label>
+                    <div class="qtp-o"><input id="tnc-nguoi-nhan" name="nguoiNhan" maxlength="120" /></div>
+                    <span class="qtp-nhan">Địa chỉ</span>
+                    <div class="qtp-o"><input type="text" readonly tabindex="-1" data-tnc-dia-chi aria-label="Địa chỉ nhà cung cấp" /></div>
+                    <label class="qtp-nhan" for="tnc-ly-do">Lý do chi <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="tnc-ly-do" name="lyDo" maxlength="250" /></div>
+                    <label class="qtp-nhan" for="tnc-nv">Nhân viên chi <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><select id="tnc-nv" name="nhanVienChiId"></select></div>
+                    <label class="qtp-nhan" for="tnc-tk" data-tnc-chi-tg>Tài khoản <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o" data-tnc-chi-tg><select id="tnc-tk" name="theId"></select></div>
+                </div>
+            </fieldset>
+            <fieldset class="qtp-nhom">
+                <legend>Chứng từ</legend>
+                <div class="qtp-luoi-truong qtp-luoi-hep">
+                    <label class="qtp-nhan" for="tnc-so"><span data-tnc-nhan-so>Số phiếu chi</span> <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="tnc-so" name="soChi" maxlength="20" /></div>
+                    <span class="qtp-nhan">Ngày chi tiền</span>
+                    <div class="qtp-o"><input type="date" readonly tabindex="-1" data-tnc-ngay aria-label="Ngày chi tiền (theo ngày trả)" /></div>
+                </div>
+            </fieldset>
+        </div>
+        <div class="mh-the" role="tablist">
+            <button type="button" role="tab" class="dang-chon" data-tnc-the="chi-tiet">Chi tiết</button>
+            <button type="button" role="tab" data-tnc-the="chung-tu">Chứng từ</button>
+        </div>
+        <div class="qtp-luoi" data-tnc-trang="chi-tiet">
+            <table>
+                <thead><tr><th>Diễn giải</th><th class="cot-tien">Số tiền</th><th>Mục chi</th></tr></thead>
+                <tbody><tr><td data-tnc-dien-giai></td><td class="cot-tien" data-tnc-so-tien></td><td data-tnc-muc>Chi mua hàng</td></tr></tbody>
+                <tfoot><tr><td></td><td class="cot-tien" data-tnc-tong></td><td></td></tr></tfoot>
+            </table>
+        </div>
+        <div class="qtp-luoi" data-tnc-trang="chung-tu" hidden>
+            <table>
+                <thead><tr><th>Ngày chứng từ</th><th>Số chứng từ</th><th class="cot-tien">Số phải trả</th><th class="cot-tien">Số chưa trả</th><th class="cot-tien">Số trả</th></tr></thead>
+                <tbody data-tnc-chung-tu></tbody>
+            </table>
+        </div>
+        <p class="qtp-chu-y">Phiếu chi chưa được lưu. Bấm <strong>Cất</strong> để ghi phiếu chi và trừ nợ các phiếu nhập; muốn đổi số trả bấm <strong>Quay lại</strong>.</p>
+    </div>
+    <div class="enka-popup-chan qtp-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-tra-no">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="button" class="enka-nut" data-tnc-quay-lai>@BieuTuongUtil.Ve("chevron-left") Quay lại</button>
+            <button type="submit" class="enka-nut enka-nut-chinh" data-nut-cat>@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-chi-tra-no">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

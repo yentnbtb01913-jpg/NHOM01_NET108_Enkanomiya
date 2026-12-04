@@ -1,0 +1,24 @@
+@model QuanLyNhaHangMVC.Util.ChonAnh.ChonAnhCauHinh
+@using QuanLyNhaHangMVC.Util
+@* Ô chọn ảnh dùng chung: xem trước (tròn cho ảnh món, chữ nhật cho ảnh bìa) + Thư viện ảnh + Tải ảnh mới + Bỏ ảnh.
+   Thư viện lấy từ /WebsiteKhach/ThuVienAnh?loai=...; cần ~/util/chon-anh/chon-anh.js và .css. *@
+<div class="ca @(Model.Loai == "bia" ? "ca-bia" : "ca-tron")" data-chon-anh data-loai="@Model.Loai" data-bat-buoc="@(Model.BatBuoc ? "1" : "0")"
+     data-goc="@Model.GiaTri" data-url-thu-vien="@Url.Action("ThuVienAnh", "WebsiteKhach", new { loai = Model.Loai })" id="@Model.IdGoc">
+    <div class="ca-xem">
+        <img data-ca-anh alt="Ảnh xem trước" @(string.IsNullOrEmpty(Model.GiaTri) ? "hidden" : "") src="@Model.GiaTri" />
+        <span class="ca-trong" data-ca-trong @(string.IsNullOrEmpty(Model.GiaTri) ? "" : "hidden")>@BieuTuongUtil.Ve("image") Chưa có ảnh</span>
+    </div>
+    <div class="ca-nut">
+        <button type="button" class="enka-nut" data-ca-mo-thu-vien>@BieuTuongUtil.Ve("images") Thư viện ảnh</button>
+        <label class="enka-nut">@BieuTuongUtil.Ve("upload") Tải ảnh mới<input type="file" name="@(Model.Ten)Moi" accept="image/png,image/jpeg,image/webp" hidden data-ca-tep /></label>
+        @if (Model.ChoBoAnh) { <button type="button" class="enka-nut" data-ca-bo>@BieuTuongUtil.Ve("x") Bỏ ảnh</button> }
+        <button type="button" class="enka-nut" data-ca-hoan hidden>@BieuTuongUtil.Ve("rotate-cw") Giữ ảnh cũ</button>
+    </div>
+    <small class="ca-ghi-chu" data-ca-ghi-chu>JPG, PNG, WebP · tối đa 3 MB.@(Model.Loai == "bia" ? " Khung ảnh bìa trên web gần vuông; ảnh lệch tỉ lệ sẽ được cắt giữa." : " Ảnh hiện trong khung tròn trên web.")</small>
+    <input type="hidden" name="@(Model.Ten)Chon" value="" data-ca-chon />
+    <input type="hidden" name="@(Model.Ten)Xoa" value="false" data-ca-xoa />
+    <div class="ca-thu-vien" data-ca-thu-vien hidden>
+        <div class="ca-thu-vien-dau"><strong>Thư viện ảnh</strong><input type="search" placeholder="Tìm theo tên món / tên file" data-ca-tim /><button type="button" class="enka-nut" data-ca-dong-thu-vien>Đóng</button></div>
+        <div class="ca-luoi" data-ca-luoi><p class="ca-dang-tai">Đang tải…</p></div>
+    </div>
+</div>

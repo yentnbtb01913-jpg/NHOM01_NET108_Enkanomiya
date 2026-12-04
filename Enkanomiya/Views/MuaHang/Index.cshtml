@@ -1,0 +1,108 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Mua hàng › Nhập hàng";
+}
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/o-chon/o-chon.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/doi-tac.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/mua-hang.css" asp-append-version="true" />
+
+@* Mua hàng kiểu CUKCUK: tab Nhập hàng (danh sách phiếu nhập theo kỳ + chi tiết phiếu đang chọn); tab Trả nợ ở MuaHang/TraNo. *@
+<div class="enka-quan-ly qt mh" data-mh>
+    <div class="qt-dau"><h1>Mua hàng</h1></div>
+    <nav class="qt-the" aria-label="Nghiệp vụ mua hàng">
+        <a class="dang-chon" asp-controller="MuaHang" asp-action="Index">Nhập hàng</a>
+        <a asp-controller="MuaHang" asp-action="TraNo">Trả nợ</a>
+    </nav>
+
+    <div class="qt-cong-cu" role="toolbar" aria-label="Nghiệp vụ nhập hàng">
+        <button type="button" class="qt-nut qt-nut-chinh" data-mh-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+        <button type="button" class="qt-nut" data-mh-nhan-ban disabled>@BieuTuongUtil.Ve("layers") Nhân bản</button>
+        <button type="button" class="qt-nut" data-mh-xem disabled>@BieuTuongUtil.Ve("search") Xem</button>
+        <button type="button" class="qt-nut" data-mh-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+        <button type="button" class="qt-nut" data-mh-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-mh-in disabled>@BieuTuongUtil.Ve("printer") In</button>
+        <button type="button" class="qt-nut" data-mh-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+        <button type="button" class="qt-nut" data-mh-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+        <button type="button" class="qt-nut" data-mo-popup="hop-giup-mua-hang">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+    </div>
+
+    <form class="qt-loc" onsubmit="return false" aria-label="Điều kiện lọc">
+        <select data-mh-ky aria-label="Kỳ">
+            <option value="HomNay">Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+            <option value="ThangNay" selected>Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+            <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+        </select>
+        <label>Từ ngày <input type="date" data-mh-tu /></label>
+        <label>Đến ngày <input type="date" data-mh-den /></label>
+        <button type="button" class="qt-nut" data-mh-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+    </form>
+
+    <div class="qt-luoi">
+        <table class="enka-bang" id="bang-nhap-hang">
+            <thead>
+                <tr><th class="cot-ngay">Ngày nhập</th><th class="cot-so-ct">Số phiếu nhập</th><th>Nhà cung cấp</th><th class="mh-cot-ht">Hình thức</th>
+                    <th class="cot-tien">Tổng tiền thanh toán</th><th class="cot-ly-do">Diễn giải</th></tr>
+                <tr class="enka-hang-loc">
+                    <th><input type="date" data-mh-loc="ngay" aria-label="Lọc ngày nhập" /></th>
+                    <th><input type="search" data-mh-loc="so" aria-label="Lọc số phiếu" /></th>
+                    <th><input type="search" data-mh-loc="ncc" aria-label="Lọc nhà cung cấp" /></th>
+                    <th><select data-mh-loc="hinhThuc" aria-label="Lọc hình thức"><option value="">Tất cả</option><option>Ghi nợ</option><option>Thanh toán ngay</option></select></th>
+                    <th class="qt-loc-so"><select data-mh-loc-pt aria-label="Phép so sánh"><option value="le">≤</option><option value="ge">≥</option><option value="eq">=</option></select><input type="search" data-mh-loc="tongTien" inputmode="numeric" aria-label="Lọc tổng tiền" /></th>
+                    <th><input type="search" data-mh-loc="dienGiai" aria-label="Lọc diễn giải" /></th>
+                </tr>
+            </thead>
+            <tbody data-mh-than></tbody>
+            <tfoot><tr class="qt-dong-tong"><td colspan="4" data-mh-dem></td><td class="cot-tien" data-mh-tong></td><td></td></tr></tfoot>
+        </table>
+        <p class="qt-trong" data-mh-trong>Đang lấy dữ liệu...</p>
+    </div>
+    <footer data-mh-phan-trang></footer>
+    <section class="qt-chi-tiet" aria-label="Chi tiết phiếu nhập">
+        <div class="qt-the-phu"><span class="dang-chon">Chi tiết</span></div>
+        <div class="qt-chi-tiet-luoi mh-chi-tiet-luoi">
+            <table class="enka-bang">
+                <thead><tr><th>Mã NVL</th><th>Tên nguyên vật liệu</th><th>Kho</th><th>ĐVT</th><th class="cot-tien">Số lượng</th><th class="cot-tien">Đơn giá</th>
+                    <th class="cot-tien">Thành tiền</th><th>Hạn sử dụng</th><th>Ghi chú</th></tr></thead>
+                <tbody data-mh-chi-tiet><tr><td colspan="9" class="qt-trong-nho">Chọn một phiếu nhập để xem chi tiết.</td></tr></tbody>
+                <tfoot><tr><td colspan="4"></td><td class="cot-tien" data-mh-ct-sl></td><td></td><td class="cot-tien" data-mh-ct-tong></td><td colspan="2"></td></tr></tfoot>
+            </table>
+        </div>
+    </section>
+</div>
+@Html.AntiForgeryToken()
+<script type="application/json" id="du-lieu-mua-hang">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new
+{
+    dm = ViewBag.DanhMuc, nhomNcc = ViewBag.NhomNcc, maGoiYNcc = (string)ViewBag.MaGoiYNcc,
+    soTepToiDa = QuanLyNhaHangMVC.Util.MuaHang.NhapHangUtil.SoTepToiDa
+}))</script>
+<form id="form-them-nhanh-dmk" asp-controller="DanhMucKho" asp-action="ThemNhanh" method="post" hidden>@Html.AntiForgeryToken()</form>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+@{
+    var cauHinhPhieu = new PopUpCauHinh { Id = "hop-phieu-nhap", TieuDe = "Phiếu nhập hàng", DuongDanNoiDung = "~/Views/MuaHang/Util/PopUp/_NoiDungPhieuNhapHang.cshtml", LopCuaSo = "mh-cua-so", HoiCatKhiDong = true };
+    var cauHinhNcc = new PopUpCauHinh { Id = "hop-ncc", TieuDe = "Thêm nhà cung cấp", DuongDanNoiDung = "~/Views/NhaCungCap/Util/PopUp/_NoiDungNhaCungCap.cshtml", LopCuaSo = "nvl-cua-so dt-cua-so", HoiCatKhiDong = true };
+    var cauHinhGiup = new PopUpCauHinh { Id = "hop-giup-mua-hang", TieuDe = "Hướng dẫn Mua hàng › Nhập hàng", DuongDanNoiDung = "~/Views/MuaHang/Util/PopUp/_NoiDungGiupMuaHang.cshtml", LopCuaSo = "nho" };
+    var cauHinhGiupNcc = new PopUpCauHinh { Id = "hop-giup-ncc", TieuDe = "Hướng dẫn danh mục nhà cung cấp", DuongDanNoiDung = "~/Views/NhaCungCap/Util/PopUp/_NoiDungGiupNhaCungCap.cshtml", LopCuaSo = "nho" };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhPhieu" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNcc" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiupNcc" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/util/o-chon/o-chon.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/them-nhanh.js" asp-append-version="true"></script>
+    <script src="~/util/nha-cung-cap/popup-ncc.js" asp-append-version="true"></script>
+    <script src="~/js/mua-hang.js" asp-append-version="true"></script>
+}

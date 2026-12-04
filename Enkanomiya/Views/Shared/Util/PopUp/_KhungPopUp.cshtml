@@ -1,6 +1,6 @@
 @model QuanLyNhaHangMVC.Util.PopUp.PopUpCauHinh
 @* Khung dùng chung: chỉ partial nội dung thay đổi theo từng nghiệp vụ. *@
-<div class="enka-popup-chuan @Model.LopNen" id="@Model.Id" hidden data-tu-dong-mo="@Model.TuDongMo.ToString().ToLowerInvariant()" data-canh-bao-khi-dong="@Model.CanhBaoKhiDong.ToString().ToLowerInvariant()">
+<div class="enka-popup-chuan @Model.LopNen" id="@Model.Id" hidden data-tu-dong-mo="@Model.TuDongMo.ToString().ToLowerInvariant()" data-canh-bao-khi-dong="@((Model.CanhBaoKhiDong || Model.HoiCatKhiDong).ToString().ToLowerInvariant())" data-hoi-cat-khi-dong="@Model.HoiCatKhiDong.ToString().ToLowerInvariant()">
     <div class="enka-popup-cua-so @Model.LopCuaSo" role="dialog" aria-modal="true" aria-labelledby="tieu-de-@Model.Id">
         <div class="enka-popup-dau">
             <h2 id="tieu-de-@Model.Id">@Model.TieuDe</h2>

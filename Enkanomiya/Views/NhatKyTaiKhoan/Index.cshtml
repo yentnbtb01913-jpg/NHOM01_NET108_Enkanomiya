@@ -1,0 +1,85 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.HeThong
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Nhật ký tài khoản";
+    var cacThe = new List<(string Ma, string Ten)> { ("", "Tất cả") };
+    cacThe.AddRange(NhanVienUtil.CacVaiTro.Select(x => (x.Ma, x.Ten)));
+}
+<link rel="stylesheet" href="~/css/nhat-ky-tai-khoan.css" asp-append-version="true" />
+
+@* Thiết lập hệ thống › Nhật ký tài khoản: chia theo vai trò; bấm tên nhân viên (xanh, gạch dưới) để xem chi tiết. *@
+<div class="enka-quan-ly enka-thuc-don nktk">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Thiết lập hệ thống</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Nhật ký tài khoản</strong>
+            </nav>
+            <nav class="nktk-the" aria-label="Vai trò" data-nktk-cac-the>
+                @foreach (var (ma, ten) in cacThe)
+                {
+                    <button type="button" data-nktk-the="@ma" aria-pressed="@(ma == "" ? "true" : "false")">@ten <span class="nktk-dem" data-nktk-dem="@ma">0</span></button>
+                }
+                <button type="button" data-nktk-the="?" aria-pressed="false" title="Đăng nhập sai bằng tên đăng nhập không tồn tại">Tên không xác định <span class="nktk-dem canh-bao" data-nktk-dem="?">0</span></button>
+            </nav>
+            <div class="nktk-loc">
+                <label>Kỳ<select data-nktk-ky>
+                    <option value="homnay">Hôm nay</option><option value="7">7 ngày qua</option><option value="30" selected>30 ngày qua</option>
+                    <option value="thang">Tháng này</option><option value="90">90 ngày qua</option><option value="tuychon">Tùy chọn</option></select></label>
+                <label>Từ ngày<input type="date" data-nktk-tu /></label>
+                <label>Đến ngày<input type="date" data-nktk-den /></label>
+                <label>Trạng thái<select data-nktk-trang-thai><option value="">Tất cả</option><option value="1">Đang làm việc</option><option value="0">Ngừng làm việc</option></select></label>
+                <label class="nktk-tim">Tìm<input type="search" data-nktk-tim placeholder="Mã NV, họ tên, tên đăng nhập" /></label>
+                <button type="button" class="enka-nut enka-nut-chinh" data-nktk-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+                <span class="nktk-cong-cu">
+                    <button type="button" data-nktk-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                    <button type="button" data-nktk-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+                    <button type="button" data-mo-popup="hop-giup-nktk">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+                </span>
+            </div>
+            <div class="panel enka-du-lieu nktk-vung-bang">
+                <div class="nktk-cuon">
+                    <table class="enka-bang nktk-bang" data-nktk-bang-nv>
+                        <thead><tr>
+                            <th class="cot-stt">STT</th><th class="cot-ma">Mã NV</th><th>Họ tên</th><th>Tên đăng nhập</th><th>Vai trò</th><th class="cot-dt">Điện thoại</th>
+                            <th class="cot-tt">Trạng thái</th><th class="cot-ngay">Đăng nhập gần nhất</th><th>Thiết bị gần nhất</th>
+                            <th class="cot-so">Số lần đăng nhập</th><th class="cot-so">Đăng nhập sai</th><th class="cot-so">Thay đổi TK</th><th class="cot-so">Thời gian sử dụng</th>
+                        </tr></thead>
+                        <tbody data-nktk-than-nv></tbody>
+                    </table>
+                    <table class="enka-bang nktk-bang" data-nktk-bang-la hidden>
+                        <thead><tr><th class="cot-stt">STT</th><th class="cot-ngay">Thời gian</th><th>Tên đăng nhập đã nhập</th><th>Địa chỉ IP</th><th>Thiết bị</th><th>Lý do</th></tr></thead>
+                        <tbody data-nktk-than-la></tbody>
+                    </table>
+                    <p class="nktk-trong" data-nktk-trong hidden>Không có dữ liệu.</p>
+                </div>
+            </div>
+            <footer class="nktk-chan"><span data-nktk-so-dong></span><span class="muted" data-nktk-ky-hien></span></footer>
+        </div>
+    </div>
+</div>
+@{
+    var cauHinhChiTiet = new PopUpCauHinh
+    {
+        Id = "hop-nktk",
+        TieuDe = "Nhật ký tài khoản",
+        DuongDanNoiDung = "~/Views/NhatKyTaiKhoan/Util/PopUp/_NoiDungChiTiet.cshtml",
+        LopCuaSo = "nktk-cua-so"
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-nktk",
+        TieuDe = "Hướng dẫn Nhật ký tài khoản",
+        DuongDanNoiDung = "~/Views/NhatKyTaiKhoan/Util/PopUp/_NoiDungGiup.cshtml",
+        LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhChiTiet" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/js/nhat-ky-tai-khoan.js" asp-append-version="true"></script>
+}

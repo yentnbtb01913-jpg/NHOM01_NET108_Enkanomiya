@@ -1,30 +1,71 @@
 @using QuanLyNhaHangMVC.Util
-@* Phiếu thu / chi quỹ (Thêm, Sửa, Xem, Nhân bản): thông tin chung + lưới chi tiết Diễn giải · Số tiền · Mục thu/chi. *@
+@{ var oDiaChi = new QuanLyNhaHangMVC.Util.DiaChi.ODiaChiCauHinh { TienTo = "diaChi", IdGoc = "qtp-dc" }; }
+@* Phiếu thu / chi quỹ kiểu CUKCUK (Thêm, Sửa, Xem, Nhân bản): tiêu đề + loại phiếu, khung Thông tin chung (đối tượng, địa chỉ, lý do,
+   nhân viên chi/thu) và khung Chứng từ (số phiếu, ngày), lưới Chi tiết Diễn giải · Số tiền · Mục thu/chi. *@
 <form data-qt-form novalidate data-canh-bao-thay-doi>
     <div class="enka-popup-than qtp-than">
-        <div class="qtp-luoi-truong">
-            <label class="qtp-nhan" for="qtp-so">Số chứng từ <b class="enka-bat-buoc">(*)</b></label>
-            <div class="qtp-o"><input id="qtp-so" name="soChungTu" maxlength="20" required autocomplete="off" /></div>
-            <label class="qtp-nhan" for="qtp-ngay">Ngày chứng từ <b class="enka-bat-buoc">(*)</b></label>
-            <div class="qtp-o"><input id="qtp-ngay" name="ngay" type="datetime-local" required /></div>
+        <div class="qtp-dau">
+            <h3 data-qtp-ten>Phiếu chi</h3>
+            <select name="loaiPhieu" aria-label="Loại phiếu" data-qtp-loai-phieu>
+                <option value="Khác" selected>Khác</option>
+                <option disabled data-chi-chi>Trả tiền nhà cung cấp (sắp có)</option>
+                <option disabled data-chi-chi>Hoàn tiền đặt cọc (sắp có)</option>
+                <option disabled data-chi-thu>Thu nợ khách hàng (sắp có)</option>
+            </select>
+        </div>
+        <div class="qtp-khung">
+            <fieldset class="qtp-nhom qtp-chung">
+                <legend>Thông tin chung</legend>
+                <div class="qtp-luoi-truong">
+                    <label class="qtp-nhan" for="qtp-nv-doi-tuong">Đối tượng <b class="enka-bat-buoc" data-qtp-bb-doi-tuong>(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y-chi data-goi-y="Phiếu chi: chọn nhân viên nhận tiền (theo Mã NV). Địa chỉ tự lấy từ hồ sơ nhân viên, có thể sửa trên phiếu.">?</span></label>
+                    <div class="qtp-o qtp-cap" data-qtp-dt-nv>
+                        <select id="qtp-nv-doi-tuong" name="doiTuongNhanVienId"></select>
+                        <input type="text" readonly tabindex="-1" data-qtp-ten-doi-tuong aria-label="Tên đối tượng" />
+                    </div>
+                    <div class="qtp-o" data-qtp-dt-tu-do hidden><input id="qtp-doi-tuong" name="doiTuong" maxlength="120" list="ds-doi-tuong-quy" autocomplete="off" placeholder="Khách hàng, nhân viên, nhà cung cấp..." /></div>
 
-            <label class="qtp-nhan" for="qtp-doi-tuong" data-qtp-nhan-doi-tuong>Đối tượng</label>
-            <div class="qtp-o qtp-rong"><input id="qtp-doi-tuong" name="doiTuong" maxlength="120" list="ds-doi-tuong-quy" autocomplete="off" placeholder="Khách hàng, nhân viên, nhà cung cấp..." /></div>
-            <label class="qtp-nhan" for="qtp-tai-khoan" data-qtp-dong-tk>Tài khoản <b class="enka-bat-buoc">(*)</b></label>
-            <div class="qtp-o qtp-rong" data-qtp-dong-tk><select id="qtp-tai-khoan" name="theNganHangId"></select></div>
+                    <span class="qtp-nhan">Địa chỉ</span>
+                    <div class="qtp-o"><partial name="~/Views/Shared/Util/DiaChi/_ODiaChi.cshtml" model="oDiaChi" /></div>
 
-            <label class="qtp-nhan" for="qtp-ly-do">Lý do <b class="enka-bat-buoc">(*)</b></label>
-            <div class="qtp-o qtp-rong"><input id="qtp-ly-do" name="lyDo" maxlength="250" required autocomplete="off" /></div>
+                    <label class="qtp-nhan" for="qtp-ly-do"><span data-qtp-nhan-ly-do>Lý do chi</span> <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="qtp-ly-do" name="lyDo" maxlength="250" required autocomplete="off" /></div>
+
+                    <label class="qtp-nhan" for="qtp-nv-thuc-hien"><span data-qtp-nhan-nv>Nhân viên chi</span> <b class="enka-bat-buoc">(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Mặc định là người đang đăng nhập. Chỉ Quản lý được ghi nhân viên khác (đang làm việc). Người lập phiếu luôn được lưu riêng và ghi nhật ký.">?</span></label>
+                    <div class="qtp-o qtp-cap">
+                        <select id="qtp-nv-thuc-hien" name="nhanVienThucHienId"></select>
+                        <input type="text" readonly tabindex="-1" data-qtp-ten-nv aria-label="Tên nhân viên" />
+                    </div>
+
+                    <label class="qtp-nhan" for="qtp-tai-khoan" data-qtp-dong-tk>Tài khoản <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o" data-qtp-dong-tk><select id="qtp-tai-khoan" name="theNganHangId"></select></div>
+                </div>
+            </fieldset>
+            <fieldset class="qtp-nhom qtp-chung-tu">
+                <legend>Chứng từ</legend>
+                <div class="qtp-luoi-truong qtp-luoi-hep">
+                    <label class="qtp-nhan" for="qtp-so"><span data-qtp-nhan-so>Số phiếu chi</span> <b class="enka-bat-buoc">(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Số gợi ý theo Thiết lập hệ thống › Quy tắc đánh số chứng từ. Có thể sửa nhưng không được trùng.">?</span></label>
+                    <div class="qtp-o"><input id="qtp-so" name="soChungTu" maxlength="20" required autocomplete="off" /></div>
+                    <label class="qtp-nhan" for="qtp-ngay"><span data-qtp-nhan-ngay>Ngày chi tiền</span> <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="qtp-ngay" name="ngay" type="date" required /></div>
+                </div>
+                <p class="qtp-nguoi-lap" data-qtp-nguoi-lap hidden></p>
+            </fieldset>
         </div>
         <div class="qtp-the"><span class="dang-chon">Chi tiết</span></div>
         <div class="qtp-luoi">
             <table>
-                <thead><tr><th class="cot-stt">#</th><th>Diễn giải <b class="enka-bat-buoc">(*)</b></th><th class="cot-tien">Số tiền <b class="enka-bat-buoc">(*)</b></th><th class="cot-muc">Mục thu/chi</th><th class="cot-x"></th></tr></thead>
+                <thead><tr><th class="cot-stt">#</th><th>Diễn giải <b class="enka-bat-buoc">(*)</b></th><th class="cot-tien">Số tiền <b class="enka-bat-buoc">(*)</b></th><th class="cot-muc" data-qtp-nhan-muc>Mục chi</th><th class="cot-x"></th></tr></thead>
                 <tbody data-qtp-dong></tbody>
-                <tfoot><tr><td></td><td><button type="button" class="qtp-them-dong" data-qtp-them-dong>@BieuTuongUtil.Ve("plus") Thêm dòng</button></td><td class="cot-tien" data-qtp-tong>0</td><td colspan="2"></td></tr></tfoot>
+                <tfoot><tr><td></td><td></td><td class="cot-tien" data-qtp-tong>0</td><td colspan="2"></td></tr></tfoot>
             </table>
         </div>
-        <datalist id="ds-muc-thu-chi"></datalist>
+        <div class="qtp-nut-dong">
+            <button type="button" class="enka-nut" data-qtp-them-dong>@BieuTuongUtil.Ve("plus") Thêm dòng</button>
+            <button type="button" class="enka-nut" data-qtp-xoa-dong-chon disabled>@BieuTuongUtil.Ve("x") Xóa dòng</button>
+        </div>
         <p class="qtp-chu-y" data-qtp-chu-y hidden></p>
     </div>
     <div class="enka-popup-chan qtp-chan">

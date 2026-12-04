@@ -8,6 +8,8 @@
 <form asp-controller="QuanLyMoRong" asp-action="LuuMon" method="post" enctype="multipart/form-data" id="form-mon" novalidate data-canh-bao-thay-doi>
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" value="0" />
+    @* Mở từ Website khách hàng › Trang thực đơn: lưu xong quay về trang đó (QuanLyMoRong.VeSauLuuMon). *@
+    @if (ViewBag.QuayVe is string quayVe) { <input type="hidden" name="quayVe" value="@quayVe" /> }
     <div class="enka-thanh-loai-mon">
         <span class="enka-ten-loai-mon">Loại</span>
         <select name="loaiMon" id="loaiMon" required><option>Món ăn</option><option>Đồ uống</option><option>Combo</option><option>Khác</option></select>
@@ -37,14 +39,45 @@
                     <label><span class="enka-ten-truong">Chế biến tại</span><select name="khuCheBien"><option>Bếp</option><option>Bar</option></select></label>
                     <label class="chi-do-uong" hidden><span class="enka-ten-truong">Loại đồ uống</span><select name="loaiDoUong"><option>Pha chế</option><option>Đóng chai</option></select></label>
                     <label class="chi-combo" hidden><span class="enka-ten-truong">Hình thức combo</span><select name="loaiCombo"><option>Cố định</option><option>Tùy chọn</option></select></label>
-                    <div class="enka-nhom-chon rong"><label><input name="khongHienThiTrenThucDon" type="checkbox" value="true" /> Không hiển thị trên thực đơn</label><label><input name="laMonDacTrung" type="checkbox" value="true" /> Là món đặc trưng</label></div>
+                    <div class="enka-nhom-chon rong"><label><input name="khongHienThiTrenThucDon" type="checkbox" value="true" /> Không hiển thị trên thực đơn</label><label><input name="laMonDacTrung" type="checkbox" value="true" /> Là món đặc trưng</label><label title="Món vẫn giữ trong danh mục nhưng không hiện ở màn order, đặt món trước và website khách."><input name="ngungBan" type="checkbox" value="true" /> Ngừng bán</label></div>
                 </div>
                 <aside class="enka-anh-mon" aria-label="Ảnh đại diện"><strong>Ảnh đại diện</strong><img id="anh-xem-truoc" class="enka-anh-xem-truoc" alt="Xem trước ảnh món" hidden /><div id="anh-mac-dinh" class="enka-anh-mac-dinh" aria-hidden="true">⌑</div><label class="enka-nut">Chọn ảnh<input name="anhMoi" type="file" accept="image/png,image/jpeg,image/webp" hidden /></label><button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-anh>× Xóa ảnh</button><input type="hidden" name="xoaAnh" value="false" /><small>Nhận .jpg, .jpeg, .png, .webp; tối đa 3 MB.</small></aside>
             </div>
         </section>
         <section class="enka-the-noi-dung" id="mon-don-vi" hidden><p class="enka-ghi-chu">Khai báo đơn vị quy đổi để phục vụ bán hàng. Dữ liệu này không tác động đến kho.</p><div id="danh-sach-don-vi"></div><button type="button" class="enka-nut" data-them-dong="dong-don-vi-mau" data-vao="danh-sach-don-vi">Thêm đơn vị</button><template id="dong-don-vi-mau"><div class="enka-dong-cau-hinh"><input name="donViChuyenDoi" maxlength="30" placeholder="Đơn vị, ví dụ: Ly" required /><input name="tyLeChuyenDoi" type="number" step="0.000001" min="0.000001" value="1" required /><button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button></div></template></section>
         <section class="enka-the-noi-dung" id="mon-so-thich" hidden><p class="enka-ghi-chu">Sở thích là lựa chọn kèm theo khi phục vụ, ví dụ: ít đá hoặc thêm cay.</p><div id="danh-sach-so-thich"></div><button type="button" class="enka-nut" data-them-dong="dong-so-thich-mau" data-vao="danh-sach-so-thich">Thêm sở thích</button><template id="dong-so-thich-mau"><div class="enka-dong-cau-hinh"><input name="soThichPhucVu" maxlength="120" placeholder="Tên sở thích" required /><input name="giaSoThich" type="number" step="100" min="0" value="0" required /><button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button></div></template></section>
-        <section class="enka-the-noi-dung" id="mon-dinh-luong" hidden><p class="enka-ghi-chu">Định lượng là công thức tham chiếu phục vụ quản lý món. Lưu tại đây không tự động xuất kho hay trừ tồn.</p><div id="danh-sach-dinh-luong"></div><button type="button" class="enka-nut" data-them-dong="dong-dinh-luong-mau" data-vao="danh-sach-dinh-luong">Thêm nguyên vật liệu</button><template id="dong-dinh-luong-mau"><div class="enka-dong-cau-hinh"><select name="nguyenLieuId" required><option value="">Chọn nguyên vật liệu</option>@foreach (var muc in nguyenLieu) { <option value="@muc.Id">@muc.Ma - @muc.Ten (@muc.DonVi)</option> }</select><input name="soLuongDinhLuong" type="number" step="0.000001" min="0.000001" value="1" required /><button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button></div></template></section>
+        <section class="enka-the-noi-dung" id="mon-dinh-luong" hidden>
+            <link rel="stylesheet" href="~/css/dinh-luong-mon.css" asp-append-version="true" />
+            @* Định lượng nguyên vật liệu như CUKCUK: Mã NVL | Nguyên vật liệu | Đơn vị tính (ĐVT chính + đơn vị chuyển đổi) | Số lượng | Giá vốn | Thành tiền. *@
+            <p class="dlm-tieu-de"><span data-dlm-loai>Món ăn</span> <b data-dlm-ten-mon></b></p>
+            <p class="dlm-ghi-chu">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("info", "nho") Giá vốn được tự động cập nhật theo giá vốn các NVL thành phần.</p>
+            <div data-luoi-khung class="dlm-luoi" data-dlm-khung>
+                <div class="enka-luoi-popup">
+                    <table>
+                        <thead><tr><th class="cot-stt">STT</th><th class="dlm-cot-ma">Mã NVL</th><th>Nguyên vật liệu</th><th class="dlm-cot-dvt">Đơn vị tính</th><th class="dlm-cot-so">Số lượng</th><th class="dlm-cot-so">Giá vốn</th><th class="dlm-cot-so">Thành tiền</th></tr></thead>
+                        <tbody data-luoi-than id="danh-sach-dinh-luong"></tbody>
+                        <tfoot><tr><td colspan="6" class="dlm-tong-chu">Tổng giá vốn</td><td class="dlm-so" data-dlm-tong>0</td></tr></tfoot>
+                    </table>
+                    <p class="enka-luoi-trong" data-luoi-trong>Chưa thiết lập định lượng. Bấm Thêm dòng (hoặc Enter ở dòng cuối) rồi gõ mã hoặc tên nguyên vật liệu.</p>
+                </div>
+                <template data-luoi-mau id="dong-dinh-luong-mau">
+                    <tr>
+                        <td class="cot-stt"></td>
+                        <td class="dlm-cot-ma"><input data-dlm-ma list="ds-ma-nvl-dlm" maxlength="50" aria-label="Mã NVL" autocomplete="off" /></td>
+                        <td><input data-dlm-ten list="ds-ten-nvl-dlm" maxlength="150" aria-label="Nguyên vật liệu" autocomplete="off" /><input type="hidden" name="nguyenLieuId" /></td>
+                        <td class="dlm-cot-dvt"><select name="donViDinhLuong" aria-label="Đơn vị tính"></select></td>
+                        <td class="dlm-cot-so"><input name="soLuongDinhLuong" type="number" min="0" step="any" class="dlm-so" aria-label="Số lượng" /></td>
+                        <td class="dlm-so" data-dlm-gia-von></td>
+                        <td class="dlm-so" data-dlm-thanh-tien></td>
+                    </tr>
+                </template>
+                <div class="enka-luoi-popup-nut">
+                    <button type="button" class="enka-nut" data-luoi-them>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("plus", "nho") Thêm dòng</button>
+                    <button type="button" class="enka-nut" data-luoi-xoa disabled>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("x", "nho") Xóa dòng</button>
+                </div>
+            </div>
+            <datalist id="ds-ma-nvl-dlm"></datalist><datalist id="ds-ten-nvl-dlm"></datalist>
+        </section>
         <section class="enka-the-noi-dung" id="mon-gia-gio" hidden><p class="enka-ghi-chu">Chỉ áp dụng các dòng này khi đã chọn “Thay đổi theo thời giá” ở Thông tin chung.</p><div id="danh-sach-gia-gio"></div><button type="button" class="enka-nut" data-them-dong="dong-gia-gio-mau" data-vao="danh-sach-gia-gio">Thêm khung giờ</button><template id="dong-gia-gio-mau"><div class="enka-dong-gia-gio"><input name="tenKhungGio" maxlength="80" placeholder="Tên khung giờ" required /><input name="tuGio" type="time" required /><input name="denGio" type="time" required /><input name="giaKhungGio" type="number" step="100" min="0" value="0" required /><button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button></div></template></section>
         <section class="enka-the-noi-dung" id="mon-combo" hidden><p class="enka-ghi-chu">Combo cố định không cho thay món; combo tùy chọn cho phép chọn thành phần khi Order.</p><div id="danh-sach-combo"></div><button type="button" class="enka-nut" id="them-thanh-phan-combo">Thêm dòng thành phần</button><template id="dong-combo-mau"><div class="enka-kho-hang"><select name="thanhPhanIds" required><option value="">Chọn món thành phần</option>@foreach (var muc in monGoc) { <option value="@muc.Id">@muc.Ten</option> }</select><input name="soLuongThanhPhan" type="number" min="1" value="1" required aria-label="Số lượng" /><span>Suất</span><button type="button" class="enka-nut enka-nut-nguy-hiem" data-xoa-dong>Xóa</button></div></template></section>
     </div>

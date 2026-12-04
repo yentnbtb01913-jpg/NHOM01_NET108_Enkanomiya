@@ -1,0 +1,62 @@
+@using QuanLyNhaHangMVC.Util.Excel
+@{ var nk = (QuanLyNhaHangMVC.Util.PopUp.NhapKhauCauHinh)ViewData["NhapKhau"]!; }
+@* Nhập khẩu 3 bước dùng chung như CUKCUK: Chọn tệp nguồn → Kiểm tra dữ liệu (cột Tình trạng) → Kết quả nhập khẩu. *@
+<div class="ntd-khung" data-nk-khung data-nk-popup="@nk.IdPopup" data-nk-ten="@nk.TenDoiTuong"
+     data-nk-url-thuc-hien="@Url.Action("ThucHienNhap", nk.Controller)" data-nk-url-ket-qua="@Url.Action("TaiKetQuaNhap", nk.Controller)">
+    <aside class="ntd-buoc" aria-label="Các bước nhập khẩu">
+        <ol>
+            <li data-nk-buoc="1" class="dang-o">1. Chọn tệp nguồn</li>
+            <li data-nk-buoc="2">2. Kiểm tra dữ liệu</li>
+            <li data-nk-buoc="3">3. Kết quả nhập khẩu</li>
+        </ol>
+    </aside>
+    <div class="ntd-noi-dung">
+        <form asp-controller="@nk.Controller" asp-action="KiemTraNhap" method="post" enctype="multipart/form-data" class="ntd-pane" data-nk-pane="1" data-nk-form>
+            @Html.AntiForgeryToken()
+            <h3>Bước 1: Chọn tệp nguồn</h3>
+            <p>Chọn tệp @nk.TenDoiTuong đã chuẩn bị để nhập khẩu vào phần mềm</p>
+            <div class="ntd-chon-tep">
+                <input type="text" readonly data-nk-ten-tep placeholder="Chưa chọn tệp (.xlsx, .xls, .csv)" aria-label="Tệp đã chọn" />
+                <label class="enka-nut">Chọn<input type="file" name="tepExcel" accept="@DocExcelUtil.DinhDangChapNhan" hidden /></label>
+            </div>
+            <fieldset class="ntd-khi-trung">
+                <legend>Khi gặp @nk.TenMa đã có trong hệ thống thì</legend>
+                <div class="ntd-che-do">
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.CapNhat" checked /> Cập nhật</label>
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.GhiDe" /> Ghi đè</label>
+                    <label><input type="radio" name="khiTrung" value="@GopDanhSachUtil.BoQua" /> Bỏ qua</label>
+                </div>
+                <ul class="ntd-giai-thich-che-do">
+                    <li data-nk-giai-thich="@GopDanhSachUtil.CapNhat"><b>Cập nhật:</b> @nk.GiaiThichCapNhat</li>
+                    <li data-nk-giai-thich="@GopDanhSachUtil.GhiDe" hidden><b>Ghi đè:</b> @nk.GiaiThichGhiDe</li>
+                    <li data-nk-giai-thich="@GopDanhSachUtil.BoQua" hidden><b>Bỏ qua:</b> @nk.GiaiThichBoQua</li>
+                </ul>
+            </fieldset>
+            <div class="ntd-loi-tep" data-nk-loi-tep hidden></div>
+            <p class="ntd-mau">Chưa có tệp mẫu để chuẩn bị dữ liệu?<br />Tải tệp excel mẫu mà phần mềm cung cấp để chuẩn bị dữ liệu nhập khẩu
+                <a asp-controller="@nk.Controller" asp-action="MauExcel">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("cloud-download", "nho") Tại đây</a></p>
+            <p class="enka-chu-thich">Nhận .xlsx, .xls (Excel 97-2003, tệp tải từ CUKCUK) và .csv. Dòng hợp lệ được nhập; dòng lỗi được ghi rõ lý do ở cột Tình trạng.</p>
+        </form>
+        <section class="ntd-pane" data-nk-pane="2" hidden>
+            <h3>Bước 2: Kiểm tra dữ liệu</h3>
+            <div class="nnvl-dem"><span data-nk-so-hop-le></span><span class="loi" data-nk-so-loi></span></div>
+            <div class="nnvl-loc" role="radiogroup" aria-label="Lọc dòng">
+                <label><input type="radio" name="nk-loc-@nk.IdPopup" value="tat-ca" checked /> Tất cả</label>
+                <label><input type="radio" name="nk-loc-@nk.IdPopup" value="hop-le" /> Hợp lệ</label>
+                <label><input type="radio" name="nk-loc-@nk.IdPopup" value="loi" /> Không hợp lệ</label>
+            </div>
+            <div class="ntd-luoi" data-nk-luoi></div>
+        </section>
+        <section class="ntd-pane" data-nk-pane="3" hidden>
+            <div class="nnvl-ket-qua" data-nk-ket-qua></div>
+        </section>
+    </div>
+</div>
+<div class="enka-popup-chan ntd-chan">
+    <span class="ntd-tom-tat"></span>
+    <button type="button" class="enka-nut" data-nk-quay-lai hidden>Quay lại</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-nk-tiep-tuc disabled>Tiếp tục</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-nk-thuc-hien hidden>Thực hiện</button>
+    <button type="button" class="enka-nut" data-nk-huy>Hủy bỏ</button>
+    <button type="button" class="enka-nut enka-nut-chinh" data-nk-dong hidden>Đóng</button>
+</div>

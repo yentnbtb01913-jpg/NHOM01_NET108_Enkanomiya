@@ -1,0 +1,106 @@
+@using QuanLyNhaHangMVC.Util.BangDuLieu
+@using QuanLyNhaHangMVC.Util.BaoCao
+@using QuanLyNhaHangMVC.Controllers
+@{
+    ViewData["Title"] = "Tổng hợp báo cáo";
+    var ky = ViewBag.Ky as string ?? "ThangNay";
+    DateTime tu = ViewBag.TuNgay;
+    DateTime den = ViewBag.DenNgay;
+    var chiSo = ViewBag.ChiSo as List<QuanLyController.ChiSoBaoCao> ?? [];
+    var cacBang = ViewBag.CacBang as List<(BaoCaoUtil.MucBaoCao Muc, BangDuLieuCauHinh Bang, List<QuanLyController.ChiSoBaoCao> TomTat)> ?? [];
+    const int SoDongXem = 10;
+}
+<link rel="stylesheet" href="~/css/bao-cao.css" asp-append-version="true" />
+@* Tổng hợp báo cáo: một kỳ, mọi báo cáo. Mỗi phần hiện 10 dòng đầu, "Xem chi tiết" mở báo cáo riêng cùng kỳ. Xuất Excel nhiều trang, In. *@
+<div class="enka-quan-ly enka-bao-cao bc-tong-hop">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <header class="enka-bao-cao-dau">
+                <h1>Tổng hợp báo cáo</h1>
+                <span aria-hidden="true"></span>
+            </header>
+            <form method="get" asp-action="TongHopBaoCao" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don enka-thanh-cong-cu-bao-cao" role="toolbar" aria-label="Nghiệp vụ báo cáo" data-form-bao-cao>
+                <label class="enka-o-loc-bao-cao"><span>Kỳ báo cáo</span>
+                    <select name="ky" data-ky-bao-cao>
+                        <option value="ThangNay" selected="@(ky == "ThangNay")">Tháng này</option>
+                        <option value="TuChon" selected="@(ky == "TuChon")">Tùy chọn</option>
+                    </select>
+                </label>
+                <label class="enka-o-loc-bao-cao"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" data-tu-ngay /></label>
+                <label class="enka-o-loc-bao-cao"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" data-den-ngay /></label>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="submit" data-nap-bao-cao title="Lấy lại số liệu theo kỳ đang chọn">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
+                </button>
+                <a class="enka-nut-cong-cu-lien-ket" asp-action="XuatTongHopExcel" asp-route-ky="@ky" asp-route-tuNgay="@tu.ToString("yyyy-MM-dd")" asp-route-denNgay="@den.ToString("yyyy-MM-dd")" title="Excel nhiều trang: Tổng hợp + mỗi báo cáo một trang">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 12v2h10v-2" /></svg>Xuất khẩu
+                </a>
+                <button type="button" data-bc-in title="In toàn bộ trang tổng hợp">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2V7h12v5h-2M5 10h6v4H5z" /></svg>In
+                </button>
+            </form>
+
+            <div class="bc-cuon">
+                <p class="bc-ky-in">Kỳ báo cáo: @tu.ToString("dd/MM/yyyy") – @den.ToString("dd/MM/yyyy")</p>
+                <section class="bc-chi-so" aria-label="Chỉ số chính">
+                    @foreach (var o in chiSo)
+                    {
+                        <div class="bc-the @o.Mau"><span>@o.Ten</span><strong>@o.GiaTri</strong>@if (o.Phu != null) { <small>@o.Phu</small> }</div>
+                    }
+                </section>
+
+                <nav class="bc-muc-luc" aria-label="Các phần báo cáo">
+                    @foreach (var (muc, bang, _) in cacBang)
+                    {
+                        <a href="#bc-@muc.Ma">@muc.Ten <span>@bang.CacDong.Count</span></a>
+                    }
+                </nav>
+
+                @foreach (var (muc, bang, tomTat) in cacBang)
+                {
+                    <section class="bc-phan" id="bc-@muc.Ma" aria-labelledby="bc-tieu-de-@muc.Ma">
+                        <header>
+                            <h2 id="bc-tieu-de-@muc.Ma">@muc.Ten <small>@muc.Nhom</small></h2>
+                            <a asp-action="BaoCao" asp-route-loai="@muc.Ma" asp-route-ky="@ky" asp-route-tuNgay="@tu.ToString("yyyy-MM-dd")" asp-route-denNgay="@den.ToString("yyyy-MM-dd")">Xem chi tiết →</a>
+                        </header>
+                        @if (tomTat.Count > 0)
+                        {
+                            <div class="bc-tom-tat tinh">
+                                @foreach (var o in tomTat) { <div class="bc-o"><span>@o.Ten</span><strong>@o.GiaTri</strong><small>@o.Phu</small></div> }
+                            </div>
+                        }
+                        @if (bang.CacDong.Count == 0)
+                        {
+                            <p class="bc-trong">Không có dữ liệu trong kỳ.</p>
+                        }
+                        else
+                        {
+                            <div class="bc-bang-cuon">
+                                <table class="enka-bang bc-bang">
+                                    <thead><tr>@foreach (var c in bang.CacCot) { <th class="enka-canh-@c.Canh">@c.TieuDe</th> }</tr></thead>
+                                    <tbody>
+                                        @foreach (var d in bang.CacDong.Take(SoDongXem))
+                                        {
+                                            <tr>@for (var i = 0; i < bang.CacCot.Count; i++) { <td class="enka-canh-@bang.CacCot[i].Canh">@(i < d.GiaTri.Count ? d.GiaTri[i] : "")</td> }</tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if (bang.CacDong.Count > SoDongXem)
+                            {
+                                <p class="bc-con-lai">… và @(bang.CacDong.Count - SoDongXem) dòng nữa — bấm <b>Xem chi tiết</b> hoặc Xuất khẩu Excel để xem đủ.</p>
+                            }
+                        }
+                        @if (!string.IsNullOrWhiteSpace(bang.ChuThich)) { <p class="bc-chu-thich">@bang.ChuThich</p> }
+                    </section>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<div id="lop-tai-bao-cao" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span>Đang lấy dữ liệu...</span></div>
+</div>
+@section Scripts {
+    <script src="~/js/bao-cao.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,27 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.ChonAnh
+@* Popup Sửa nhóm trên website: tên tiếng Anh, ảnh bìa (thư viện / tải mới / bỏ), bật/tắt trên web. Tên nhóm đổi ở Danh mục › Nhóm món. *@
+<form asp-controller="WebsiteKhach" asp-action="LuuNhom" method="post" enctype="multipart/form-data" id="form-wk-nhom" novalidate data-canh-bao-thay-doi data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than wk-popup-than">
+        <div class="wk-luoi-2">
+            <label class="wk-truong" for="wk-nhom-ten">Tên nhóm</label>
+            <div><input id="wk-nhom-ten" data-wk-nhom-ten readonly tabindex="-1" /><small class="wk-ghi-chu">Đổi tên tại <a href="/NhomMon">Danh mục › Nhóm món</a>.</small></div>
+            <label class="wk-truong" for="wk-nhom-en">Tên tiếng Anh</label>
+            <div><input id="wk-nhom-en" name="tenTiengAnh" maxlength="80" placeholder="Ví dụ: Hot pot" /><small class="wk-ghi-chu">Dòng nhỏ dưới tên nhóm trên web.</small></div>
+            <span class="wk-truong">Trên website</span>
+            <label class="tlh-chon"><input type="checkbox" name="hienTrenWeb" value="true" data-wk-nhom-web /> Hiện nhóm này trên trang thực đơn</label>
+            <span class="wk-truong">Ảnh bìa</span>
+            <partial name="~/Views/Shared/Util/ChonAnh/_ChonAnh.cshtml" model='new ChonAnhCauHinh { Ten = "anhBia", Loai = "bia", IdGoc = "wk-nhom-anh" }' />
+        </div>
+        <p class="wk-ghi-chu">Chưa có ảnh bìa thì trang web dùng ảnh bìa mặc định.</p>
+    </div>
+    <div class="enka-popup-chan">
+        <span></span>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-nhom-web">Hủy bỏ</button>
+        </span>
+    </div>
+</form>

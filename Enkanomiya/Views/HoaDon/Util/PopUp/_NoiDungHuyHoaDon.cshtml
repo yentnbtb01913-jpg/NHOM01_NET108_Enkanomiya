@@ -1,0 +1,12 @@
+@* Nhập lý do trước khi hủy; bấm "Hủy hóa đơn" sẽ hiện popup xác nhận chung rồi mới gửi. *@
+<div class="enka-popup-than hd-huy">
+    <p>Hủy hóa đơn <b data-hd-huy-so></b> – phải thu <b data-hd-huy-tien></b>.</p>
+    <label class="hd-truong"><span>Lý do hủy <i class="bat-buoc">*</i></span>
+        <textarea id="hd-ly-do-huy" rows="3" maxlength="250" placeholder="Ví dụ: Thu ngân lập nhầm hóa đơn cho bàn khác"></textarea>
+    </label>
+    <p class="hd-luu-y">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("info") Hóa đơn bị hủy không bị xóa và không còn tính vào doanh thu, báo cáo. Tiền đã thu <b>không tự hoàn</b>: nếu cần trả lại tiền cho khách, hãy lập Phiếu chi ở Quỹ tiền.</p>
+</div>
+<div class="enka-popup-chan">
+    <button type="button" class="enka-nut-chinh hd-nut-huy" data-hd-xac-nhan-huy>Hủy hóa đơn</button>
+    <button type="button" data-dong-popup="hop-huy-hd">Đóng</button>
+</div>

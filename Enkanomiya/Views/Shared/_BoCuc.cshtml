@@ -19,21 +19,23 @@
         || (tenController == "LeTan" && laThuNganThuan));
     @* Xác định mục chính đang mở để cột điều hướng chỉ tô sáng đúng màn hình hiện tại. *@
     var laTongQuanQuanLy = tenController == "QuanLy" && tenAction == "Index";
-    var laBaoCaoQuanLy = tenController == "QuanLy" && tenAction == "BaoCao";
+    var laBaoCaoQuanLy = tenController == "QuanLy" && (tenAction == "BaoCao" || tenAction == "TongHopBaoCao");
+    var loaiBaoCaoHienTai = tenAction == "BaoCao" ? (Context.Request.Query["loai"].ToString() is { Length: > 0 } lbc ? lbc : "DoanhThuThoiGian") : "";
     var laKhoQuanLy = tenController == "QuanLyMoRong" && (tenAction == "NguyenLieu" || tenAction == "PhieuKho");
-    var laThietLapQuanLy = tenController == "QuanLyMoRong" && (tenAction == "CauHinh" || tenAction == "NhatKy");
+    var laThietLapQuanLy = tenController is "ThietLapHeThong" or "NhatKyTaiKhoan" or "SoDuBanDau" or "WebsiteKhach"
+        || (tenController == "QuanLyMoRong" && (tenAction == "CauHinh" || tenAction == "NhatKy" || tenAction == "SoDo"));
     // Các trang thuộc bảng Danh mục (mở dạng bảng lớn chia nhóm như CUKCUK).
     var laChucNangNhanVien = tenController == "ChucNangNhanVien";
     var vaiTroDangXem = ViewContext.HttpContext.Request.Query["vaiTro"].ToString();
     if (laChucNangNhanVien && string.IsNullOrEmpty(vaiTroDangXem)) vaiTroDangXem = "LeTan";
-    var laDanhMucQuanLy = laChucNangNhanVien
+    var laDanhMucQuanLy = laChucNangNhanVien || tenController == "NhanVien"
         || (tenController == "QuanLy" && (tenAction == "ThucDon" || tenAction == "NhanVien" || tenAction == "KhachHang"))
         || (tenController == "QuanLyMoRong" && tenAction == "NguyenLieu")
+        || tenController is "NguyenVatLieu" or "DanhMucKho" or "KhachHang" or "NhaCungCap"
         || tenController == "NhanDienThucDon"
         || (tenController == "NhomMon" && vaiTro.Contains("QuanLy"));
     // Quỹ tiền: trang Quỹ tiền/Chi phí cũ và Tiền gửi › Đối chiếu.
     var laQuyTienQuanLy = tenController is "TienGui" or "QuyTien" || (tenController == "QuanLy" && tenAction == "QuyTien");
-    var laChiPhiQuanLy = tenController == "QuanLy" && tenAction == "ChiPhi";
     var tenVaiTro = vaiTroChinh switch
     {
         "QuanLy" => "Quản lý",
@@ -115,6 +117,7 @@
                         </summary>
                         <div class="account-panel">
                             <strong>@tenNguoiDung</strong><p class="muted">@tenVaiTro</p>
+                            <a class="account-doi-mat-khau" asp-controller="TaiKhoan" asp-action="DoiMatKhau">Đổi mật khẩu</a>
                             <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
                                 @Html.AntiForgeryToken()
                                 <button class="account-logout" type="submit">Đăng xuất</button>
@@ -145,7 +148,39 @@
                 {
                     @* Bố cục mục chính giữ chiều cao nhỏ, giống thanh trái CUKCUK; không thay đổi route hay quyền. *@
                     <a class="enka-muc-dieu-huong enka-muc-chinh @(laTongQuanQuanLy ? "is-active" : "")" asp-controller="QuanLy" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("layout-dashboard") Tổng quan</a>
-                    <a class="enka-muc-dieu-huong enka-muc-chinh @(laBaoCaoQuanLy ? "is-active" : "")" asp-controller="QuanLy" asp-action="BaoCao">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("chart-column") Báo cáo</a>
+                    @* Báo cáo mở thành bảng lớn giống Danh mục: Tổng hợp báo cáo ở trên; cột Bán hàng, Tài chính, Khác (link tới sổ quỹ, tồn kho). *@
+                    <details class="enka-nhom-menu enka-danh-muc-lon @(laBaoCaoQuanLy ? "is-active" : "")" data-danh-muc-lon>
+                        <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("chart-column") Báo cáo</summary>
+                        <div class="enka-bang-danh-muc" aria-label="Báo cáo">
+                            <div class="enka-dm-tren-cung">
+                                <a class="@(tenController == "QuanLy" && tenAction == "TongHopBaoCao" ? "dang-xem" : "")" asp-controller="QuanLy" asp-action="TongHopBaoCao">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("layout-grid") Tổng hợp báo cáo</a>
+                            </div>
+                            @foreach (var (tenNhomBc, bieuTuongBc) in new[] { (QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.NhomBanHang, "chart-line"), (QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.NhomTaiChinh, "banknote") })
+                            {
+                                <div class="enka-cot-danh-muc">
+                                    <section class="enka-nhom-danh-muc">
+                                        <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve(bieuTuongBc) @tenNhomBc</h3>
+                                        <ul>
+                                            @foreach (var bc in QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.CacBaoCao.Where(x => x.Nhom == tenNhomBc))
+                                            {
+                                                <li><a class="@(loaiBaoCaoHienTai == bc.Ma ? "dang-xem" : "")" asp-controller="QuanLy" asp-action="BaoCao" asp-route-loai="@bc.Ma">@bc.Ten</a></li>
+                                            }
+                                        </ul>
+                                    </section>
+                                </div>
+                            }
+                            <div class="enka-cot-danh-muc">
+                                <section class="enka-nhom-danh-muc">
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("clipboard-list") Khác</h3>
+                                    <ul>
+                                        <li><a asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienMat" asp-route-tab="so-chi-tiet">Sổ chi tiết tiền mặt</a></li>
+                                        <li><a asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienGui" asp-route-tab="so-chi-tiet">Sổ chi tiết tiền gửi</a></li>
+                                        <li><a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Tổng hợp tồn kho</a></li>
+                                    </ul>
+                                </section>
+                            </div>
+                        </div>
+                    </details>
                     @* Danh mục mở thành bảng lớn chia nhóm (giống CUKCUK); đường dẫn các trang giữ nguyên. *@
                     <details class="enka-nhom-menu enka-danh-muc-lon @(laDanhMucQuanLy ? "is-active" : "")" data-danh-muc-lon>
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("list") Danh mục</summary>
@@ -160,9 +195,9 @@
                                     </ul>
                                 </section>
                                 <section class="enka-nhom-danh-muc">
-                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("users") Khách hàng, nhân viên</h3>
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("users") KH, NCC, Nhân viên</h3>
                                     <ul>
-                                        <li><a asp-controller="QuanLy" asp-action="NhanVien">Nhân viên và phân quyền</a></li>
+                                        <li><a asp-controller="NhanVien" asp-action="Index">Nhân viên và phân quyền</a></li>
                                         <li>
                                             @* Bấm vào thì sổ xuống các vai trò; chọn vai trò để chỉnh quy định riêng của vai trò đó. *@
                                             <details class="enka-muc-so-xuong" open="@laChucNangNhanVien">
@@ -176,7 +211,10 @@
                                                 </ul>
                                             </details>
                                         </li>
-                                        <li><a asp-controller="QuanLy" asp-action="KhachHang">Khách hàng</a></li>
+                                        <li><a asp-controller="KhachHang" asp-action="Index">Khách hàng</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="NhomKhachHang">Nhóm khách hàng</a></li>
+                                        <li><a asp-controller="NhaCungCap" asp-action="Index">Nhà cung cấp</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="NhomNhaCungCap">Nhóm nhà cung cấp</a></li>
                                     </ul>
                                 </section>
                             </div>
@@ -184,16 +222,25 @@
                                 <section class="enka-nhom-danh-muc">
                                     <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Nguyên vật liệu</h3>
                                     <ul>
-                                        <li><a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Nguyên vật liệu</a></li>
+                                        <li><a asp-controller="NguyenVatLieu" asp-action="Index">Nguyên vật liệu</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="NhomNguyenVatLieu">Nhóm nguyên vật liệu</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="Kho">Kho</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="DonViTinh">Đơn vị tính</a></li>
                                     </ul>
                                 </section>
                             </div>
                         </div>
                     </details>
-                    <details class="enka-nhom-menu">
+                    <details class="enka-nhom-menu @(tenController == "HoaDon" ? "is-active" : "")">
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("store") Quản lý bán hàng</summary>
-                        <a asp-controller="QuanLyMoRong" asp-action="SoDo">Sơ đồ nhà hàng</a>
+                        <a class="@(tenController == "HoaDon" ? "dang-xem" : "")" asp-controller="HoaDon" asp-action="Index">Hóa đơn</a>
                         <a asp-controller="QuanLy" asp-action="KhuyenMai">Khuyến mãi</a>
+                    </details>
+                    @* Mục 2 – Mua hàng (như CUKCUK): Nhập hàng, Trả nợ nhà cung cấp. *@
+                    <details class="enka-nhom-menu @(tenController == "MuaHang" ? "is-active" : "")">
+                        <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("shopping-cart") Mua hàng</summary>
+                        <a class="@(tenController == "MuaHang" && tenAction != "TraNo" ? "dang-xem" : "")" asp-controller="MuaHang" asp-action="Index">Nhập hàng</a>
+                        <a class="@(tenController == "MuaHang" && tenAction == "TraNo" ? "dang-xem" : "")" asp-controller="MuaHang" asp-action="TraNo">Trả nợ</a>
                     </details>
                     <details class="enka-nhom-menu @(laKhoQuanLy ? "is-active" : "")">
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Kho</summary>
@@ -201,13 +248,35 @@
                         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
                         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Tổng hợp tồn kho</a>
                     </details>
-                    @* Quỹ tiền một mục (Tiền mặt / Tiền gửi chọn trong trang, như CUKCUK); Chi phí là mục riêng. *@
+                    @* Quỹ tiền một mục (Tiền mặt / Tiền gửi chọn trong trang, như CUKCUK). Tiền chi chỉ ghi bằng Phiếu chi; xem tổng hợp ở Báo cáo › Chi phí theo mục. *@
                     <a class="enka-muc-dieu-huong enka-muc-chinh @(laQuyTienQuanLy ? "is-active" : "")" asp-controller="QuyTien" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("banknote") Quỹ tiền</a>
-                    <a class="enka-muc-dieu-huong enka-muc-chinh @(laChiPhiQuanLy ? "is-active" : "")" asp-controller="QuanLy" asp-action="ChiPhi">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("hand-coins") Chi phí</a>
-                    <details class="enka-nhom-menu @(laThietLapQuanLy ? "is-active" : "")">
+                    @* Thiết lập hệ thống mở thành bảng lớn giống CUKCUK: Nhập số dư ban đầu ở trên; cột Thiết lập nhà hàng và cột Khác. *@
+                    <details class="enka-nhom-menu enka-danh-muc-lon @(laThietLapQuanLy ? "is-active" : "")" data-danh-muc-lon>
                         <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("settings") Thiết lập hệ thống</summary>
-                        <a asp-controller="QuanLyMoRong" asp-action="CauHinh">Thông tin nhà hàng</a>
-                        <a asp-controller="QuanLyMoRong" asp-action="NhatKy">Nhật ký thao tác</a>
+                        <div class="enka-bang-danh-muc" aria-label="Thiết lập hệ thống">
+                            <div class="enka-dm-tren-cung">
+                                <a class="@(tenController == "SoDuBanDau" ? "dang-xem" : "")" asp-controller="SoDuBanDau" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("landmark") Nhập số dư ban đầu</a>
+                            </div>
+                            <div class="enka-cot-danh-muc">
+                                <section class="enka-nhom-danh-muc">
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("store") Thiết lập nhà hàng</h3>
+                                    <ul>
+                                        <li><a class="@(tenController == "QuanLyMoRong" && tenAction == "SoDo" ? "dang-xem" : "")" asp-controller="QuanLyMoRong" asp-action="SoDo">Sơ đồ nhà hàng</a></li>
+                                        <li><a class="@(tenController is "ThietLapHeThong" or "WebsiteKhach" ? "dang-xem" : "")" asp-controller="ThietLapHeThong" asp-action="Index">Thiết lập chung</a></li>
+                                    </ul>
+                                </section>
+                            </div>
+                            <div class="enka-cot-danh-muc">
+                                <section class="enka-nhom-danh-muc">
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("history") Khác</h3>
+                                    <ul>
+                                        <li><a class="@(tenController == "NhatKyTaiKhoan" ? "dang-xem" : "")" asp-controller="NhatKyTaiKhoan" asp-action="Index">Nhật ký tài khoản</a></li>
+                                        <li><a class="@(tenController == "QuanLyMoRong" && tenAction == "NhatKy" ? "dang-xem" : "")" asp-controller="QuanLyMoRong" asp-action="NhatKy">Nhật ký thao tác</a></li>
+                                        <li class="chua-ap-dung"><span title="Sẽ bổ sung sau">Xuất khẩu chứng từ <i>(chưa áp dụng)</i></span></li>
+                                    </ul>
+                                </section>
+                            </div>
+                        </div>
                     </details>
                 }
                 @if (vaiTro.Contains("LeTan"))

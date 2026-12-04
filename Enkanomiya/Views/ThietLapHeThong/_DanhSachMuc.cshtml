@@ -1,0 +1,10 @@
+@model QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.KhoiHien
+@* Vẽ danh sách tùy chọn của một nhóm theo định nghĩa ThietLapUtil.CacMuc. Mục con (Cha) thụt vào dưới mục cha.
+   Mục chưa có nghiệp vụ ghi "(chưa áp dụng)". *@
+@{ var dsGoc = Model.DsMuc.Where(x => x.Cha == null || Model.DsMuc.All(c => c.Ma != x.Cha)).ToList(); }
+<div class="tlh-ds-muc">
+    @foreach (var m in dsGoc)
+    {
+        @await Html.PartialAsync("_MotMuc", (m, Model, 0))
+    }
+</div>

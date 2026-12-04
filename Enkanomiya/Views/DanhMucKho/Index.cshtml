@@ -1,0 +1,101 @@
+@model List<QuanLyNhaHangMVC.Controllers.DanhMucKhoController.DongDanhMuc>
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    var ch = (QuanLyNhaHangMVC.Controllers.DanhMucKhoController.CauHinhDanhMuc)ViewBag.CauHinh;
+    ViewData["Title"] = ch.TieuDe;
+    var duLieu = Model.Select(x => new { id = x.Id, ma = x.Ma, ten = x.Ten, ghiChu = x.GhiChu ?? "", ngungTheoDoi = x.NgungTheoDoi, soNvl = x.SoNguyenVatLieu });
+    var cot = 0;
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+
+@* Danh mục › Nguyên vật liệu › @ch.TieuDe: lưới kiểu CUKCUK (thanh nghiệp vụ, lọc theo cột, phân trang), popup Thêm/Sửa. *@
+<div class="enka-quan-ly enka-thuc-don nvl dmk" data-dmk-loai="@ch.Loai" data-dmk-don-vi="@ch.DonVi" data-dmk-co-ma="@ch.CoMa.ToString().ToLowerInvariant()" data-dmk-ma-goi-y="@ViewBag.MaGoiY" data-dmk-doi-tuong="@ch.DoiTuongDem">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Danh mục</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>@ch.TieuDe</strong>
+            </nav>
+            <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ @ch.TieuDe">
+                <button class="enka-nut-chinh" type="button" data-dmk-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+                <button type="button" data-dmk-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+                <button type="button" data-dmk-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-dmk-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                <button type="button" data-mo-popup="hop-giup-dmk">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            </div>
+            <div class="panel enka-du-lieu enka-vung-bang-thuc-don nvl-vung-bang">
+                <div class="enka-bang-cuon-thuc-don">
+                    <table class="enka-bang nvl-bang dmk-bang" id="bang-dmk">
+                        <thead>
+                            <tr>
+                                @if (ch.CoMa) { <th class="cot-ma">Mã @ch.DonVi</th> }
+                                <th class="cot-ten">Tên @ch.DonVi</th><th>Ghi chú</th><th class="cot-so">@ch.CotDem</th><th class="cot-ngung">Ngừng theo dõi</th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                @if (ch.CoMa) { <th><input type="search" aria-label="Lọc mã" data-loc-cot="@(cot++)" /></th> }
+                                <th><input type="search" aria-label="Lọc tên" data-loc-cot="@(cot++)" /></th>
+                                <th><input type="search" aria-label="Lọc ghi chú" data-loc-cot="@(cot++)" /></th>
+                                <th><input type="search" aria-label="Lọc @ch.CotDem.ToLower()" data-loc-cot="@(cot++)" /></th>
+                                <th><select aria-label="Lọc ngừng theo dõi" data-loc-cot="@(cot++)"><option value="">Tất cả</option><option selected>Không</option><option>Có</option></select></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model)
+                            {
+                                <tr data-id="@d.Id" tabindex="0" class="@(d.NgungTheoDoi ? "nvl-ngung" : "")">
+                                    @if (ch.CoMa) { <td class="cot-ma">@d.Ma</td> }
+                                    <td class="cot-ten">@d.Ten</td><td>@d.GhiChu</td><td class="cot-so">@d.SoNguyenVatLieu</td>
+                                    <td class="cot-ngung" data-loc-gia-tri="@(d.NgungTheoDoi ? "Có" : "Không")"><input type="checkbox" disabled checked="@d.NgungTheoDoi" aria-label="Ngừng theo dõi" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="nvl-khong-ket-qua" hidden>@(Model.Count == 0 ? $"Chưa có {ch.DonVi} nào. Bấm Thêm để tạo." : "Không có dòng phù hợp bộ lọc.")</p>
+                </div>
+            </div>
+            <footer data-dmk-phan-trang aria-label="Phân trang"></footer>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="du-lieu-dmk">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+@if (TempData["MoLaiDanhMuc"] is string moLai) { <script type="application/json" id="mo-lai-dmk">@Html.Raw(moLai)</script> }
+@if (TempData["MoLaiThemDanhMuc"] != null) { <span hidden data-dmk-mo-lai-them></span> }
+
+<form id="form-xoa-dmk" asp-action="Xoa" method="post" hidden data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="loai" value="@ch.Loai" />
+    <input type="hidden" name="id" value="0" />
+</form>
+@{
+    var cauHinhPopup = new PopUpCauHinh
+    {
+        Id = "hop-dmk",
+        TieuDe = "Thêm " + ch.DonVi,
+        DuongDanNoiDung = "~/Views/DanhMucKho/Util/PopUp/_NoiDungDanhMucKho.cshtml",
+        LopCuaSo = "nvl-cua-so-nho",
+        HoiCatKhiDong = true
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-dmk",
+        TieuDe = "Hướng dẫn " + ch.TieuDe.ToLower(),
+        DuongDanNoiDung = "~/Views/DanhMucKho/Util/PopUp/_NoiDungGiupDanhMucKho.cshtml",
+        LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhPopup" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+    <script src="~/js/danh-muc-kho.js" asp-append-version="true"></script>
+}

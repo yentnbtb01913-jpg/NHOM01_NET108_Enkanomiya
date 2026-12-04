@@ -1,0 +1,37 @@
+@model ThietLapHeThongTrang
+@using QuanLyNhaHangMVC.Util
+@* Quy tắc đánh số chứng từ: khối Sửa | Cất | Hoãn như CUKCUK; mặc định chỉ đọc. *@
+<section class="tlh-noi-dung tlh-cuon">
+    <form asp-action="LuuQuyTacSo" method="post" class="tlh-khoi" data-tlh-khoi novalidate
+          data-confirm="Lưu quy tắc đánh số chứng từ? Phiếu lập sau sẽ dùng tiền tố và số mới; phiếu đã lập giữ nguyên số.">
+        @Html.AntiForgeryToken()
+        <div class="tlh-khoi-dau">
+            <h2>Quy tắc đánh số chứng từ</h2>
+            <span class="tlh-khoi-nut">
+                <button type="button" data-tlh-khoi-sua>@BieuTuongUtil.Ve("pencil") Sửa</button>
+                <button type="submit" data-tlh-khoi-cat disabled>@BieuTuongUtil.Ve("save") Cất</button>
+                <button type="button" data-tlh-khoi-hoan disabled>@BieuTuongUtil.Ve("rotate-cw") Hoãn</button>
+            </span>
+        </div>
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <p class="tlh-mo-ta">Số chứng từ = <b>Tiền tố</b> + <b>phần số</b> (đủ độ dài, thêm số 0 ở đầu). Khi lập phiếu, hệ thống gợi ý số tiếp theo và luôn lấy số lớn hơn số đã dùng nên không bao giờ trùng.</p>
+            <table class="enka-bang tlh-bang-so">
+                <thead><tr><th>Loại chứng từ</th><th class="cot-tt">Tiền tố</th><th class="cot-so">Độ dài phần số</th><th class="cot-so">Số tiếp theo</th><th class="cot-so">Số lớn nhất đã dùng</th><th>Ví dụ</th></tr></thead>
+                <tbody>
+                    @foreach (var q in Model.DsQuyTac)
+                    {
+                        <tr data-tlh-quy-tac>
+                            <td>@q.TenLoai<input type="hidden" name="loai" value="@q.LoaiChungTu" /></td>
+                            <td><input name="tienTo" value="@q.TienTo" maxlength="10" required data-tlh-so-tien-to autocomplete="off" /></td>
+                            <td class="cot-so"><input name="doDaiSo" type="number" min="3" max="10" value="@q.DoDaiSo" required data-tlh-so-do-dai /></td>
+                            <td class="cot-so"><input name="soTiepTheo" type="number" min="1" value="@q.SoTiepTheo" required data-tlh-so-tiep /></td>
+                            <td class="cot-so" data-tlh-so-da-dung="@Model.SoDaDung.GetValueOrDefault(q.LoaiChungTu)">@Model.SoDaDung.GetValueOrDefault(q.LoaiChungTu)</td>
+                            <td data-tlh-so-vi-du></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="tlh-chu-nho">Tiền tố PTK, PCK, NTTK, HD dành cho chứng từ hệ thống tự sinh (thu/hoàn cọc, hóa đơn) nên không dùng được.</p>
+        </fieldset>
+    </form>
+</section>

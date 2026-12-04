@@ -7,22 +7,9 @@
     DateTime tu = ViewBag.TuNgay;
     DateTime den = ViewBag.DenNgay;
     var bang = ViewBag.BangBaoCao as BangDuLieuCauHinh ?? new BangDuLieuCauHinh();
-    var cacBaoCao = new Dictionary<string, string>
-    {
-        ["DoanhThuThoiGian"] = "Doanh thu theo thời gian",
-        ["DoanhThuMatHang"] = "Doanh thu theo món ăn",
-        ["DoanhThuKhuVuc"] = "Doanh thu theo khu vực / bàn",
-        ["SoLuongKhach"] = "Lượt khách theo thời gian",
-        ["ThuTheoPhuongThuc"] = "Thu tiền theo phương thức thanh toán",
-        ["ThuChiThoiGian"] = "Tổng hợp thu - chi theo thời gian"
-    };
-    var cauHinhNhapExcel = new PopUpCauHinh
-    {
-        Id = "hop-nhap-excel-bao-cao",
-        TieuDe = "Nhập khẩu chi phí",
-        DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungNhapExcelBaoCao.cshtml",
-        LopCuaSo = "nho"
-    };
+    var tenBaoCao = QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.Ten(loai);
+    var bieuDo = ViewBag.BieuDo as object;
+    var tomTat = ViewBag.TomTat as List<QuanLyNhaHangMVC.Controllers.QuanLyController.ChiSoBaoCao> ?? [];
     var cauHinhTroGiupBaoCao = new PopUpCauHinh
     {
         Id = "hop-tro-giup-bao-cao",
@@ -31,24 +18,20 @@
         LopCuaSo = "nho"
     };
 }
+<link rel="stylesheet" href="~/css/bao-cao.css" asp-append-version="true" />
+@if (bieuDo != null)
+{
+    <link rel="stylesheet" href="~/util/bieu-do/bieu-do.css" asp-append-version="true" />
+}
 <div class="enka-quan-ly enka-bao-cao">
     <div class="manager-layout">
         <div class="manager-content">
             <header class="enka-bao-cao-dau">
-                <details class="enka-chon-bao-cao">
-                    <summary>Chọn báo cáo</summary>
-                    <div class="enka-lua-chon-bao-cao">
-                        @foreach (var baoCao in cacBaoCao)
-                        {
-                            <a class="@(baoCao.Key == loai ? "dang-chon" : "")" asp-action="BaoCao" asp-route-loai="@baoCao.Key" asp-route-ky="@ky" asp-route-tuNgay="@tu.ToString("yyyy-MM-dd")" asp-route-denNgay="@den.ToString("yyyy-MM-dd")">@baoCao.Value</a>
-                        }
-                    </div>
-                </details>
-                <h1>@cacBaoCao[loai]</h1>
+                <h1>@tenBaoCao</h1>
                 <span aria-hidden="true"></span>
             </header>
 
-            @* Thanh công cụ cùng kiểu với Danh mục > Thực đơn: lọc kỳ, Nhập khẩu (popup), Nạp, Giúp. *@
+            @* Thanh công cụ cùng kiểu với Danh mục > Thực đơn: lọc kỳ, Xuất khẩu Excel, Nạp, Giúp. *@
             <form method="get" asp-action="BaoCao" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don enka-thanh-cong-cu-bao-cao" role="toolbar" aria-label="Nghiệp vụ báo cáo" data-form-bao-cao>
                 <input type="hidden" name="loai" value="@loai" />
                 <label class="enka-o-loc-bao-cao"><span>Kỳ báo cáo</span>
@@ -60,9 +43,9 @@
                 <label class="enka-o-loc-bao-cao"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" data-tu-ngay /></label>
                 <label class="enka-o-loc-bao-cao"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" data-den-ngay /></label>
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
-                <button type="button" data-mo-popup="hop-nhap-excel-bao-cao">
-                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 12v2h10v-2" /></svg>Nhập khẩu
-                </button>
+                <a class="enka-nut-cong-cu-lien-ket" asp-action="XuatBaoCaoExcel" asp-route-loai="@loai" asp-route-ky="@ky" asp-route-tuNgay="@tu.ToString("yyyy-MM-dd")" asp-route-denNgay="@den.ToString("yyyy-MM-dd")" title="Tải báo cáo đang xem ra file Excel">
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 12v2h10v-2" /></svg>Xuất khẩu
+                </a>
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
                 <button type="submit" data-nap-bao-cao title="Lấy lại số liệu theo kỳ đang chọn">
                     <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
@@ -72,6 +55,28 @@
                 </button>
             </form>
 
+            @if (tomTat.Count > 0)
+            {
+                @* Chi phí theo mục: mỗi mục một ô (tổng tiền, số phiếu, tỷ lệ); bấm ô để lọc bảng theo mục đó. *@
+                <div class="bc-tom-tat" role="group" aria-label="Tổng hợp theo mục">
+                    @foreach (var o in tomTat)
+                    {
+                        <button type="button" class="bc-o" data-bc-loc-muc="@o.Ten" aria-pressed="false"><span>@o.Ten</span><strong>@o.GiaTri</strong><small>@o.Phu</small></button>
+                    }
+                </div>
+            }
+            @if (bieuDo != null)
+            {
+                @* Lab 6 – Bài 3: biểu đồ thống kê lấy từ stored procedure, vẽ bằng tiện ích SVG tự viết. *@
+                var jsonBieuDo = System.Text.Json.JsonSerializer.Serialize(bieuDo, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default });
+                var tieuDeBieuDo = (string?)bieuDo.GetType().GetProperty("tieuDe")?.GetValue(bieuDo);
+                var phuDeBieuDo = (string?)bieuDo.GetType().GetProperty("phuDe")?.GetValue(bieuDo);
+                <section class="enka-bd-khung" aria-label="Biểu đồ thống kê" id="khung-bieu-do">
+                    <div class="enka-bd-dau"><h2>@tieuDeBieuDo</h2><small>@phuDeBieuDo</small></div>
+                    <div class="enka-bd-ve" data-bieu-do></div>
+                    <script type="application/json" data-bieu-do-du-lieu>@Html.Raw(jsonBieuDo)</script>
+                </section>
+            }
             <section class="enka-khung-bao-cao" aria-label="Dữ liệu báo cáo">
                 <partial name="~/Views/Shared/Util/BangDuLieu/_BangDuLieu.cshtml" model="bang" />
             </section>
@@ -84,10 +89,13 @@
     <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span>Đang lấy dữ liệu...</span></div>
 </div>
 
-<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhapExcel" />
 <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhTroGiupBaoCao" />
 
 @section Scripts {
     <script src="~/js/bang-du-lieu.js" asp-append-version="true"></script>
     <script src="~/js/bao-cao.js" asp-append-version="true"></script>
+    @if (bieuDo != null)
+    {
+        <script src="~/util/bieu-do/bieu-do.js" asp-append-version="true"></script>
+    }
 }

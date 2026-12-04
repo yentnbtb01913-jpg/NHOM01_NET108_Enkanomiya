@@ -1,0 +1,150 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Thiết lập hệ thống · Nhập số dư ban đầu";
+    string tab = ViewBag.Tab;
+    decimal tienMat = ViewBag.TienMat;
+    Dictionary<int, decimal> tienGui = ViewBag.TienGui;
+    List<TheNganHang> cacTaiKhoan = ViewBag.CacTaiKhoan;
+    List<NguyenVatLieu> cacNvl = ViewBag.NguyenVatLieu;
+    PhieuKho? phieuKho = ViewBag.PhieuKho;
+    DateTime? capNhat = ViewBag.CapNhat;
+    var tonDau = phieuKho?.ChiTiets.GroupBy(x => x.NguyenVatLieuId).ToDictionary(x => x.Key, x => (Sl: x.Sum(y => y.SoLuong), Gia: x.First().DonGia)) ?? [];
+    var ngayKho = (phieuKho?.Ngay ?? DateTime.Today).ToString("yyyy-MM-dd");
+    var cacTab = new[] { ("tienmat", "Quỹ tiền mặt"), ("tiengui", "Tiền gửi ngân hàng"), ("tonkho", "Tồn kho nguyên vật liệu") };
+    string Tien(decimal x) => x == 0 ? "" : x.ToString("#,##0", new System.Globalization.CultureInfo("vi-VN"));
+    string So(decimal x) => x == 0 ? "" : x.ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+}
+<link rel="stylesheet" href="~/css/thiet-lap-he-thong.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/so-du-ban-dau.css" asp-append-version="true" />
+
+@* Thiết lập hệ thống › Nhập số dư ban đầu (giống CUKCUK). Mỗi thẻ là một form, bấm Cất → popup xác nhận của hệ thống. *@
+<div class="enka-quan-ly enka-thuc-don tlh sdbd">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Thiết lập hệ thống</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Nhập số dư ban đầu</strong>
+            </nav>
+            <nav class="tlh-the" aria-label="Các loại số dư">
+                @foreach (var (ma, ten) in cacTab)
+                {
+                    <a asp-action="Index" asp-route-tab="@ma" aria-current="@(tab == ma ? "page" : null)">@ten</a>
+                }
+                <span class="sdbd-cap-nhat">@(capNhat is DateTime cn ? $"Cập nhật lần cuối {cn:dd/MM/yyyy HH:mm}" : "")</span>
+            </nav>
+            <p class="sdbd-goi-y">@BieuTuongUtil.Ve("info") Số dư ban đầu là số tiền / số lượng đang có tại thời điểm bắt đầu dùng phần mềm. Sổ chi tiết quỹ tiền và tồn kho tự cộng số dư này vào đầu kỳ.</p>
+
+            @if (tab == "tienmat")
+            {
+                <form asp-action="LuuTienMat" method="post" class="sdbd-form" data-confirm="Cất số dư ban đầu quỹ tiền mặt?" data-sdbd-form>
+                    <div class="sdbd-cuon">
+                        <table class="enka-bang sdbd-bang">
+                            <thead><tr><th>Quỹ</th><th class="cot-tien">Số dư ban đầu (đ)</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>Quỹ tiền mặt</td>
+                                    <td class="cot-tien"><input type="text" name="soTien" value="@Tien(tienMat)" inputmode="numeric" autocomplete="off" maxlength="21" placeholder="0" aria-label="Số dư quỹ tiền mặt" data-sdbd-tien /></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <footer class="tlh-chan sdbd-chan">
+                        <span class="muted">Tổng: <b data-sdbd-tong>@(Tien(tienMat) is "" ? "0" : Tien(tienMat))</b> đ</span>
+                        <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Cất</button>
+                    </footer>
+                </form>
+            }
+            else if (tab == "tiengui")
+            {
+                <form asp-action="LuuTienGui" method="post" class="sdbd-form" data-confirm="Cất số dư ban đầu các tài khoản tiền gửi?" data-sdbd-form>
+                    <div class="sdbd-cuon">
+                        @if (cacTaiKhoan.Count == 0)
+                        {
+                            <p class="sdbd-trong">Chưa có tài khoản ngân hàng nào. Hãy thêm ở <a asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienGui">Quỹ tiền › Tiền gửi</a>.</p>
+                        }
+                        else
+                        {
+                            <table class="enka-bang sdbd-bang">
+                                <thead><tr><th class="cot-stt an-dt">STT</th><th class="an-dt">Mã</th><th>Tên tài khoản</th><th class="an-dt">Loại</th><th class="an-dt">Ngân hàng</th><th class="an-dt">Số tài khoản</th><th class="an-dt">Trạng thái</th><th class="cot-tien">Số dư ban đầu (đ)</th></tr></thead>
+                                <tbody>
+                                    @for (var i = 0; i < cacTaiKhoan.Count; i++)
+                                    {
+                                        var tk = cacTaiKhoan[i];
+                                        <tr class="@(tk.DangDung ? "" : "sdbd-ngung")">
+                                            <td class="cot-stt an-dt">@(i + 1)</td>
+                                            <td class="an-dt">@tk.Ma</td>
+                                            <td>@tk.Ten</td>
+                                            <td class="an-dt">@tk.Loai</td>
+                                            <td class="an-dt">@tk.NganHang</td>
+                                            <td class="an-dt">@tk.SoTaiKhoan</td>
+                                            <td class="an-dt">@(tk.DangDung ? "Đang dùng" : "Ngừng dùng")</td>
+                                            <td class="cot-tien">
+                                                <input type="hidden" name="theId" value="@tk.Id" />
+                                                <input type="text" name="soTien" value="@Tien(tienGui.GetValueOrDefault(tk.Id))" inputmode="numeric" autocomplete="off" maxlength="21" placeholder="0" aria-label="Số dư @tk.Ten" data-sdbd-tien />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                    <footer class="tlh-chan sdbd-chan">
+                        <span class="muted">@cacTaiKhoan.Count tài khoản · Tổng: <b data-sdbd-tong>@(Tien(tienGui.Values.Sum()) is "" ? "0" : Tien(tienGui.Values.Sum()))</b> đ</span>
+                        <button type="submit" class="enka-nut enka-nut-chinh" disabled="@(cacTaiKhoan.Count == 0)">@BieuTuongUtil.Ve("save") Cất</button>
+                    </footer>
+                </form>
+            }
+            else
+            {
+                <form asp-action="LuuTonKho" method="post" class="sdbd-form" data-confirm="Cất tồn kho đầu kỳ nguyên vật liệu?" data-sdbd-form data-sdbd-kho>
+                    <div class="sdbd-loc">
+                        <label>Ngày số dư<input type="date" name="ngay" value="@ngayKho" max="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+                        <label class="sdbd-tim">Tìm<input type="search" placeholder="Mã, tên nguyên vật liệu" data-sdbd-tim /></label>
+                        <label class="sdbd-chi-co"><input type="checkbox" data-sdbd-chi-co /> Chỉ hiện dòng đã nhập</label>
+                    </div>
+                    <div class="sdbd-cuon">
+                        @if (cacNvl.Count == 0)
+                        {
+                            <p class="sdbd-trong">Chưa có nguyên vật liệu. Hãy khai báo ở <a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Danh mục › Nguyên vật liệu</a>.</p>
+                        }
+                        else
+                        {
+                            <table class="enka-bang sdbd-bang">
+                                <thead><tr><th class="cot-stt an-dt">STT</th><th class="an-dt">Mã</th><th>Tên nguyên vật liệu</th><th>Đơn vị</th><th class="cot-so">Số lượng</th><th class="cot-tien">Đơn giá (đ)</th><th class="cot-tien an-dt">Thành tiền (đ)</th></tr></thead>
+                                <tbody>
+                                    @for (var i = 0; i < cacNvl.Count; i++)
+                                    {
+                                        var n = cacNvl[i];
+                                        var (sl, gia) = tonDau.TryGetValue(n.Id, out var t) ? t : (0m, n.GiaDonVi);
+                                        <tr data-sdbd-dong data-tim="@($"{n.Ma} {n.Ten}")">
+                                            <td class="cot-stt an-dt">@(i + 1)</td>
+                                            <td class="an-dt">@n.Ma</td>
+                                            <td>@n.Ten</td>
+                                            <td>@n.DonVi</td>
+                                            <td class="cot-so">
+                                                <input type="hidden" name="nguyenLieuId" value="@n.Id" />
+                                                <input type="number" name="soLuong" value="@So(sl)" min="0" step="any" placeholder="0" aria-label="Số lượng @n.Ten" data-sdbd-sl />
+                                            </td>
+                                            <td class="cot-tien"><input type="number" name="donGia" value="@So(gia)" min="0" step="any" placeholder="0" aria-label="Đơn giá @n.Ten" data-sdbd-gia /></td>
+                                            <td class="cot-tien an-dt" data-sdbd-thanh-tien></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                    <footer class="tlh-chan sdbd-chan">
+                        <span class="muted"><span data-sdbd-dem>0</span> nguyên vật liệu có tồn · Tổng giá trị: <b data-sdbd-tong>0</b> đ</span>
+                        <button type="submit" class="enka-nut enka-nut-chinh" disabled="@(cacNvl.Count == 0)">@BieuTuongUtil.Ve("save") Cất</button>
+                    </footer>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/js/so-du-ban-dau.js" asp-append-version="true"></script>
+}

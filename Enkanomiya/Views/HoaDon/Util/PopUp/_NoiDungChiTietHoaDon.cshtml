@@ -1,0 +1,36 @@
+@* Nội dung popup Chi tiết hóa đơn: hoa-don.js điền dữ liệu của dòng đang chọn. *@
+<div class="enka-popup-than hd-chi-tiet">
+    <dl class="hd-thong-tin">
+        <div><dt>Số hóa đơn</dt><dd data-hd-o="so"></dd></div>
+        <div><dt>Ngày lập</dt><dd data-hd-o="lapLuc"></dd></div>
+        <div><dt>Order</dt><dd data-hd-o="order"></dd></div>
+        <div><dt>Ngày tạo đơn</dt><dd data-hd-o="taoDon"></dd></div>
+        <div><dt>Bàn / Khu vực</dt><dd data-hd-o="ban"></dd></div>
+        <div><dt>Số khách</dt><dd data-hd-o="soNguoi"></dd></div>
+        <div><dt>Nhân viên tạo đơn</dt><dd data-hd-o="nhanVien"></dd></div>
+        <div><dt>Khách hàng</dt><dd data-hd-o="khach"></dd></div>
+        <div><dt>Trạng thái</dt><dd data-hd-o="trangThai"></dd></div>
+        <div><dt>Thanh toán</dt><dd data-hd-o="phuongThuc"></dd></div>
+    </dl>
+    <p class="hd-thong-tin-huy" data-hd-huy-thong-tin hidden></p>
+    <div class="hd-bang-mon-cuon">
+        <table class="enka-bang hd-bang-mon">
+            <thead><tr><th>STT</th><th>Tên món</th><th>ĐVT</th><th class="so">SL</th><th class="so">Đơn giá</th><th class="so">Thành tiền</th></tr></thead>
+            <tbody data-hd-mon></tbody>
+        </table>
+    </div>
+    <dl class="hd-tong">
+        <div><dt>Tiền hàng</dt><dd data-hd-o="tienHang"></dd></div>
+        <div><dt>Giảm giá</dt><dd data-hd-o="giamGia"></dd></div>
+        <div><dt>Phí dịch vụ</dt><dd data-hd-o="phiDichVu"></dd></div>
+        <div><dt>Thuế</dt><dd data-hd-o="thue"></dd></div>
+        <div><dt>Tiền cọc đã trừ</dt><dd data-hd-o="tienCoc"></dd></div>
+        <div class="hd-tong-chinh"><dt>Phải thu</dt><dd data-hd-o="phaiThu"></dd></div>
+        <div><dt>Đã thu</dt><dd data-hd-o="daThu"></dd></div>
+    </dl>
+</div>
+<div class="enka-popup-chan">
+    <button type="button" data-hd-popup-in>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("printer") In hóa đơn</button>
+    <button type="button" class="hd-nut-huy" data-hd-popup-huy>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("file-x") Hủy hóa đơn</button>
+    <button type="button" data-dong-popup="hop-chi-tiet-hd">Đóng</button>
+</div>

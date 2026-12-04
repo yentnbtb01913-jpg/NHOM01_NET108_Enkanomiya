@@ -3,9 +3,8 @@
     Layout = "_BoCucKhach";
     ViewData["Title"] = "Đặt chỗ | Enkanomiya";
     var tenNhaHang = string.IsNullOrWhiteSpace(Model.Ten) ? "Enkanomiya" : Model.Ten;
-    var dienThoai = string.IsNullOrWhiteSpace(Model.DienThoai) ? "0832 227 072" : Model.DienThoai;
-    var diaChi = string.IsNullOrWhiteSpace(Model.DiaChi) ? "Địa chỉ đang cập nhật" : Model.DiaChi;
-    var email = string.IsNullOrWhiteSpace(Model.Email) ? "Email đang cập nhật" : Model.Email;
+    // Chưa nhập số điện thoại thì ẩn ô "Hỗ trợ đặt bàn" (không hiện số giả). Chân trang dùng chung nằm ở _BoCucKhach.
+    var dienThoai = Model.DienThoai?.Trim() ?? "";
     var ngayMacDinh = DateTime.Today.AddDays(1);
     var gioMacDinh = DateTime.Now.AddHours(2);
     ViewData["DienThoaiNhaHang"] = Model.DienThoai;
@@ -35,17 +34,13 @@
             <button type="submit" class="khach-dat-cho-hoan-thanh">Hoàn thành</button>
         </form>
 
-        <aside class="khach-dat-cho-ho-tro" aria-label="Hỗ trợ đặt bàn" data-hieu-ung="len" data-tre="300">
-            <p>Hỗ trợ đặt bàn</p>
-            <a href="tel:@dienThoai.Replace(" ", "").Replace(".", "")"><span>@dienThoai</span></a>
-        </aside>
+        @if (dienThoai.Length > 0)
+        {
+            <aside class="khach-dat-cho-ho-tro" aria-label="Hỗ trợ đặt bàn" data-hieu-ung="len" data-tre="300">
+                <p>Hỗ trợ đặt bàn</p>
+                <a href="tel:@dienThoai.Replace(" ", "").Replace(".", "")"><span>@dienThoai</span></a>
+            </aside>
+        }
     </div>
 </section>
 
-@* Chân trang: dùng chung kiểu với trang chủ, Về chúng tôi và Thực đơn. *@
-<footer class="khach-vct-chan-trang" id="lien-he">
-    <div class="khach-vct-chan-trang-logo"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
-    <div><h2>Địa chỉ</h2><p>@diaChi</p></div>
-    <div><h2>Thời gian mở cửa</h2><p>@Model.GioMo – @Model.GioDong</p><p>Hàng ngày</p></div>
-    <div><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
-</footer>

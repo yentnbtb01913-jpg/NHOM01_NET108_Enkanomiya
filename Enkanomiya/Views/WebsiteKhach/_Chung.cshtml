@@ -1,0 +1,69 @@
+@model WebsiteKhachTrang
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.Website
+@using QuanLyNhaHangMVC.Util.HeThong
+@* Website khách hàng › Thông tin & chân trang. Mỗi khối Sửa | Cất | Hoãn, lưu qua popup xác nhận. *@
+@{
+    var ch = Model.CauHinh;
+    var tl = Model.ThietLap;
+    string Gt(string ma) => tl.TryGetValue(ma, out var v) ? v : "";
+    bool Bat(string ma) => Gt(ma) == "true";
+    var goiY = new Dictionary<string, string>
+    {
+        ["WEB.CT.Facebook"] = "https://facebook.com/ten-trang", ["WEB.CT.Zalo"] = "Số điện thoại hoặc https://zalo.me/...",
+        ["WEB.CT.TikTok"] = "https://www.tiktok.com/@ten-kenh", ["WEB.CT.Instagram"] = "https://instagram.com/ten-trang",
+        ["WEB.CT.YouTube"] = "https://youtube.com/@ten-kenh", ["WEB.CT.BanDo"] = "https://maps.app.goo.gl/..."
+    };
+}
+<section class="tlh-noi-dung tlh-cuon">
+    <form asp-controller="ThietLapHeThong" asp-action="LuuWebsite" method="post" class="tlh-khoi" data-tlh-khoi novalidate
+          data-confirm="Lưu thông tin hiển thị trên website khách hàng?">
+        @Html.AntiForgeryToken()
+        <partial name="~/Views/ThietLapHeThong/_KhoiDau.cshtml" model='@("Thông tin hiển thị")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <div class="tlh-luoi-ttc">
+                <label class="tlh-nhan-ttc" for="web-email">Email</label>
+                <div class="tlh-o-ttc"><input id="web-email" name="email" type="email" value="@ch.Email" maxlength="150" /></div>
+                <label class="tlh-nhan-ttc" for="web-gio-mo">Giờ mở cửa</label>
+                <div class="tlh-o-ttc tlh-gio"><input id="web-gio-mo" name="gioMo" type="time" value="@ch.GioMo" required /> <span>đến</span> <input name="gioDong" type="time" value="@ch.GioDong" required aria-label="Giờ đóng cửa" /></div>
+                <label class="tlh-nhan-ttc" for="web-gioi-thieu">Giới thiệu</label>
+                <div class="tlh-o-ttc rong"><textarea id="web-gioi-thieu" name="gioiThieu" rows="3" maxlength="2000">@ch.GioiThieu</textarea></div>
+            </div>
+            <p class="tlh-chu-nho">Tên nhà hàng, số điện thoại và địa chỉ lấy từ thẻ <a asp-controller="ThietLapHeThong" asp-action="Index" asp-route-tab="thong-tin-chung">Thông tin chung</a>.</p>
+        </fieldset>
+    </form>
+
+    <form asp-action="LuuChanTrang" method="post" class="tlh-khoi" data-tlh-khoi novalidate data-wk-chan-trang
+          data-confirm="Lưu chân trang? Thay đổi áp dụng cho mọi trang của website khách hàng.">
+        @Html.AntiForgeryToken()
+        <partial name="~/Views/ThietLapHeThong/_KhoiDau.cshtml" model='@("Chân trang (dùng chung mọi trang web khách)")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <div class="wk-ct">
+                <div class="wk-ct-cot">
+                    <h3>Các cột hiển thị</h3>
+                    @foreach (var (ma, ten, moTa) in new[] {
+                        ("WEB.CT.HienDiaChi", "Địa chỉ", string.IsNullOrWhiteSpace(ch.DiaChi) ? "Chưa nhập địa chỉ — cột sẽ ẩn" : ch.DiaChi),
+                        ("WEB.CT.HienGio", "Thời gian mở cửa", $"{ch.GioMo} – {ch.GioDong}"),
+                        ("WEB.CT.HienLienHe", "Liên hệ", string.Join(" · ", new[] { ch.Email, ch.DienThoai }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } lh ? lh : "Chưa nhập email, số điện thoại — cột sẽ ẩn") })
+                    {
+                        <label class="tlh-chon wk-ct-chon"><input type="hidden" name="@ma" value="false" /><input type="checkbox" name="@ma" value="true" checked="@Bat(ma)" /> <span><b>@ten</b><small>@moTa</small></span></label>
+                    }
+                    <label class="wk-truong" for="wk-ghi-chu-gio">Ghi chú giờ mở cửa
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="@ThietLapUtil.TimMuc("WEB.CT.GhiChuGio")!.GoiY">?</span></label>
+                    <input id="wk-ghi-chu-gio" name="WEB.CT.GhiChuGio" value="@Gt("WEB.CT.GhiChuGio")" maxlength="80" />
+                    <label class="wk-truong" for="wk-ban-quyen">Dòng bản quyền
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="@ThietLapUtil.TimMuc("WEB.CT.BanQuyen")!.GoiY">?</span></label>
+                    <input id="wk-ban-quyen" name="WEB.CT.BanQuyen" value="@Gt("WEB.CT.BanQuyen")" maxlength="200" />
+                </div>
+                <div class="wk-ct-cot">
+                    <h3>Mạng xã hội <small>(ô để trống thì không hiện biểu tượng)</small></h3>
+                    @foreach (var (ma, ten) in WebsiteUtil.CacMangXaHoi)
+                    {
+                        <label class="wk-truong" for="wk-@ma.Replace('.', '-')">@ten</label>
+                        <input id="wk-@ma.Replace('.', '-')" name="@ma" value="@Gt(ma)" maxlength="250" placeholder="@goiY[ma]" inputmode="@(ma == "WEB.CT.Zalo" ? "text" : "url")" data-wk-link="@ma" autocomplete="off" />
+                    }
+                </div>
+            </div>
+        </fieldset>
+    </form>
+</section>

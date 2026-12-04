@@ -1,0 +1,64 @@
+@model (QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Muc Muc, QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.KhoiHien Khoi, int Cap)
+@{
+    var m = Model.Muc;
+    var gt = Model.Khoi.GiaTri.TryGetValue(m.Ma, out var v) ? v : m.MacDinh;
+    var con = Model.Khoi.DsMuc.Where(x => x.Cha == m.Ma).ToList();
+    var id = "tl-" + m.Ma.Replace('.', '-');
+}
+<div class="tlh-muc tlh-cap-@Model.Cap @(m.ApDung ? "" : "tlh-chua-ap-dung")" data-tlh-muc="@m.Ma">
+    @switch (m.Kieu)
+    {
+        case "bool":
+            <label class="tlh-muc-chon"><input type="checkbox" name="@m.Ma" value="true" @(gt == "true" ? "checked" : null) data-tlh-cha-cua="@(con.Count > 0 ? "1" : null)" /><input type="hidden" name="@m.Ma" value="false" />
+                <span>@m.Ten</span>@if (!m.ApDung) { <i class="tlh-chua">(chưa áp dụng)</i> }
+                @if (m.GoiY != null) { <span class="enka-goi-y" tabindex="0" data-goi-y="@m.GoiY">?</span> }</label>
+            break;
+        case "chon":
+            <div class="tlh-muc-nhom" role="radiogroup" aria-label="@m.Ten">
+                @if (m.Cha == null) { <span class="tlh-muc-nhan">@m.Ten @if (!m.ApDung) { <i class="tlh-chua">(chưa áp dụng)</i> }</span> }
+                <span class="tlh-muc-radio @(m.Cha != null ? "doc" : "")">
+                    @foreach (var lc in (m.LuaChon ?? "").Split('|'))
+                    {
+                        <label class="tlh-muc-chon"><input type="radio" name="@m.Ma" value="@lc" @(gt == lc ? "checked" : null) /> <span>@lc</span></label>
+                    }
+                </span>
+            </div>
+            break;
+        case "the":
+            <div class="tlh-muc-dong">
+                @* Cap 9: nhúng trong lưới Thông tin chung (nhãn đã có ở cột trái). *@
+                @if (m.Cha == null && Model.Cap < 9) { <label class="tlh-muc-nhan" for="@id">@m.Ten @if (!m.ApDung) { <i class="tlh-chua">(chưa áp dụng)</i> }</label> }
+                <div class="tlh-the-nhap" data-tlh-the>
+                    <input type="hidden" name="@m.Ma" value="@gt" data-tlh-the-gia-tri />
+                    <input id="@id" type="text" maxlength="60" autocomplete="off" placeholder="@(m.GoiY ?? "Nhập rồi bấm Enter")" data-tlh-the-o />
+                </div>
+            </div>
+            break;
+        case "time":
+        case "so":
+            <div class="tlh-muc-dong">
+                <label class="tlh-muc-nhan" for="@id">@m.Ten @if (!m.ApDung) { <i class="tlh-chua">(chưa áp dụng)</i> }</label>
+                <span class="tlh-muc-o"><input id="@id" name="@m.Ma" value="@gt" type="@(m.Kieu == "time" ? "time" : "number")" @(m.Kieu == "so" ? "min=0 step=0.01" : null) required />
+                    @if (m.Ma == "BH.DoanhThuTuGio") { <span class="tlh-don-vi" data-tlh-den-gio>đến</span> }
+                    else if (m.DonVi != null) { <span class="tlh-don-vi">@m.DonVi</span> }
+                    @if (m.GoiY != null) { <span class="enka-goi-y" tabindex="0" data-goi-y="@m.GoiY">?</span> }</span>
+            </div>
+            break;
+        default:
+            <div class="tlh-muc-dong">
+                <label class="tlh-muc-nhan" for="@id">@m.Ten @if (!m.ApDung) { <i class="tlh-chua">(chưa áp dụng)</i> }</label>
+                <span class="tlh-muc-o"><input id="@id" name="@m.Ma" value="@gt" maxlength="250" autocomplete="off" />
+                    @if (m.GoiY != null) { <span class="enka-goi-y" tabindex="0" data-goi-y="@m.GoiY">?</span> }</span>
+            </div>
+            break;
+    }
+    @if (con.Count > 0)
+    {
+        <div class="tlh-muc-con" data-tlh-con-cua="@m.Ma">
+            @foreach (var c in con)
+            {
+                @await Html.PartialAsync("_MotMuc", (c, Model.Khoi, Model.Cap + 1))
+            }
+        </div>
+    }
+</div>

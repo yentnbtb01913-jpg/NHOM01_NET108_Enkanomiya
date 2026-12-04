@@ -1,0 +1,23 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup chi tiết một nhân viên: thông tin cơ bản, tổng hợp trong kỳ, thiết bị đã dùng và 4 thẻ lịch sử. Nội dung do nhat-ky-tai-khoan.js vẽ. *@
+<div class="enka-popup-than nktk-ct" data-nktk-ct>
+    <p class="nktk-ct-dang-tai" data-nktk-ct-tai>Đang lấy dữ liệu...</p>
+    <div data-nktk-ct-noi-dung hidden>
+        <div class="nktk-ct-dau">
+            <dl class="nktk-ct-tt" data-nktk-ct-tt></dl>
+        </div>
+        <div class="nktk-ct-the-tong" data-nktk-ct-tong></div>
+        <div class="nktk-ct-thiet-bi" data-nktk-ct-thiet-bi></div>
+        <div class="nktk-ct-tab" role="tablist">
+            <button type="button" role="tab" data-nktk-ct-tab="phien" aria-selected="true">Lịch sử truy cập <span data-nktk-ct-dem="phien"></span></button>
+            <button type="button" role="tab" data-nktk-ct-tab="sai" aria-selected="false">Đăng nhập sai <span data-nktk-ct-dem="sai"></span></button>
+            <button type="button" role="tab" data-nktk-ct-tab="thayDoi" aria-selected="false">Thay đổi tài khoản <span data-nktk-ct-dem="thayDoi"></span></button>
+            <button type="button" role="tab" data-nktk-ct-tab="thaoTac" aria-selected="false">Thao tác <span data-nktk-ct-dem="thaoTac"></span></button>
+        </div>
+        <div class="nktk-ct-bang" data-nktk-ct-bang></div>
+    </div>
+</div>
+<div class="enka-popup-chan nktk-ct-chan">
+    <span class="muted" data-nktk-ct-ky></span>
+    <button type="button" class="enka-nut enka-nut-chinh" data-dong-popup="hop-nktk">@BieuTuongUtil.Ve("x") Đóng</button>
+</div>

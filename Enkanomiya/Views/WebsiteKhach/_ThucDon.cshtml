@@ -1,0 +1,143 @@
+@model WebsiteKhachTrang
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.HeThong
+@* Website khách hàng › Trang thực đơn: Lời mở đầu · Nhóm (tên tiếng Anh, ảnh bìa, thứ tự, lên web) · Món (lên web, nổi bật, ảnh, thứ tự). *@
+@{
+    var tl = Model.ThietLap;
+    string Gt(string ma) => tl.TryGetValue(ma, out var v) ? v : "";
+    var vn = new System.Globalization.CultureInfo("vi-VN");
+    string Gia(MonAn m) => m.Gia.ToString("#,##0", vn) + " đ" + (string.IsNullOrWhiteSpace(m.DonVi) ? "" : "/" + m.DonVi.Trim().ToLowerInvariant());
+    var soNhomWeb = Model.Nhom.Count(x => x.Nhom.HienTrenWeb);
+    var soThieuBia = Model.Nhom.Count(x => x.Nhom.HienTrenWeb && x.AnhBia == null);
+}
+<section class="tlh-noi-dung tlh-cuon">
+    <form asp-action="LuuLoiMoDau" method="post" class="tlh-khoi" data-tlh-khoi novalidate data-confirm="Lưu lời mở đầu của trang thực đơn?">
+        @Html.AntiForgeryToken()
+        <partial name="~/Views/ThietLapHeThong/_KhoiDau.cshtml" model='@("Lời mở đầu")' />
+        <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+            <div class="wk-lmd">
+                <label class="tlh-chon"><input type="hidden" name="WEB.TD.HienLoiMoDau" value="false" /><input type="checkbox" name="WEB.TD.HienLoiMoDau" value="true" checked="@(Gt("WEB.TD.HienLoiMoDau") == "true")" /> Hiện khối Lời mở đầu trên trang thực đơn</label>
+                <label class="wk-truong" for="wk-lmd-tieu-de">Tiêu đề <b class="enka-bat-buoc">(*)</b></label>
+                <input id="wk-lmd-tieu-de" name="WEB.TD.TieuDe" value="@Gt("WEB.TD.TieuDe")" maxlength="60" required />
+                <label class="wk-truong" for="wk-lmd-vi">Tiếng Việt <span class="enka-goi-y" tabindex="0" data-goi-y="@ThietLapUtil.TimMuc("WEB.TD.LoiVi")!.GoiY">?</span></label>
+                <textarea id="wk-lmd-vi" name="WEB.TD.LoiVi" rows="6" maxlength="3000">@Gt("WEB.TD.LoiVi")</textarea>
+                <label class="wk-truong" for="wk-lmd-en">Tiếng Anh <span class="enka-goi-y" tabindex="0" data-goi-y="@ThietLapUtil.TimMuc("WEB.TD.LoiEn")!.GoiY">?</span></label>
+                <textarea id="wk-lmd-en" name="WEB.TD.LoiEn" rows="5" maxlength="3000">@Gt("WEB.TD.LoiEn")</textarea>
+            </div>
+        </fieldset>
+    </form>
+
+    <div class="tlh-khoi wk-khoi-nhom">
+        <div class="tlh-khoi-dau wk-dau-nhom">
+            <h2>Nhóm và món trên trang thực đơn</h2>
+            <span class="wk-loc" role="group" aria-label="Lọc nhóm">
+                <button type="button" aria-pressed="true" data-wk-loc="">Tất cả <span>@Model.Nhom.Count</span></button>
+                <button type="button" aria-pressed="false" data-wk-loc="web">Đang lên web <span>@soNhomWeb</span></button>
+                <button type="button" aria-pressed="false" data-wk-loc="an">Chưa lên web <span>@(Model.Nhom.Count - soNhomWeb)</span></button>
+                <button type="button" aria-pressed="false" data-wk-loc="thieu-bia">Thiếu ảnh bìa <span class="@(soThieuBia > 0 ? "canh-bao" : "")">@soThieuBia</span></button>
+            </span>
+            <span class="wk-cong-cu">
+                <button type="button" class="enka-nut" data-wk-cat-thu-tu-nhom hidden>@BieuTuongUtil.Ve("save") Cất thứ tự nhóm</button>
+                <a class="enka-nut" asp-controller="NhomMon" asp-action="Index" title="Thêm, đổi tên nhóm tại Danh mục › Nhóm món">@BieuTuongUtil.Ve("list") Danh mục nhóm</a>
+                <button type="button" class="enka-nut enka-nut-chinh" data-wk-them-mon="0">@BieuTuongUtil.Ve("plus") Thêm món lên web</button>
+            </span>
+        </div>
+        <div class="tlh-khoi-than">
+            <p class="tlh-mo-ta">Món trên website lấy từ <strong>Danh mục › Thực đơn</strong> (giá web luôn bằng giá thu ngân). Trên web chỉ hiện món
+                <b>đang bán, chưa hết</b> và được tick lên web; nhóm đã bật nhưng không còn món hiện thì tự ẩn. Dùng ↑ ↓ để đổi thứ tự rồi bấm Cất.</p>
+            @if (Model.Nhom.Count == 0)
+            {
+                <p class="wk-trong">Chưa có nhóm món. Hãy thêm nhóm tại <a asp-controller="NhomMon" asp-action="Index">Danh mục › Nhóm món</a>.</p>
+            }
+            <div class="wk-ds-nhom" data-wk-ds-nhom>
+                @foreach (var n in Model.Nhom)
+                {
+                    var dangHien = n.Mon.Where(x => x.Mon.HienTrenWeb).ToList();
+                    var chuaHien = n.Mon.Where(x => !x.Mon.HienTrenWeb).ToList();
+                    var web = n.Nhom.HienTrenWeb;
+                    <article class="wk-nhom @(web ? "" : "wk-nhom-an")" id="wk-nhom-@n.Nhom.Id" data-wk-nhom="@n.Nhom.Id" data-web="@(web ? "1" : "0")" data-thieu-bia="@(web && n.AnhBia == null ? "1" : "0")">
+                        <header class="wk-nhom-dau">
+                            <div class="wk-bia" style="@(n.AnhBia != null ? $"background-image:url('{n.AnhBia}')" : "")">@if (n.AnhBia == null) { @BieuTuongUtil.Ve("image") }</div>
+                            <div class="wk-nhom-ten">
+                                <h3>@n.Nhom.TenNhom @if (!string.IsNullOrWhiteSpace(n.Nhom.TenTiengAnh)) { <small lang="en">@n.Nhom.TenTiengAnh</small> }</h3>
+                                <p class="wk-nhan-dong">
+                                    @if (web) { <span class="wk-nhan xanh">Đang lên web · vị trí @n.Nhom.ThuTuWeb</span> } else { <span class="wk-nhan xam">Chưa lên web</span> }
+                                    @if (n.AnhBia == null) { <span class="wk-nhan cam">Chưa có ảnh bìa</span> }
+                                    @if (string.IsNullOrWhiteSpace(n.Nhom.TenTiengAnh)) { <span class="wk-nhan cam">Thiếu tên tiếng Anh</span> }
+                                    @if (web && n.SoDangHien == 0) { <span class="wk-nhan cam">Không có món đang hiện — nhóm tự ẩn trên web</span> }
+                                    <span class="wk-dem">@dangHien.Count/@n.Mon.Count món lên web</span>
+                                </p>
+                            </div>
+                            <span class="wk-nhom-nut">
+                                @if (web)
+                                {
+                                    <button type="button" class="wk-nut-nho" data-wk-len-nhom aria-label="Đưa nhóm @n.Nhom.TenNhom lên trước" title="Lên trước">@BieuTuongUtil.Ve("chevron-up")</button>
+                                    <button type="button" class="wk-nut-nho" data-wk-xuong-nhom aria-label="Đưa nhóm @n.Nhom.TenNhom xuống sau" title="Xuống sau">@BieuTuongUtil.Ve("chevron-down")</button>
+                                }
+                                <button type="button" class="enka-nut" data-wk-sua-nhom="@n.Nhom.Id">@BieuTuongUtil.Ve("pencil") Sửa nhóm</button>
+                                <button type="button" class="enka-nut" data-wk-them-mon="@n.Nhom.Id">@BieuTuongUtil.Ve("plus") Thêm món</button>
+                            </span>
+                        </header>
+                        @if (dangHien.Count > 0)
+                        {
+                            <div class="wk-luoi-mon" data-wk-luoi-mon="@n.Nhom.Id">
+                                @foreach (var x in dangHien)
+                                {
+                                    <div class="wk-mon @(x.Mon.HetMon ? "wk-mon-het" : "")" data-wk-mon="@x.Mon.Id">
+                                        <div class="wk-mon-anh">@if (x.Anh != null) { <img src="@x.Anh" alt="" loading="lazy" /> } else { @BieuTuongUtil.Ve("image") }</div>
+                                        <div class="wk-mon-chu">
+                                            <strong>@x.Mon.Ten</strong>
+                                            <span class="wk-mon-gia">@Gia(x.Mon)</span>
+                                            <span class="wk-nhan-dong">
+                                                @if (x.Mon.LaMonDacTrung) { <span class="wk-nhan vang">Nổi bật · Nên thử</span> }
+                                                @if (x.Mon.HetMon) { <span class="wk-nhan xam">Hết món — tự ẩn</span> }
+                                                @if (x.LaCombo) { <span class="wk-nhan xam">Combo — hiện ở khu Combo</span> }
+                                                @if (x.Anh == null && !x.LaCombo) { <span class="wk-nhan do">Chưa có ảnh</span> }
+                                                @if (string.IsNullOrWhiteSpace(x.Mon.TenNgonNguKhac)) { <span class="wk-nhan xam" title="Tên tiếng Anh dưới tên món: nhập ô Tên món ngôn ngữ khác ở Danh mục › Thực đơn">Chưa có tên tiếng Anh</span> }
+                                            </span>
+                                        </div>
+                                        <span class="wk-mon-nut">
+                                            <button type="button" class="wk-nut-nho" data-wk-len-mon aria-label="Đưa @x.Mon.Ten lên trước" title="Lên trước">@BieuTuongUtil.Ve("chevron-up")</button>
+                                            <button type="button" class="wk-nut-nho" data-wk-xuong-mon aria-label="Đưa @x.Mon.Ten xuống sau" title="Xuống sau">@BieuTuongUtil.Ve("chevron-down")</button>
+                                            <button type="button" class="wk-nut-nho @(x.Mon.LaMonDacTrung ? "dang-bat" : "")" data-wk-noi-bat="@x.Mon.Id" data-bat="@(x.Mon.LaMonDacTrung ? "0" : "1")" data-ten="@x.Mon.Ten"
+                                                    aria-label="@(x.Mon.LaMonDacTrung ? "Bỏ" : "Đặt") món nổi bật" title="@(x.Mon.LaMonDacTrung ? "Bỏ món nổi bật" : "Đặt làm món nổi bật (nhãn Nên thử)")">@BieuTuongUtil.Ve("star")</button>
+                                            <button type="button" class="wk-nut-nho" data-wk-doi-anh="@x.Mon.Id" aria-label="Đổi ảnh @x.Mon.Ten" title="Đổi ảnh món">@BieuTuongUtil.Ve("image")</button>
+                                            <button type="button" class="wk-nut-nho" data-wk-an-mon="@x.Mon.Id" data-ten="@x.Mon.Ten" aria-label="Ẩn @x.Mon.Ten khỏi web" title="Ẩn khỏi web">@BieuTuongUtil.Ve("eye-off")</button>
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                            <div class="wk-cat-thu-tu-mon" data-wk-cat-thu-tu-mon="@n.Nhom.Id" hidden>
+                                <span>Đã đổi thứ tự món (dùng chung với thứ tự trên máy order).</span>
+                                <button type="button" class="enka-nut enka-nut-chinh" data-wk-cat-mon="@n.Nhom.Id" data-ten="@n.Nhom.TenNhom">@BieuTuongUtil.Ve("save") Cất thứ tự món</button>
+                                <button type="button" class="enka-nut" data-wk-hoan-mon>Hoãn</button>
+                            </div>
+                        }
+                        @if (chuaHien.Count > 0)
+                        {
+                            <details class="wk-chua-hien">
+                                <summary>Món chưa lên web (@chuaHien.Count)</summary>
+                                <ul>
+                                    @foreach (var x in chuaHien)
+                                    {
+                                        <li>
+                                            <span class="wk-mon-anh nho">@if (x.Anh != null) { <img src="@x.Anh" alt="" loading="lazy" /> } else { @BieuTuongUtil.Ve("image") }</span>
+                                            <span class="wk-chua-ten"><b>@x.Mon.Ten</b> <span>@Gia(x.Mon)</span>
+                                                @if (x.Anh == null && !x.LaCombo) { <span class="wk-nhan do">Chưa có ảnh</span> }
+                                                @if (x.Mon.HetMon) { <span class="wk-nhan xam">Đang hết món</span> }</span>
+                                            <button type="button" class="enka-nut" data-wk-them-mon="@n.Nhom.Id" data-mon="@x.Mon.Id">@BieuTuongUtil.Ve("eye") Đưa lên web</button>
+                                        </li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                        @if (n.Mon.Count == 0)
+                        {
+                            <p class="wk-trong">Nhóm chưa có món đang bán. Bấm <b>Thêm món</b> để tạo món mới cho nhóm này.</p>
+                        }
+                    </article>
+                }
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,124 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.KhoHang
+@* Popup Thêm/Sửa nguyên vật liệu như CUKCUK. (*) là bắt buộc; lưới Đơn vị chuyển đổi tự tính Mô tả. *@
+<form asp-controller="NguyenVatLieu" asp-action="Luu" method="post" id="form-nvl" novalidate data-canh-bao-thay-doi data-confirm="" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than nvl-than">
+        <p class="nvl-chu-y" data-nvl-chu-y-dong-bo hidden>@BieuTuongUtil.Ve("info", "nho") Nguyên vật liệu đồng bộ từ Thực đơn: mã, tên, đơn vị tính và tính chất sửa tại Thực đơn.</p>
+        <div class="nvl-luoi-truong">
+            <label class="nvl-nhan" for="nvl-ma">Mã <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><input id="nvl-ma" name="ma" maxlength="50" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="nvl-ten">Tên <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><input id="nvl-ten" name="ten" maxlength="150" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <label class="nvl-nhan" for="nvl-tinh-chat">Tính chất <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><select id="nvl-tinh-chat" name="tinhChat">@foreach (var t in NguyenVatLieuUtil.TinhChatChonDuoc) { <option>@t</option> }<option data-chi-dong-bo hidden>@NguyenVatLieuUtil.BanThanhPham</option></select></div>
+            <label class="nvl-nhan" for="nvl-nhom">Nhóm NVL</label>
+            <div class="nvl-o"><select id="nvl-nhom" name="nhomNguyenVatLieuId" data-nvl-chon-nhom><option value=""></option></select>
+                <button type="button" class="nvl-nut-them-nhanh" data-nvl-them-nhanh="nhom" title="Thêm nhanh nhóm nguyên vật liệu" aria-label="Thêm nhanh nhóm nguyên vật liệu">@BieuTuongUtil.Ve("plus")</button></div>
+
+            <label class="nvl-nhan" for="nvl-dvt">ĐVT <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Đơn vị tính chính nên là đơn vị NHỎ NHẤT dùng khi định lượng (ví dụ Gram). Đơn vị lớn hơn để nhập hàng (Kg, Thùng) khai ở thẻ Đơn vị chuyển đổi bên dưới.">?</span></label>
+            <div class="nvl-o"><input id="nvl-dvt" name="donVi" maxlength="30" list="ds-dvt-nvl" required /><span class="nvl-dau-loi" aria-hidden="true">!</span>
+                <button type="button" class="nvl-nut-them-nhanh" data-nvl-them-nhanh="don-vi" title="Thêm nhanh đơn vị tính" aria-label="Thêm nhanh đơn vị tính">@BieuTuongUtil.Ve("plus")</button></div>
+            <label class="nvl-nhan" for="nvl-kho">Kho ngầm định
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Có nhiều kho thì chọn kho ngầm định để khi nhập hàng hoặc xuất kho, phần mềm tự chọn đúng kho cho nguyên vật liệu này.">?</span></label>
+            <div class="nvl-o">
+                <div class="nvl-o-bang" data-nvl-o-kho>
+                    <input id="nvl-kho" type="text" placeholder="" aria-haspopup="listbox" autocomplete="off" data-nvl-chu-kho />
+                    <input type="hidden" name="khoNgamDinhId" value="" />
+                    <div class="nvl-bang-so" role="listbox" hidden data-nvl-bang-kho></div>
+                </div>
+                <button type="button" class="nvl-nut-them-nhanh" data-nvl-them-nhanh="kho" title="Thêm nhanh kho" aria-label="Thêm nhanh kho">@BieuTuongUtil.Ve("plus")</button>
+            </div>
+
+            <label class="nvl-nhan" for="nvl-hsd">Hạn sử dụng</label>
+            <div class="nvl-o"><div class="nvl-o-hsd"><input id="nvl-hsd" name="hanSuDung" type="number" min="0" max="100000" step="1" value="0" /><select name="donViHanSuDung" aria-label="Đơn vị hạn sử dụng">@foreach (var d in NguyenVatLieuUtil.DonViHanSuDung) { <option>@d</option> }</select></div></div>
+            <label class="nvl-nhan" for="nvl-ton-toi-thieu">SL tồn tối thiểu</label>
+            <div class="nvl-o"><input id="nvl-ton-toi-thieu" name="tonToiThieu" type="number" min="0" step="0.01" value="0" class="nvl-so" /></div>
+
+            <label class="nvl-nhan" for="nvl-ghi-chu">Ghi chú</label>
+            <div class="nvl-o nvl-o-rong"><textarea id="nvl-ghi-chu" name="ghiChu" maxlength="500" rows="2"></textarea></div>
+            <span class="nvl-nhan"></span>
+            <div class="nvl-o nvl-o-rong"><label class="nvl-chon"><input type="checkbox" name="ngungTheoDoi" value="true" /> Ngừng theo dõi</label><input type="hidden" name="ngungTheoDoi" value="false" /></div>
+        </div>
+        <datalist id="ds-dvt-nvl"></datalist>
+
+        <div class="nvl-the" role="tablist" aria-label="Chi tiết nguyên vật liệu">
+            <button type="button" role="tab" data-nvl-the="chuyen-doi" aria-selected="true">Đơn vị chuyển đổi</button>
+            <button type="button" role="tab" data-nvl-the="ncc" aria-selected="false">Nhà cung cấp</button>
+        </div>
+        <div class="nvl-pane" data-nvl-pane="chuyen-doi">
+            <div data-luoi-khung class="nvl-luoi" data-nvl-luoi-cd>
+                <div class="enka-luoi-popup">
+                    <table>
+                        <thead><tr><th class="cot-stt">STT</th><th>Đơn vị chuyển đổi</th><th class="cot-so">Tỷ lệ chuyển đổi</th><th>Phép tính</th><th>Mô tả</th></tr></thead>
+                        <tbody data-luoi-than></tbody>
+                    </table>
+                    <p class="enka-luoi-trong" data-luoi-trong>Chưa có đơn vị chuyển đổi. Bấm Thêm dòng (ví dụ ĐVT chính Gram, đơn vị chuyển đổi Kg, tỷ lệ 1.000, phép tính nhân).</p>
+                </div>
+                <template data-luoi-mau>
+                    <tr>
+                        <td class="cot-stt"></td>
+                        <td><input name="cdDonVi" maxlength="30" list="ds-dvt-nvl" aria-label="Đơn vị chuyển đổi" /></td>
+                        <td><input name="cdTyLe" type="number" min="0.000001" step="any" value="1" class="nvl-so" aria-label="Tỷ lệ chuyển đổi" /></td>
+                        <td><select name="cdPhepTinh" aria-label="Phép tính"><option value="*">* - nhân</option><option value="/">/ - chia</option></select></td>
+                        <td class="cot-mo-ta" data-nvl-mo-ta></td>
+                    </tr>
+                </template>
+                <div class="enka-luoi-popup-nut">
+                    <button type="button" class="enka-nut" data-luoi-them>@BieuTuongUtil.Ve("plus", "nho") Thêm dòng</button>
+                    <button type="button" class="enka-nut" data-luoi-xoa disabled>@BieuTuongUtil.Ve("x", "nho") Xóa dòng</button>
+                </div>
+            </div>
+        </div>
+        <div class="nvl-pane" data-nvl-pane="ncc" hidden>
+            <div data-luoi-khung class="nvl-luoi nvl-ncc-luoi" data-nvl-luoi-ncc>
+                <div class="enka-luoi-popup">
+                    <table>
+                        <thead><tr><th class="cot-stt">STT</th><th>Nhà cung cấp</th><th>Điện thoại</th><th>Địa chỉ</th></tr></thead>
+                        <tbody data-luoi-than></tbody>
+                    </table>
+                    <p class="enka-luoi-trong" data-luoi-trong>Chưa chọn nhà cung cấp. Bấm Thêm dòng để chọn nhà cung cấp thường mua nguyên vật liệu này (thêm nhà cung cấp tại Danh mục › Nhà cung cấp).</p>
+                </div>
+                <template data-luoi-mau>
+                    <tr>
+                        <td class="cot-stt"></td>
+                        <td><select name="nccId" aria-label="Nhà cung cấp"></select></td>
+                        <td data-ncc-dt></td>
+                        <td data-ncc-dc></td>
+                    </tr>
+                </template>
+                <div class="enka-luoi-popup-nut">
+                    <button type="button" class="enka-nut" data-luoi-them>@BieuTuongUtil.Ve("plus", "nho") Thêm dòng</button>
+                    <button type="button" class="enka-nut" data-luoi-xoa disabled>@BieuTuongUtil.Ve("x", "nho") Xóa dòng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="enka-popup-chan nvl-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-nvl">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false" data-nut-cat>@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-nvl">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>
+
+@* Thêm nhanh Nhóm NVL / ĐVT / Kho ngay trong popup (nút +), không phải rời popup. *@
+<div class="enka-modal" id="hop-them-nhanh-nvl" hidden style="z-index:1850">
+    <div class="enka-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="tieu-de-them-nhanh-nvl">
+        <div class="enka-dau-modal"><h2 id="tieu-de-them-nhanh-nvl">Thêm nhanh</h2><button type="button" class="enka-dong" data-nvl-dong-them-nhanh aria-label="Đóng">×</button></div>
+        <div class="enka-than-modal">
+            <div class="nvl-luoi-truong nvl-luoi-truong-1">
+                <label class="nvl-nhan" for="nvl-tn-ma" data-nvl-tn-dong-ma>Mã <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o" data-nvl-tn-dong-ma><input id="nvl-tn-ma" maxlength="20" /></div>
+                <label class="nvl-nhan" for="nvl-tn-ten">Tên <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o"><input id="nvl-tn-ten" maxlength="100" /></div>
+            </div>
+        </div>
+        <div class="enka-chan-modal"><button type="button" class="enka-nut enka-nut-chinh" data-nvl-cat-them-nhanh>@BieuTuongUtil.Ve("save") Cất</button><button type="button" class="enka-nut" data-nvl-dong-them-nhanh>Hủy bỏ</button></div>
+    </div>
+</div>

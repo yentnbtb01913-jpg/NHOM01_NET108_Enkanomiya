@@ -20,7 +20,7 @@
                 {
                     <tr>
                         <td>@m.Ten</td><td>@m.Nhom</td><td>@m.DonVi</td><td class="so">@m.Gia.ToString("N0", vn)</td>
-                        <td>@(!m.DangBan ? "Ngừng bán" : m.HetMon ? "Hết món" : "Đang bán")</td>
+                        <td>@(!m.DangBan || m.NgungBan ? "Ngừng bán" : m.HetMon ? "Hết món" : "Đang bán")</td>
                     </tr>
                 }
                 @if (!Model.Any()) { <tr><td colspan="5" class="muted tc-rong">Không có món phù hợp.</td></tr> }

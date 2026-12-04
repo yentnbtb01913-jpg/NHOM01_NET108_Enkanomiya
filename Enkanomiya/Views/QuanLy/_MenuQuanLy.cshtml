@@ -1,14 +1,13 @@
-@* Menu quản lý theo ảnh tham khảo: mỗi nhóm mở danh mục con, không hiển thị bên thứ ba. *@
+@* Menu quản lý theo ảnh tham khảo (hiện chưa được trang nào dùng; menu chính ở _BoCuc). Đồng bộ đường dẫn với menu chính. *@
 <aside class="manager-side" aria-label="Danh mục Quản lý Enkanomiya">
     <a asp-controller="QuanLy" asp-action="Index" class="side-primary">Tổng quan</a>
     <details open>
         <summary>Danh mục</summary>
         <a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a>
-        <a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Nguyên vật liệu</a>
+        <a asp-controller="NguyenVatLieu" asp-action="Index">Nguyên vật liệu</a>
         <a asp-controller="NhanDienThucDon" asp-action="Index">AI nhận diện thực đơn</a>
-        <a asp-controller="QuanLy" asp-action="NhanVien">Nhân viên và phân quyền</a>
-        <a asp-controller="QuanLy" asp-action="KhachHang">Khách hàng</a>
-        <a asp-controller="QuanLyMoRong" asp-action="SoDo">Sơ đồ nhà hàng</a>
+        <a asp-controller="NhanVien" asp-action="Index">Nhân viên và phân quyền</a>
+        <a asp-controller="KhachHang" asp-action="Index">Khách hàng</a>
     </details>
     <details>
         <summary>Quản lý bán hàng</summary>
@@ -18,15 +17,14 @@
     </details>
     <details>
         <summary>Kho</summary>
-        <a asp-controller="QuanLyMoRong" asp-action="NguyenLieu">Danh mục nguyên liệu</a>
+        <a asp-controller="NguyenVatLieu" asp-action="Index">Danh mục nguyên liệu</a>
         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Nhập">Nhập kho</a>
         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
         <a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Nhập - xuất - tồn</a>
     </details>
     <details>
         <summary>Quỹ tiền</summary>
-        <a asp-controller="QuanLy" asp-action="QuyTien">Quỹ tiền mặt / tiền gửi</a>
-        <a asp-controller="QuanLy" asp-action="ChiPhi">Chi phí</a>
+        <a asp-controller="QuyTien" asp-action="Index">Quỹ tiền mặt / tiền gửi</a>
     </details>
     <details>
         <summary>Báo cáo</summary>
@@ -37,8 +35,10 @@
     </details>
     <details>
         <summary>Thiết lập hệ thống</summary>
-        <a asp-controller="QuanLyMoRong" asp-action="CauHinh">Thông tin nhà hàng</a>
-        <a asp-controller="QuanLyMoRong" asp-action="SoDo">Khu vực và bàn</a>
+        <a asp-controller="SoDuBanDau" asp-action="Index">Nhập số dư ban đầu</a>
+        <a asp-controller="QuanLyMoRong" asp-action="SoDo">Sơ đồ nhà hàng</a>
+        <a asp-controller="ThietLapHeThong" asp-action="Index">Thiết lập chung</a>
+        <a asp-controller="NhatKyTaiKhoan" asp-action="Index">Nhật ký tài khoản</a>
         <a asp-controller="QuanLyMoRong" asp-action="NhatKy">Nhật ký thao tác</a>
     </details>
     <span class="menu-separator"></span>

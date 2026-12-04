@@ -1,0 +1,144 @@
+@model List<NhaCungCap>
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.DoiTac
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Nhà cung cấp";
+    var dsNhom = (List<NhomNhaCungCap>)ViewBag.Nhom;
+    var soNvl = (Dictionary<int, int>)ViewBag.SoNvl;
+    var tenNhom = dsNhom.ToDictionary(x => x.Id, x => x.Ten);
+    var duLieu = Model.Select(n => new
+    {
+        id = n.Id, laCaNhan = n.LaCaNhan, ma = n.Ma, ten = n.Ten, diaChi = n.DiaChi ?? "", maSoThue = n.MaSoThue ?? "", dienThoai = n.DienThoai ?? "",
+        fax = n.Fax ?? "", email = n.Email ?? "", nhomId = n.NhomNhaCungCapId, soNoToiDa = n.SoNoToiDa, hanNo = n.HanNo, soTaiKhoan = n.SoTaiKhoan ?? "",
+        nganHang = n.NganHang ?? "", xungHo = n.XungHo ?? "", nguoiLienHe = n.NguoiLienHe ?? "", chucDanh = n.ChucDanh ?? "", diaChiLienHe = n.DiaChiLienHe ?? "",
+        diDongLienHe = n.DiDongLienHe ?? "", emailLienHe = n.EmailLienHe ?? "", ghiChu = n.GhiChu ?? "", ngungTheoDoi = n.NgungTheoDoi,
+        ngayCap = n.NgayCap?.ToString("yyyy-MM-dd") ?? "", noiCap = n.NoiCap ?? "",
+        soNvl = soNvl.GetValueOrDefault(n.Id)
+    });
+    var danhMuc = new { nhom = dsNhom.Select(x => new { id = x.Id, ma = x.Ma, ten = x.Ten, ngung = x.NgungTheoDoi }), xungHo = NhaCungCapUtil.XungHo };
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/doi-tac.css" asp-append-version="true" />
+
+@* Danh mục › Nhà cung cấp kiểu CUKCUK: lọc Tổ chức / Cá nhân / Cả hai, lọc theo cột, phân trang, popup Thêm/Sửa theo loại, nhập khẩu 3 bước. *@
+<div class="enka-quan-ly enka-thuc-don nvl dt-ncc" data-ncc-ma-goi-y="@ViewBag.MaGoiY">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Danh mục</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Nhà cung cấp</strong>
+            </nav>
+            <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ nhà cung cấp">
+                <button class="enka-nut-chinh" type="button" data-ncc-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+                <button type="button" data-ncc-nhan-ban disabled>
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="9" height="11" rx="1" /><path d="M6 5h6M6 8h6M2 5v9h8" /></svg>Nhân bản
+                </button>
+                <button type="button" data-ncc-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+                <button type="button" data-ncc-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+                <button type="button" data-ncc-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-nk-mo="hop-nhap-ncc">@BieuTuongUtil.Ve("upload") Nhập khẩu</button>
+                <a class="enka-nut-lien-ket" asp-action="XuatKhau" title="Xuất toàn bộ danh mục ra Excel đúng mẫu nhập khẩu">@BieuTuongUtil.Ve("file-down") Xuất khẩu</a>
+                <button type="button" data-mo-popup="hop-giup-ncc">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            </div>
+            <div class="dt-loai-ncc" role="radiogroup" aria-label="Loại nhà cung cấp">
+                <label><input type="radio" name="loc-loai-ncc" value="@NhaCungCapUtil.ToChuc" /> Tổ chức</label>
+                <label><input type="radio" name="loc-loai-ncc" value="@NhaCungCapUtil.CaNhan" /> Cá nhân</label>
+                <label><input type="radio" name="loc-loai-ncc" value="" checked /> Cả hai</label>
+            </div>
+            <div class="panel enka-du-lieu enka-vung-bang-thuc-don nvl-vung-bang">
+                <div class="enka-bang-cuon-thuc-don">
+                    <table class="enka-bang nvl-bang dt-bang-ncc" id="bang-ncc">
+                        <thead>
+                            <tr>
+                                <th class="cot-loai">Loại</th><th class="cot-ma">Mã nhà cung cấp</th><th class="cot-ten">Tên nhà cung cấp</th><th class="cot-nhom">Nhóm nhà cung cấp</th>
+                                <th class="cot-dia-chi">Địa chỉ</th><th class="cot-dt">Điện thoại</th><th class="cot-lien-he">Người liên hệ</th><th class="cot-ngung">Ngừng theo dõi</th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                <th><select aria-label="Lọc loại" data-loc-cot="0" data-ncc-loc-loai><option value="">Tất cả</option><option>@NhaCungCapUtil.ToChuc</option><option>@NhaCungCapUtil.CaNhan</option></select></th>
+                                <th><input type="search" aria-label="Lọc mã" data-loc-cot="1" /></th>
+                                <th><input type="search" aria-label="Lọc tên" data-loc-cot="2" /></th>
+                                <th><select aria-label="Lọc nhóm nhà cung cấp" data-loc-cot="3"><option value="">Tất cả</option>@foreach (var n in dsNhom) { <option>@n.Ten</option> }</select></th>
+                                <th><input type="search" aria-label="Lọc địa chỉ" data-loc-cot="4" /></th>
+                                <th><input type="search" aria-label="Lọc điện thoại" data-loc-cot="5" /></th>
+                                <th><input type="search" aria-label="Lọc người liên hệ" data-loc-cot="6" /></th>
+                                <th><select aria-label="Lọc ngừng theo dõi" data-loc-cot="7"><option value="">Tất cả</option><option selected>Không</option><option>Có</option></select></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var n in Model)
+                            {
+                                <tr data-id="@n.Id" tabindex="0" class="@(n.NgungTheoDoi ? "nvl-ngung" : "")">
+                                    <td class="cot-loai">@NhaCungCapUtil.TenLoai(n.LaCaNhan)</td>
+                                    <td class="cot-ma">@n.Ma</td>
+                                    <td class="cot-ten">@n.Ten</td>
+                                    <td class="cot-nhom">@(n.NhomNhaCungCapId is int ni ? tenNhom.GetValueOrDefault(ni) : "")</td>
+                                    <td class="cot-dia-chi" title="@n.DiaChi">@n.DiaChi</td>
+                                    <td class="cot-dt">@n.DienThoai</td>
+                                    <td class="cot-lien-he">@(string.Join(" ", new[] { n.XungHo, n.NguoiLienHe }.Where(x => !string.IsNullOrWhiteSpace(x))))</td>
+                                    <td class="cot-ngung" data-loc-gia-tri="@(n.NgungTheoDoi ? "Có" : "Không")"><input type="checkbox" disabled checked="@n.NgungTheoDoi" aria-label="Ngừng theo dõi" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="nvl-khong-ket-qua" hidden>@(Model.Count == 0 ? "Chưa có nhà cung cấp nào. Bấm Thêm hoặc Nhập khẩu để bắt đầu." : "Không có dòng phù hợp bộ lọc.")</p>
+                </div>
+            </div>
+            <footer data-ncc-phan-trang aria-label="Phân trang nhà cung cấp"></footer>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="du-lieu-ncc">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+<script type="application/json" id="danh-muc-ncc">@Html.Raw(JsonSerializer.Serialize(danhMuc))</script>
+@if (TempData["MoLaiNhaCungCap"] is string moLai) { <script type="application/json" id="mo-lai-ncc">@Html.Raw(moLai)</script> }
+@if (TempData["MoLaiThemNhaCungCap"] is string loaiThem) { <span hidden data-ncc-mo-lai-them="@loaiThem"></span> }
+
+<form id="form-xoa-ncc" asp-action="Xoa" method="post" hidden data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+</form>
+<form id="form-them-nhanh-dmk" asp-controller="DanhMucKho" asp-action="ThemNhanh" method="post" hidden>@Html.AntiForgeryToken()</form>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+@{
+    ViewData["NhapKhau"] = new NhapKhauCauHinh
+    {
+        IdPopup = "hop-nhap-ncc", Controller = "NhaCungCap", TenDoiTuong = "nhà cung cấp", TenMa = "mã nhà cung cấp",
+        GiaiThichCapNhat = "Ô có dữ liệu trong tệp thay giá trị cũ, ô để trống giữ nguyên thông tin đang có của nhà cung cấp.",
+        GiaiThichGhiDe = "Thay toàn bộ thông tin nhà cung cấp bằng dữ liệu trong tệp: ô để trống sẽ xóa giá trị cũ (trừ Tên).",
+        GiaiThichBoQua = "Không thay đổi nhà cung cấp đã có, chỉ thêm nhà cung cấp mới."
+    };
+    var cauHinhNcc = new PopUpCauHinh
+    {
+        Id = "hop-ncc", TieuDe = "Thêm nhà cung cấp", DuongDanNoiDung = "~/Views/NhaCungCap/Util/PopUp/_NoiDungNhaCungCap.cshtml",
+        LopCuaSo = "nvl-cua-so dt-cua-so", HoiCatKhiDong = true
+    };
+    var cauHinhNhap = new PopUpCauHinh
+    {
+        Id = "hop-nhap-ncc", TieuDe = "Nhập khẩu nhà cung cấp", DuongDanNoiDung = "~/Views/Shared/Util/NhapKhau/_NoiDungNhapKhau.cshtml", LopCuaSo = "ntd-cua-so"
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-ncc", TieuDe = "Hướng dẫn danh mục nhà cung cấp", DuongDanNoiDung = "~/Views/NhaCungCap/Util/PopUp/_NoiDungGiupNhaCungCap.cshtml", LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNcc" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhap" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/them-nhanh.js" asp-append-version="true"></script>
+    <script src="~/util/nhap-khau/nhap-khau.js" asp-append-version="true"></script>
+    <script src="~/util/nha-cung-cap/popup-ncc.js" asp-append-version="true"></script>
+    <script src="~/js/danh-muc-nha-cung-cap.js" asp-append-version="true"></script>
+}

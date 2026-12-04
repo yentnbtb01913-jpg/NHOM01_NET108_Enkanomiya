@@ -1,7 +1,10 @@
+@inject QuanLyNhaHangMVC.Data.NhaHangDbContext Csdl
 @{
+    // Chân trang dùng chung: thông tin nhà hàng + thiết lập Website khách hàng.
+    var chanTrang = await QuanLyNhaHangMVC.Util.Website.WebsiteUtil.LayChanTrangAsync(Csdl);
     var tieuDe = ViewData["Title"]?.ToString() ?? "Enkanomiya";
     var laTrangChu = string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
-    var soDienThoai = ViewData["DienThoaiNhaHang"]?.ToString();
+    var soDienThoai = ViewData["DienThoaiNhaHang"]?.ToString() ?? chanTrang.DienThoai;
     var coSoDienThoai = !string.IsNullOrWhiteSpace(soDienThoai);
     var soGoi = new string((soDienThoai ?? string.Empty).Where(char.IsDigit).ToArray());
     var duongDanDienThoai = coSoDienThoai && soGoi.Length > 0 ? $"tel:{soGoi}" : "/Khach#lien-he";
@@ -17,6 +20,7 @@
     <link rel="stylesheet" href="~/css/khach-hang.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/bieu-tuong/bieu-tuong.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/thong-bao/thong-bao.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/util/chan-trang-khach/chan-trang-khach.css" asp-append-version="true" />
 </head>
 <body class="khach-body @(laTrangChu ? "khach-trang-chu" : string.Empty)">
     <header class="khach-thanh-dau" data-thanh-dau>
@@ -30,6 +34,7 @@
         <partial name="~/Views/Shared/Util/ThongBao/_ThongBao.cshtml" />
         @RenderBody()
     </main>
+    <partial name="~/Views/Shared/Util/ChanTrangKhach/_ChanTrangKhach.cshtml" model="chanTrang" />
     <a class="khach-nut-lien-he" href="@duongDanDienThoai" aria-label="Gọi @nhanDienThoai">
         <span class="khach-so-dien-thoai">@nhanDienThoai</span>
         <svg class="khach-bieu-tuong-dien-thoai" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.7 5.1 6.5 6.5l2.2-2.2c.3-.3.8-.4 1.2-.3 1 .3 2 .5 3.1.5.7 0 1.2.5 1.2 1.2V20c0 .7-.5 1.2-1.2 1.2C10.5 21.2 2.8 13.5 2.8 4.4c0-.7.5-1.2 1.2-1.2h3.5c.7 0 1.2.5 1.2 1.2 0 1.1.2 2.1.5 3.1.1.4 0 .9-.3 1.2L6.6 10.8Z" /></svg>

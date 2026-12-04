@@ -1,0 +1,148 @@
+@model List<NguyenVatLieu>
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.KhoHang
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Nguyên vật liệu";
+    var dsNhom = (List<NhomNguyenVatLieu>)ViewBag.Nhom;
+    var dsKho = (List<Kho>)ViewBag.Kho;
+    var dsDonVi = (List<DonViTinh>)ViewBag.DonVi;
+    var chuyenDoi = (ILookup<int, DonViChuyenDoiNguyenLieu>)ViewBag.ChuyenDoi;
+    var phatSinh = (HashSet<int>)ViewBag.PhatSinh;
+    var dsNcc = (List<NhaCungCap>)ViewBag.NhaCungCap;
+    var nccCuaNvl = (ILookup<int, int>)ViewBag.NccCuaNvl;
+    var tenNhom = dsNhom.ToDictionary(x => x.Id, x => x.Ten);
+    var duLieu = Model.Select(n => new
+    {
+        id = n.Id, ma = n.Ma, ten = n.Ten, tinhChat = n.TinhChat, nhomId = n.NhomNguyenVatLieuId, donVi = n.DonVi, khoId = n.KhoNgamDinhId,
+        hanSuDung = n.HanSuDung, donViHanSuDung = n.DonViHanSuDung, tonToiThieu = n.TonToiThieu, ghiChu = n.GhiChu ?? "", ngungTheoDoi = n.NgungTheoDoi,
+        dongBo = n.MonAnId != null, phatSinh = phatSinh.Contains(n.Id),
+        chuyenDoi = chuyenDoi[n.Id].OrderBy(x => x.ThuTu).Select(x => new { donVi = x.DonVi, tyLe = x.TyLe, phepTinh = x.PhepTinh }),
+        ncc = nccCuaNvl[n.Id]
+    });
+    var danhMuc = new
+    {
+        nhom = dsNhom.Select(x => new { id = x.Id, ma = x.Ma, ten = x.Ten, ngung = x.NgungTheoDoi }),
+        kho = dsKho.Select(x => new { id = x.Id, ma = x.Ma, ten = x.Ten, ngung = x.NgungTheoDoi }),
+        donVi = dsDonVi.Select(x => new { id = x.Id, ten = x.Ten, ngung = x.NgungTheoDoi }),
+        ncc = dsNcc.Select(x => new { id = x.Id, ma = x.Ma, ten = x.Ten, dienThoai = x.DienThoai ?? "", diaChi = x.DiaChi ?? "", ngung = x.NgungTheoDoi })
+    };
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/doi-tac.css" asp-append-version="true" />
+
+@* Danh mục › Nguyên vật liệu kiểu CUKCUK: thanh nghiệp vụ, lọc theo cột, phân trang 100 dòng, popup Thêm/Sửa, nhập khẩu 3 bước. *@
+<div class="enka-quan-ly enka-thuc-don nvl" data-nvl-ma-goi-y="@ViewBag.MaGoiY">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Danh mục</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Nguyên vật liệu</strong>
+            </nav>
+            <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ nguyên vật liệu">
+                <button class="enka-nut-chinh" type="button" data-nvl-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+                <button type="button" data-nvl-nhan-ban disabled>
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="9" height="11" rx="1" /><path d="M6 5h6M6 8h6M2 5v9h8" /></svg>Nhân bản
+                </button>
+                <button type="button" data-nvl-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+                <button type="button" data-nvl-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+                <button type="button" data-nvl-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-nvl-nhap-khau>@BieuTuongUtil.Ve("upload") Nhập khẩu</button>
+                <a class="enka-nut-lien-ket" asp-action="XuatKhau" title="Xuất toàn bộ danh mục ra Excel đúng mẫu nhập khẩu">@BieuTuongUtil.Ve("file-down") Xuất khẩu</a>
+                <button type="button" data-mo-popup="hop-giup-nvl">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            </div>
+            <div class="panel enka-du-lieu enka-vung-bang-thuc-don nvl-vung-bang">
+                <div class="enka-bang-cuon-thuc-don">
+                    <table class="enka-bang nvl-bang" id="bang-nvl">
+                        <thead>
+                            <tr>
+                                <th class="cot-ma">Mã nguyên vật liệu</th><th class="cot-ten">Tên nguyên vật liệu</th><th class="cot-tinh-chat">Tính chất</th>
+                                <th class="cot-dvt">ĐVT chính</th><th class="cot-nhom">Nhóm nguyên vật liệu</th><th>Ghi chú</th><th class="cot-ngung">Ngừng theo dõi</th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                <th><input type="search" aria-label="Lọc mã" data-loc-cot="0" /></th>
+                                <th><input type="search" aria-label="Lọc tên" data-loc-cot="1" /></th>
+                                <th><select aria-label="Lọc tính chất" data-loc-cot="2"><option value="">Tất cả</option>@foreach (var t in NguyenVatLieuUtil.TatCaTinhChat) { <option>@t</option> }</select></th>
+                                <th><input type="search" aria-label="Lọc đơn vị tính" data-loc-cot="3" /></th>
+                                <th><input type="search" aria-label="Lọc nhóm" data-loc-cot="4" /></th>
+                                <th><input type="search" aria-label="Lọc ghi chú" data-loc-cot="5" /></th>
+                                <th><select aria-label="Lọc ngừng theo dõi" data-loc-cot="6"><option value="">Tất cả</option><option selected>Không</option><option>Có</option></select></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var n in Model)
+                            {
+                                <tr data-id="@n.Id" tabindex="0" class="@(n.NgungTheoDoi ? "nvl-ngung" : "")">
+                                    <td class="cot-ma">@n.Ma</td>
+                                    <td class="cot-ten">@n.Ten</td>
+                                    <td class="cot-tinh-chat" data-loc-gia-tri="@n.TinhChat">@n.TinhChat@if (n.MonAnId != null) { <span class="nvl-the-dong-bo" title="Đồng bộ từ Thực đơn">Thực đơn</span> }</td>
+                                    <td class="cot-dvt">@n.DonVi</td>
+                                    <td class="cot-nhom">@(n.NhomNguyenVatLieuId is int ni ? tenNhom.GetValueOrDefault(ni) : "")</td>
+                                    <td class="cot-ghi-chu" title="@n.GhiChu">@n.GhiChu</td>
+                                    <td class="cot-ngung" data-loc-gia-tri="@(n.NgungTheoDoi ? "Có" : "Không")"><input type="checkbox" disabled checked="@n.NgungTheoDoi" aria-label="Ngừng theo dõi" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="nvl-khong-ket-qua" hidden>@(Model.Count == 0 ? "Chưa có nguyên vật liệu nào. Bấm Thêm hoặc Nhập khẩu để bắt đầu." : "Không có dòng phù hợp bộ lọc.")</p>
+                </div>
+            </div>
+            <footer data-nvl-phan-trang aria-label="Phân trang nguyên vật liệu"></footer>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="du-lieu-nvl">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+<script type="application/json" id="danh-muc-nvl">@Html.Raw(JsonSerializer.Serialize(danhMuc))</script>
+@if (TempData["MoLaiNguyenVatLieu"] is string moLai) { <script type="application/json" id="mo-lai-nvl">@Html.Raw(moLai)</script> }
+@if (TempData["MoLaiThemNguyenVatLieu"] != null) { <span hidden data-nvl-mo-lai-them></span> }
+
+<form id="form-xoa-nvl" asp-action="Xoa" method="post" hidden data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+</form>
+<form id="form-them-nhanh-dmk" asp-controller="DanhMucKho" asp-action="ThemNhanh" method="post" hidden>@Html.AntiForgeryToken()</form>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+@{
+    var cauHinhNvl = new PopUpCauHinh
+    {
+        Id = "hop-nvl",
+        TieuDe = "Thêm nguyên vật liệu",
+        DuongDanNoiDung = "~/Views/NguyenVatLieu/Util/PopUp/_NoiDungNguyenVatLieu.cshtml",
+        LopCuaSo = "nvl-cua-so",
+        HoiCatKhiDong = true
+    };
+    var cauHinhNhap = new PopUpCauHinh
+    {
+        Id = "hop-nhap-nvl",
+        TieuDe = "Nhập khẩu nguyên vật liệu",
+        DuongDanNoiDung = "~/Views/NguyenVatLieu/Util/PopUp/_NoiDungNhapNguyenVatLieu.cshtml",
+        LopCuaSo = "ntd-cua-so"
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-nvl",
+        TieuDe = "Hướng dẫn danh mục nguyên vật liệu",
+        DuongDanNoiDung = "~/Views/NguyenVatLieu/Util/PopUp/_NoiDungGiupNguyenVatLieu.cshtml",
+        LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNvl" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhap" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+    <script src="~/js/nguyen-vat-lieu.js" asp-append-version="true"></script>
+    <script src="~/js/nhap-nguyen-vat-lieu.js" asp-append-version="true"></script>
+}

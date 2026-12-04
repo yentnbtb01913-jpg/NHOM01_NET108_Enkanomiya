@@ -21,7 +21,7 @@
             <div class="enka-thanh-cong-cu">
                 <button type="button" class="enka-nut enka-nut-chinh" data-tao-phieu="Nhập">Thêm phiếu nhập</button>
                 <button type="button" class="enka-nut" data-tao-phieu="Xuất">Thêm phiếu xuất</button>
-                <a class="enka-nut" asp-action="NguyenLieu">Danh mục nguyên liệu</a>
+                <a class="enka-nut" asp-controller="NguyenVatLieu" asp-action="Index">Danh mục nguyên liệu</a>
                 <form method="get" id="loc-phieu-kho"><input name="tim" value="@tim" placeholder="Mã phiếu hoặc nội dung" aria-label="Tìm phiếu kho" /><select name="loai" aria-label="Lọc loại phiếu"><option value="">Tất cả</option><option value="Nhập" selected="@(loai == "Nhập")">Nhập</option><option value="Xuất" selected="@(loai == "Xuất")">Xuất</option></select><label>Từ ngày <input name="tuNgay" type="date" aria-label="Từ ngày" /></label><label>Đến ngày <input name="denNgay" type="date" aria-label="Đến ngày" /></label><button type="submit">Lấy dữ liệu</button></form>
             </div>
             <div class="panel enka-du-lieu">

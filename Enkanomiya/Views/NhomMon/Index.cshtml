@@ -8,10 +8,12 @@
     // Dữ liệu từng nhóm cho JavaScript (mở popup Sửa, kiểm tra trùng trước khi gửi).
     var duLieu = Model.Select(x => new
     {
-        id = x.Id, maNhom = x.MaNhom, tenNhom = x.TenNhom, thuTu = x.ThuTu, ghiChu = x.GhiChu ?? "", soMon = x.SoMonDangBan
+        id = x.Id, maNhom = x.MaNhom, tenNhom = x.TenNhom, thuTu = x.ThuTu, ghiChu = x.GhiChu ?? "", soMon = x.SoMonDangBan,
+        tenTiengAnh = x.TenTiengAnh ?? "", anhBia = x.AnhBia ?? "", web = x.HienTrenWeb
     });
 }
 <link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/chon-anh/chon-anh.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/nhom-mon.css" asp-append-version="true" />
 
 @* Danh mục › Nhóm món: Quản lý thêm, sửa, xóa; nhân viên khác chỉ xem danh sách và chi tiết. *@
@@ -157,5 +159,6 @@
     <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
     <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
     <script src="~/util/thu-tu/thu-tu.js" asp-append-version="true"></script>
+    <script src="~/util/chon-anh/chon-anh.js" asp-append-version="true"></script>
     <script src="~/js/nhom-mon.js" asp-append-version="true"></script>
 }

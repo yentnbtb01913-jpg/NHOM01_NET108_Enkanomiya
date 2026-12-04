@@ -1,0 +1,161 @@
+@using QuanLyNhaHangMVC.Util
+@* Phiếu nhập hàng kiểu CUKCUK: thanh công cụ trên (Trước/Sau · Thêm · Sửa · Cất▾ · Xóa · Hoãn · In · Giúp · Đóng),
+   chọn Chưa thanh toán / Thanh toán ngay (Tiền mặt / Tiền gửi) và Nhận kèm hóa đơn; các thẻ Phiếu nhập · Phiếu chi · Hóa đơn;
+   lưới hàng hóa (Mã NVL chọn dạng bảng, kho, ĐVT, SL × Đơn giá = Thành tiền, hạn sử dụng); tài liệu đính kèm. *@
+<form data-mh-form novalidate data-canh-bao-thay-doi>
+    <div class="mh-thanh-cong-cu" role="toolbar" aria-label="Thao tác phiếu nhập">
+        <button type="button" class="qt-nut" data-mhp-truoc title="Phiếu trước">@BieuTuongUtil.Ve("chevron-left") Trước</button>
+        <button type="button" class="qt-nut" data-mhp-sau title="Phiếu sau">Sau @BieuTuongUtil.Ve("chevron-right")</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-mhp-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+        <button type="button" class="qt-nut" data-mhp-sua>@BieuTuongUtil.Ve("pencil") Sửa</button>
+        <span class="mh-cat">
+            <button type="submit" class="qt-nut qt-nut-chinh" data-mhp-cat data-nut-cat value="false">@BieuTuongUtil.Ve("save") Cất</button>
+            <details class="mh-cat-menu" data-mhp-cat-menu>
+                <summary class="qt-nut" aria-label="Lựa chọn cất">@BieuTuongUtil.Ve("chevron-down", "nho")</summary>
+                <div class="qt-menu">
+                    <button type="submit" value="false" data-mhp-cat-chon>@BieuTuongUtil.Ve("save") Cất</button>
+                    <button type="submit" value="true" data-mhp-cat-chon>@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+                </div>
+            </details>
+        </span>
+        <button type="button" class="qt-nut" data-mhp-xoa>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+        <button type="button" class="qt-nut" data-mhp-hoan title="Bỏ các thay đổi chưa cất">@BieuTuongUtil.Ve("undo-2") Hoãn</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-mhp-in>@BieuTuongUtil.Ve("printer") In</button>
+        <button type="button" class="qt-nut" data-mo-popup="hop-giup-mua-hang">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <button type="button" class="qt-nut" data-dong-popup="hop-phieu-nhap">@BieuTuongUtil.Ve("circle-x") Đóng</button>
+    </div>
+    <div class="enka-popup-than qtp-than mh-than">
+        <div class="mh-chon">
+            <div class="mh-hinh-thuc" role="radiogroup" aria-label="Hình thức thanh toán">
+                <label><input type="radio" name="hinhThuc" value="Ghi nợ" checked /> Chưa thanh toán</label>
+                <label><input type="radio" name="hinhThuc" value="Thanh toán ngay" /> Thanh toán ngay</label>
+            </div>
+            <div class="mh-quy" role="radiogroup" aria-label="Thanh toán bằng" data-mhp-chi-ttn>
+                <label><input type="radio" name="quy" value="TienMat" checked /> Tiền mặt</label>
+                <label><input type="radio" name="quy" value="TienGui" /> Tiền gửi</label>
+            </div>
+            <label class="mh-hoa-don-chon"><input type="checkbox" name="nhanKemHoaDon" value="true" /> Nhận kèm hóa đơn</label>
+        </div>
+
+        <div class="mh-the" role="tablist">
+            <button type="button" role="tab" class="dang-chon" data-mhp-the="nhap">Phiếu nhập</button>
+            <button type="button" role="tab" data-mhp-the="chi" data-mhp-chi-ttn><span data-mhp-ten-chi>Phiếu chi</span></button>
+            <button type="button" role="tab" data-mhp-the="hoa-don" data-mhp-chi-hd>Hóa đơn</button>
+        </div>
+
+        @* Thẻ Phiếu nhập *@
+        <div class="qtp-khung mh-khung" data-mhp-trang="nhap">
+            <fieldset class="qtp-nhom">
+                <legend>Thông tin chung</legend>
+                <div class="qtp-luoi-truong">
+                    <label class="qtp-nhan" for="mhp-ncc">Nhà cung cấp <b class="enka-bat-buoc" data-mhp-bb-ncc>(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Gõ mã hoặc tên để chọn. Bấm + để thêm nhà cung cấp mới ngay tại đây. Chưa thanh toán (ghi nợ) bắt buộc có nhà cung cấp.">?</span></label>
+                    <div class="qtp-o mh-ncc">
+                        <input id="mhp-ncc" data-mhp-ncc-ma placeholder="Mã nhà cung cấp" maxlength="30" />
+                        <input type="text" readonly tabindex="-1" data-mhp-ncc-ten aria-label="Tên nhà cung cấp" />
+                        <button type="button" class="nvl-nut-them-nhanh" data-mhp-them-ncc title="Thêm nhà cung cấp" aria-label="Thêm nhà cung cấp">@BieuTuongUtil.Ve("plus")</button>
+                    </div>
+                    <p class="mh-canh-bao" data-mhp-canh-bao-ncc hidden></p>
+
+                    <label class="qtp-nhan" for="mhp-nguoi-giao">Người giao hàng</label>
+                    <div class="qtp-o"><input id="mhp-nguoi-giao" name="nguoiGiao" maxlength="100" /></div>
+
+                    <label class="qtp-nhan" for="mhp-dien-giai">Diễn giải</label>
+                    <div class="qtp-o"><input id="mhp-dien-giai" name="dienGiai" maxlength="500" /></div>
+
+                    <label class="qtp-nhan" for="mhp-nv-mua">NV mua hàng
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Mặc định là người đang đăng nhập. Người lập phiếu luôn được lưu riêng.">?</span></label>
+                    <div class="qtp-o"><select id="mhp-nv-mua" name="nvMuaHangId"></select></div>
+
+                    <label class="qtp-nhan" for="mhp-tham-chieu">Tham chiếu</label>
+                    <div class="qtp-o"><input id="mhp-tham-chieu" name="thamChieu" maxlength="100" placeholder="VD số đơn đặt hàng, số báo giá" /></div>
+                </div>
+            </fieldset>
+            <fieldset class="qtp-nhom">
+                <legend>Chứng từ</legend>
+                <div class="qtp-luoi-truong qtp-luoi-hep">
+                    <label class="qtp-nhan" for="mhp-ngay">Ngày nhập <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="mhp-ngay" name="ngay" type="date" required /></div>
+                    <label class="qtp-nhan" for="mhp-so">Số phiếu nhập <b class="enka-bat-buoc">(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Số theo Thiết lập hệ thống › Quy tắc đánh số (Phiếu nhập kho). Phiếu nhập kho tự sinh dùng cùng số này.">?</span></label>
+                    <div class="qtp-o"><input id="mhp-so" name="soPhieu" maxlength="20" required /></div>
+                </div>
+                <p class="qtp-nguoi-lap" data-mhp-nguoi-lap hidden></p>
+            </fieldset>
+        </div>
+
+        @* Thẻ Phiếu chi (chỉ khi Thanh toán ngay) *@
+        <div class="qtp-khung mh-khung" data-mhp-trang="chi" hidden>
+            <fieldset class="qtp-nhom">
+                <legend>Thông tin chung</legend>
+                <div class="qtp-luoi-truong">
+                    <span class="qtp-nhan">Đối tượng</span>
+                    <div class="qtp-o"><input type="text" readonly tabindex="-1" data-mhp-chi-doi-tuong aria-label="Đối tượng (nhà cung cấp)" /></div>
+                    <label class="qtp-nhan" for="mhp-nguoi-nhan">Người nhận</label>
+                    <div class="qtp-o"><input id="mhp-nguoi-nhan" name="nguoiNhan" maxlength="120" /></div>
+                    <span class="qtp-nhan">Địa chỉ</span>
+                    <div class="qtp-o"><input type="text" readonly tabindex="-1" data-mhp-chi-dia-chi aria-label="Địa chỉ nhà cung cấp" /></div>
+                    <label class="qtp-nhan" for="mhp-ly-do-chi">Lý do chi <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="mhp-ly-do-chi" name="lyDoChi" maxlength="250" /></div>
+                    <label class="qtp-nhan" for="mhp-tai-khoan" data-mhp-chi-tg>Tài khoản chi <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o" data-mhp-chi-tg><select id="mhp-tai-khoan" name="theId"></select></div>
+                </div>
+            </fieldset>
+            <fieldset class="qtp-nhom">
+                <legend>Chứng từ</legend>
+                <div class="qtp-luoi-truong qtp-luoi-hep">
+                    <span class="qtp-nhan">Ngày chi</span>
+                    <div class="qtp-o"><input type="date" readonly tabindex="-1" data-mhp-ngay-chi aria-label="Ngày chi (theo ngày nhập)" /></div>
+                    <label class="qtp-nhan" for="mhp-so-chi"><span data-mhp-nhan-so-chi>Số phiếu chi</span> <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="mhp-so-chi" name="soChi" maxlength="20" /></div>
+                </div>
+                <p class="mh-ghi-chu-nho">Mục chi: Chi mua hàng. Phiếu chi xem ở Quỹ tiền, sửa / xóa tại phiếu nhập này.</p>
+            </fieldset>
+        </div>
+
+        @* Thẻ Hóa đơn (chỉ khi Nhận kèm hóa đơn) *@
+        <div class="mh-khung-hd" data-mhp-trang="hoa-don" hidden>
+            <fieldset class="qtp-nhom">
+                <legend>Hóa đơn của nhà cung cấp</legend>
+                <div class="mh-luoi-hd">
+                    <label class="qtp-nhan" for="mhp-ky-hieu">Ký hiệu HĐ</label>
+                    <div class="qtp-o"><input id="mhp-ky-hieu" name="kyHieuHoaDon" maxlength="20" placeholder="VD 1C26TAA" /></div>
+                    <label class="qtp-nhan" for="mhp-so-hd">Số HĐ <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="mhp-so-hd" name="soHoaDon" maxlength="20" /></div>
+                    <label class="qtp-nhan" for="mhp-ngay-hd">Ngày HĐ <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o"><input id="mhp-ngay-hd" name="ngayHoaDon" type="date" /></div>
+                </div>
+            </fieldset>
+        </div>
+
+        <div class="qtp-the"><span class="dang-chon">Hàng tiền</span></div>
+        <div class="qtp-luoi mh-luoi">
+            <table>
+                <thead><tr>
+                    <th class="cot-stt">#</th><th class="mh-c-ma">Mã NVL <b class="enka-bat-buoc">(*)</b></th><th class="mh-c-ten">Tên nguyên vật liệu</th>
+                    <th class="mh-c-kho">Kho <b class="enka-bat-buoc">(*)</b></th><th class="mh-c-dvt">ĐVT</th>
+                    <th class="mh-c-so">Số lượng <b class="enka-bat-buoc">(*)</b></th><th class="mh-c-so">Đơn giá</th><th class="mh-c-tien">Thành tiền</th>
+                    <th class="mh-c-hsd">Hạn sử dụng</th><th class="mh-c-gc">Ghi chú</th><th class="cot-x"></th>
+                </tr></thead>
+                <tbody data-mhp-dong></tbody>
+                <tfoot><tr><td></td><td colspan="4" data-mhp-dem></td><td class="mh-c-so" data-mhp-tong-sl></td><td></td><td class="mh-c-tien" data-mhp-tong>0</td><td colspan="3"></td></tr></tfoot>
+            </table>
+        </div>
+        <div class="qtp-nut-dong">
+            <button type="button" class="enka-nut" data-mhp-them-dong>@BieuTuongUtil.Ve("plus") Thêm dòng</button>
+            <button type="button" class="enka-nut" data-mhp-xoa-dong disabled>@BieuTuongUtil.Ve("x") Xóa dòng</button>
+            <span class="mh-goi-y-nho">Enter ở ô cuối của dòng cuối để thêm dòng mới.</span>
+        </div>
+
+        <fieldset class="qtp-nhom mh-tep">
+            <legend>Tài liệu đính kèm</legend>
+            <ul class="mh-ds-tep" data-mhp-ds-tep></ul>
+            <label class="enka-nut mh-chon-tep" data-mhp-chon-tep>@BieuTuongUtil.Ve("upload") Chọn tệp
+                <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-mhp-tep hidden /></label>
+            <span class="mh-goi-y-nho">Ảnh JPG, PNG, WEBP hoặc PDF; tối đa 5 tệp, mỗi tệp dưới 5 MB.</span>
+        </fieldset>
+        <p class="qtp-chu-y" data-mhp-chu-y hidden></p>
+    </div>
+</form>

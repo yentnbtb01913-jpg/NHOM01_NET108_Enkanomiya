@@ -1,0 +1,145 @@
+@model List<HoaDon>
+@using System.Globalization
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Controllers
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Hóa đơn";
+    DateTime tu = ViewBag.TuNgay;
+    DateTime den = ViewBag.DenNgay;
+    var nguoiHuy = (Dictionary<int, string>)ViewBag.NguoiHuy;
+    var banGhep = (Dictionary<int, List<BanAn>>)ViewBag.BanGhep;
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+    string Tien(decimal x) => x.ToString("N0", vn);
+    string SoHd(HoaDon h) => "HD" + h.Id.ToString("D6");
+    string Ban(HoaDon h) => h.DonHang.MangVe ? "Mang về" : h.DonHang.BanAn == null ? "" :
+        $"Bàn {GhepOrderUtil.NoiSoBan(h.DonHang, banGhep)}" + (h.DonHang.BanAn.KhuVucLienKet?.Ten ?? h.DonHang.BanAn.KhuVuc) switch { var k when string.IsNullOrWhiteSpace(k) => "", var k => $" · {k}" };
+    var daTT = Model.Where(x => x.TrangThai == "Đã thanh toán").ToList();
+    var daHuy = Model.Where(x => x.TrangThai == HoaDonController.DaHuy).ToList();
+    var dsTrangThai = Model.Select(x => x.TrangThai).Distinct().OrderBy(x => x).ToList();
+    var dsPhuongThuc = Model.Select(x => x.PhuongThuc ?? "").Where(x => x.Length > 0).Distinct().OrderBy(x => x).ToList();
+    // Dữ liệu cho popup chi tiết (vẽ ở trình duyệt, không phải gọi lại máy chủ).
+    var duLieu = Model.Select(h => new
+    {
+        id = h.Id, so = SoHd(h), donId = h.DonHangId, order = h.DonHang.Ma, ban = Ban(h), soNguoi = h.DonHang.SoNguoi,
+        lapLuc = h.LapLuc.ToString("dd/MM/yyyy HH:mm"), taoDon = h.DonHang.TaoLuc.ToString("dd/MM/yyyy HH:mm"),
+        nhanVien = h.DonHang.NhanVien?.HoTen ?? "", khach = h.DonHang.KhachHang?.Ten ?? "Khách lẻ",
+        tienHang = h.TienHang, giamGia = h.GiamGia + h.TienGiamTay, phiDichVu = h.PhiDichVu, thue = h.Thue, tienCoc = h.TienCoc,
+        phaiThu = h.PhaiThu, daThu = h.DaThu, phuongThuc = h.PhuongThuc ?? "", trangThai = h.TrangThai,
+        lyDoHuy = h.LyDoHuy ?? "", huyLuc = h.HuyLuc?.ToString("dd/MM/yyyy HH:mm") ?? "",
+        nguoiHuy = h.NguoiHuyId is int n ? nguoiHuy.GetValueOrDefault(n, "") : "",
+        mon = h.DonHang.ChiTiets.Where(c => c.TrangThai != "Đã hủy" && c.SoLuongTinhTien > 0).OrderBy(c => c.Id).Select(c => new
+        {
+            ten = c.MonAn?.Ten ?? "", donVi = c.MonAn?.DonVi ?? "", soLuong = c.SoLuongTinhTien, donGia = c.DonGia, thanhTien = c.ThanhTien, ghiChu = c.GhiChu ?? ""
+        })
+    });
+    var cauHinhChiTiet = new PopUpCauHinh { Id = "hop-chi-tiet-hd", TieuDe = "Chi tiết hóa đơn", DuongDanNoiDung = "~/Views/HoaDon/Util/PopUp/_NoiDungChiTietHoaDon.cshtml", LopCuaSo = "nvl-cua-so hd-cua-so" };
+    var cauHinhHuy = new PopUpCauHinh { Id = "hop-huy-hd", TieuDe = "Hủy hóa đơn", DuongDanNoiDung = "~/Views/HoaDon/Util/PopUp/_NoiDungHuyHoaDon.cshtml", LopCuaSo = "nho" };
+    var cauHinhGiup = new PopUpCauHinh { Id = "hop-giup-hd", TieuDe = "Hướng dẫn quản lý hóa đơn", DuongDanNoiDung = "~/Views/HoaDon/Util/PopUp/_NoiDungGiupHoaDon.cshtml", LopCuaSo = "nho" };
+}
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/hoa-don.css" asp-append-version="true" />
+
+@* Lab 6 – Bài 1: Quản lý bán hàng › Hóa đơn (kiểu CUKCUK): lọc theo khoảng ngày + từng cột, xem chi tiết, hủy hóa đơn có lý do. *@
+<div class="enka-quan-ly enka-thuc-don nvl hd-trang">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Quản lý bán hàng</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Hóa đơn</strong>
+            </nav>
+            <form method="get" asp-action="Index" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don hd-thanh-cong-cu" role="toolbar" aria-label="Nghiệp vụ hóa đơn" data-hd-loc>
+                <label class="hd-o-ngay"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" required /></label>
+                <label class="hd-o-ngay"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" required /></label>
+                <button type="submit" title="Lấy hóa đơn trong khoảng ngày đã chọn">@BieuTuongUtil.Ve("funnel") Lọc</button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-hd-xem disabled>@BieuTuongUtil.Ve("scroll-text") Xem chi tiết</button>
+                <button type="button" data-hd-in disabled>@BieuTuongUtil.Ve("printer") In hóa đơn</button>
+                <button type="button" data-hd-huy disabled>@BieuTuongUtil.Ve("file-x") Hủy hóa đơn</button>
+                <button type="button" data-hd-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-mo-popup="hop-giup-hd">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            </form>
+
+            <div class="hd-tom-tat" role="group" aria-label="Tổng hợp hóa đơn trong kỳ">
+                <div><span>Hóa đơn đã thanh toán</span><strong>@daTT.Count.ToString("N0", vn)</strong></div>
+                <div><span>Doanh thu (phải thu)</span><strong>@Tien(daTT.Sum(x => x.PhaiThu)) đ</strong></div>
+                <div><span>Đã thu</span><strong>@Tien(daTT.Sum(x => x.DaThu)) đ</strong></div>
+                <div class="hd-o-huy"><span>Hóa đơn đã hủy</span><strong>@daHuy.Count.ToString("N0", vn)</strong><small>@Tien(daHuy.Sum(x => x.PhaiThu)) đ</small></div>
+            </div>
+
+            <div class="panel enka-du-lieu enka-vung-bang-thuc-don nvl-vung-bang">
+                <div class="enka-bang-cuon-thuc-don">
+                    <table class="enka-bang nvl-bang hd-bang" id="bang-hd">
+                        <thead>
+                            <tr>
+                                <th class="cot-ngay">Ngày lập</th><th class="cot-so-hd">Số hóa đơn</th><th class="cot-order">Order</th><th class="cot-ban">Bàn / Khu vực</th>
+                                <th class="cot-nv">NV tạo đơn</th><th class="cot-khach">Khách hàng</th><th class="cot-tien">Tiền hàng</th><th class="cot-tien">Giảm giá</th>
+                                <th class="cot-tien">Phải thu</th><th class="cot-tien">Đã thu</th><th class="cot-pt">Thanh toán</th><th class="cot-tt">Trạng thái</th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                <th><input type="search" aria-label="Lọc ngày lập" data-loc-cot="0" /></th>
+                                <th><input type="search" aria-label="Lọc số hóa đơn" data-loc-cot="1" /></th>
+                                <th><input type="search" aria-label="Lọc order" data-loc-cot="2" /></th>
+                                <th><input type="search" aria-label="Lọc bàn" data-loc-cot="3" /></th>
+                                <th><input type="search" aria-label="Lọc nhân viên" data-loc-cot="4" /></th>
+                                <th><input type="search" aria-label="Lọc khách hàng" data-loc-cot="5" /></th>
+                                <th></th><th></th>
+                                <th><input type="search" aria-label="Lọc phải thu" data-loc-cot="8" /></th>
+                                <th></th>
+                                <th><select aria-label="Lọc phương thức" data-loc-cot="10"><option value="">Tất cả</option>@foreach (var p in dsPhuongThuc) { <option>@p</option> }</select></th>
+                                <th><select aria-label="Lọc trạng thái" data-loc-cot="11"><option value="">Tất cả</option>@foreach (var t in dsTrangThai) { <option>@t</option> }</select></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var h in Model)
+                            {
+                                <tr data-id="@h.Id" tabindex="0" class="@(h.TrangThai == HoaDonController.DaHuy ? "hd-dong-huy" : "")">
+                                    <td class="cot-ngay">@h.LapLuc.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="cot-so-hd">@SoHd(h)</td>
+                                    <td class="cot-order">@h.DonHang.Ma</td>
+                                    <td class="cot-ban">@Ban(h)</td>
+                                    <td class="cot-nv">@h.DonHang.NhanVien?.HoTen</td>
+                                    <td class="cot-khach">@(h.DonHang.KhachHang?.Ten ?? "Khách lẻ")</td>
+                                    <td class="cot-tien">@Tien(h.TienHang)</td>
+                                    <td class="cot-tien">@Tien(h.GiamGia + h.TienGiamTay)</td>
+                                    <td class="cot-tien"><b>@Tien(h.PhaiThu)</b></td>
+                                    <td class="cot-tien">@Tien(h.DaThu)</td>
+                                    <td class="cot-pt">@h.PhuongThuc</td>
+                                    <td class="cot-tt"><span class="hd-nhan @(h.TrangThai switch { "Đã thanh toán" => "hd-nhan-xong", HoaDonController.DaHuy => "hd-nhan-huy", _ => "hd-nhan-cho" })">@h.TrangThai</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="nvl-khong-ket-qua" hidden>@(Model.Count == 0 ? "Không có hóa đơn nào trong khoảng ngày đã chọn." : "Không có hóa đơn phù hợp bộ lọc.")</p>
+                </div>
+            </div>
+            <footer data-hd-phan-trang aria-label="Phân trang hóa đơn"></footer>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="du-lieu-hd">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+
+<form id="form-huy-hd" asp-action="Huy" method="post" hidden data-confirm="">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <input type="hidden" name="lyDo" value="" />
+    <input type="hidden" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" />
+    <input type="hidden" name="denNgay" value="@den.ToString("yyyy-MM-dd")" />
+</form>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhChiTiet" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhHuy" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+    <script src="~/js/hoa-don.js" asp-append-version="true"></script>
+}

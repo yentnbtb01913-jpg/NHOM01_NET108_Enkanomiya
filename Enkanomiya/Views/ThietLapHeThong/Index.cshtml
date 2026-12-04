@@ -1,0 +1,87 @@
+@model ThietLapHeThongTrang
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Thiết lập hệ thống · Thiết lập chung";
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/dia-chi/dia-chi.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/thiet-lap-he-thong.css" asp-append-version="true" />
+
+@* Thiết lập hệ thống › Thiết lập chung (giống CUKCUK): các thẻ chuyển bằng đường dẫn ?tab=... *@
+<div class="enka-quan-ly enka-thuc-don tlh" data-tlh-tab="@Model.Tab">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Thiết lập hệ thống</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Thiết lập chung</strong>
+            </nav>
+            <partial name="_TheThietLap" model="Model.Tab" />
+
+            @switch (Model.Tab)
+            {
+                case "muc-thu-chi":
+                    <partial name="_MucThuChi" model="Model" />
+                    break;
+                case "mua-ban-hang":
+                    <partial name="_MuaBanHang" model="Model" />
+                    break;
+                case "danh-so":
+                    <partial name="_DanhSo" model="Model" />
+                    break;
+                case "thong-tin-chung":
+                    <partial name="_ThongTinChung" model="Model" />
+                    break;
+                default:
+                    <section class="tlh-noi-dung tlh-dang-lam"><p>Phần này đang được hoàn thiện.</p></section>
+                    break;
+            }
+        </div>
+    </div>
+</div>
+
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+
+@if (Model.Tab == "muc-thu-chi")
+{
+    <form id="form-xoa-muc-thu-chi" asp-action="XoaMucThuChi" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+    <form id="form-trang-thai-muc-thu-chi" asp-action="DoiTrangThaiMucThuChi" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+    var cauHinhMuc = new PopUpCauHinh
+    {
+        Id = "hop-muc-thu-chi",
+        TieuDe = "Thêm mục thu/chi",
+        DuongDanNoiDung = "~/Views/ThietLapHeThong/Util/PopUp/_NoiDungMucThuChi.cshtml",
+        LopCuaSo = "tlh-cua-so",
+        CanhBaoKhiDong = true
+    };
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhMuc" />
+}
+@{
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-thiet-lap",
+        TieuDe = "Hướng dẫn Thiết lập chung",
+        DuongDanNoiDung = "~/Views/ThietLapHeThong/Util/PopUp/_NoiDungGiupThietLap.cshtml",
+        LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/dia-chi/dia-chi.js" asp-append-version="true"></script>
+    <script src="~/js/thiet-lap-he-thong.js" asp-append-version="true"></script>
+}

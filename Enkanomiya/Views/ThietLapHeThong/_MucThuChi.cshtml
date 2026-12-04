@@ -1,0 +1,72 @@
+@model ThietLapHeThongTrang
+@using System.Text.Json
+@{
+    var duLieu = Model.DsMuc.Select(x => new { id = x.Id, ma = x.Ma, ten = x.Ten, loai = x.Loai, dienGiai = x.DienGiai ?? "", dangDung = x.DangDung,
+        soLanDung = Model.SoLanDungMuc.GetValueOrDefault(x.Id), macDinh = x.Ma is QuanLyNhaHangMVC.Util.HeThong.MucThuChiUtil.MaChiKhac or QuanLyNhaHangMVC.Util.HeThong.MucThuChiUtil.MaThuKhac });
+}
+@* Mục thu/chi: phân loại khoản thu/chi trên phiếu quỹ để báo cáo theo mục (tiền điện, tiền nước, thuê mặt bằng...). *@
+<section class="tlh-noi-dung tlh-muc">
+    <div class="tlh-dau-muc">
+        <p>Mục thu/chi dùng ở cột <strong>Mục thu/chi</strong> của phiếu thu, phiếu chi (Quỹ tiền) để thống kê tiền đã chi cho từng việc.
+            <span class="enka-goi-y" tabindex="0" data-goi-y="Mục đã dùng trên phiếu thì không xóa được, chỉ Ngừng dùng (phiếu cũ vẫn giữ). Chi khác (CK) và Thu khác (TK) là mục mặc định của hệ thống.">?</span></p>
+    </div>
+    <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ mục thu/chi">
+        <button class="enka-nut-chinh" type="button" data-tlh-them>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" /></svg>Thêm
+        </button>
+        <button type="button" data-tlh-sua disabled>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-4 7-7 3 3-7 7-4 1zM10 3l3 3" /></svg>Sửa
+        </button>
+        <button type="button" data-tlh-trang-thai disabled>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M4 12L12 4" /></svg><span data-tlh-chu-trang-thai>Ngừng dùng</span>
+        </button>
+        <button type="button" data-tlh-xoa disabled>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l1 9h4l1-9M7 8v3M9 8v3" /></svg>Xóa
+        </button>
+        <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+        <button type="button" data-tlh-nap>
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
+        </button>
+        <button type="button" data-mo-popup="hop-giup-thiet-lap">
+            <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 013.5.5c0 1.4-1.8 1.5-1.8 3M8 12h.01" /></svg>Giúp
+        </button>
+    </div>
+    <div class="panel enka-du-lieu enka-vung-bang-thuc-don tlh-vung-bang">
+        <div class="enka-bang-cuon-thuc-don">
+            <table class="enka-bang tlh-bang" id="bang-muc-thu-chi">
+                <thead>
+                    <tr><th class="cot-ma">Mã</th><th>Tên mục thu/chi</th><th class="cot-loai">Loại</th><th>Diễn giải</th><th class="cot-so">Số lần dùng</th><th class="cot-tt">Trạng thái</th></tr>
+                    <tr class="enka-hang-loc">
+                        <th><input type="search" aria-label="Lọc mã" data-tlh-loc="0" /></th>
+                        <th><input type="search" aria-label="Lọc tên" data-tlh-loc="1" /></th>
+                        <th><select data-tlh-loc="2" aria-label="Lọc loại"><option value="">Tất cả</option><option>Chi</option><option>Thu</option></select></th>
+                        <th><input type="search" aria-label="Lọc diễn giải" data-tlh-loc="3" /></th>
+                        <th><input type="search" aria-label="Lọc số lần dùng" data-tlh-loc="4" /></th>
+                        <th><select data-tlh-loc="5" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option>Đang dùng</option><option>Ngừng dùng</option></select></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model.DsMuc)
+                    {
+                        <tr data-tlh-id="@m.Id" tabindex="0" class="@(m.DangDung ? "" : "tlh-ngung")">
+                            <td class="cot-ma">@m.Ma</td><td>@m.Ten</td><td class="cot-loai">@m.Loai</td><td>@m.DienGiai</td>
+                            <td class="cot-so">@Model.SoLanDungMuc.GetValueOrDefault(m.Id)</td>
+                            <td class="cot-tt" data-loc-gia-tri="@(m.DangDung ? "Đang dùng" : "Ngừng dùng")"><span class="tlh-nhan @(m.DangDung ? "dung" : "ngung")">@(m.DangDung ? "Đang dùng" : "Ngừng dùng")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="tlh-khong-ket-qua" @(Model.DsMuc.Count == 0 ? null : "hidden")>@(Model.DsMuc.Count == 0 ? "Chưa có mục thu/chi nào." : "Không có dòng phù hợp bộ lọc.")</p>
+        </div>
+    </div>
+    <footer data-tlh-phan-trang aria-label="Phân trang mục thu/chi"></footer>
+    <script type="application/json" id="du-lieu-muc-thu-chi">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+    @if (TempData["MoLaiMucThuChi"] is string moLai)
+    {
+        <script type="application/json" id="mo-lai-muc-thu-chi">@Html.Raw(moLai)</script>
+    }
+    @if (TempData["MoLaiThemMucThuChi"] != null)
+    {
+        <span hidden data-tlh-mo-lai-them></span>
+    }
+</section>

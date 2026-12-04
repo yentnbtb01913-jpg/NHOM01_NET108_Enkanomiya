@@ -1,0 +1,11 @@
+@model string
+@using QuanLyNhaHangMVC.Util
+@* Đầu khối thiết lập: tiêu đề + Sửa | Cất | Hoãn (CUKCUK). *@
+<div class="tlh-khoi-dau">
+    <h2>@Model</h2>
+    <span class="tlh-khoi-nut">
+        <button type="button" data-tlh-khoi-sua>@BieuTuongUtil.Ve("pencil") Sửa</button>
+        <button type="submit" data-tlh-khoi-cat disabled>@BieuTuongUtil.Ve("save") Cất</button>
+        <button type="button" data-tlh-khoi-hoan disabled>@BieuTuongUtil.Ve("rotate-cw") Hoãn</button>
+    </span>
+</div>

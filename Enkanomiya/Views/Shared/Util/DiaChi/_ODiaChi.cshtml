@@ -1,0 +1,14 @@
+@model QuanLyNhaHangMVC.Util.DiaChi.ODiaChiCauHinh
+@* Ô địa chỉ 2 cấp dùng chung (cần ~/util/dia-chi/dia-chi.js và .css): Tỉnh/TP → Phường/Xã → Số nhà, đường phố. *@
+<div class="enka-dia-chi" data-dia-chi data-ma-tinh="@Model.MaTinh" data-giu-xa="@Model.MaXa"
+     data-url-tinh="@Url.Action("Tinh", "DiaChi")" data-url-xa="@Url.Action("PhuongXa", "DiaChi")">
+    <select id="@(Model.IdGoc)-tinh" name="@(Model.TienTo)MaTinh" data-dc-tinh aria-label="Tỉnh/Thành phố"><option value="">-- Tỉnh/Thành phố --</option></select>
+    <div class="enka-dc-xa">
+        <input id="@(Model.IdGoc)-xa" type="text" data-dc-xa-chu value="@Model.TenXa" placeholder="Phường/Xã (gõ để tìm)" autocomplete="off"
+               role="combobox" aria-expanded="false" aria-autocomplete="list" aria-label="Phường/Xã" maxlength="100" />
+        <input type="hidden" name="@(Model.TienTo)MaXa" value="@Model.MaXa" data-dc-xa />
+        <ul class="enka-dc-ds" role="listbox" data-dc-ds hidden></ul>
+    </div>
+    <input id="@(Model.IdGoc)-duong" type="text" name="@(Model.TienTo)DuongPho" value="@Model.DuongPho" data-dc-duong maxlength="200"
+           placeholder="Số nhà, đường phố" autocomplete="off" aria-label="Số nhà, đường phố" />
+</div>

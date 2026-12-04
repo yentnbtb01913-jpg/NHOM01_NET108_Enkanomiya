@@ -1,0 +1,12 @@
+@{ var ch = (QuanLyNhaHangMVC.Controllers.DanhMucKhoController.CauHinhDanhMuc)ViewBag.CauHinh; }
+<div class="enka-popup-than nvl-giup">
+    <p>@ch.GiaiThich</p>
+    <ul>
+        <li>Bấm <b>Thêm</b> để tạo mới; chọn một dòng rồi bấm <b>Sửa</b> (hoặc nháy đúp) để sửa.</li>
+        @if (ch.CoMa) { <li>Mã không được trùng. Hệ thống gợi ý mã tiếp theo, có thể sửa lại.</li> }
+        <li>Đang được @ch.DoiTuongDem sử dụng thì không xóa được, chỉ chọn <b>Ngừng theo dõi</b>; dữ liệu cũ vẫn giữ.</li>
+        @if (ch.Loai == "nhom-kh") { <li>Nhóm mã <b>VIP</b> (Khách VIP) là nhóm hệ thống: không đổi mã, không xóa. Khách thuộc nhóm này được Thu ngân hiện nhãn VIP.</li> }
+        @if (ch.Loai == "don-vi") { <li>Đổi tên đơn vị thì nguyên vật liệu, đơn vị chuyển đổi và định lượng đang dùng tên cũ được đổi theo.</li> }
+        <li>Ô lọc ở đầu cột lọc ngay khi gõ, không phân biệt dấu. Cột Ngừng theo dõi mặc định chỉ hiện dòng đang theo dõi.</li>
+    </ul>
+</div>

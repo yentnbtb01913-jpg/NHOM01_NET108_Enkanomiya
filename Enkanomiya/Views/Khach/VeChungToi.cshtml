@@ -3,12 +3,9 @@
     Layout = "_BoCucKhach";
     ViewData["Title"] = "Về chúng tôi | Enkanomiya";
     var tenNhaHang = string.IsNullOrWhiteSpace(Model.Ten) ? "Enkanomiya" : Model.Ten;
-    var diaChi = string.IsNullOrWhiteSpace(Model.DiaChi) ? "Địa chỉ đang cập nhật" : Model.DiaChi;
-    var dienThoai = string.IsNullOrWhiteSpace(Model.DienThoai) ? "Số điện thoại đang cập nhật" : Model.DienThoai;
-    var email = string.IsNullOrWhiteSpace(Model.Email) ? "Email đang cập nhật" : Model.Email;
     ViewData["DienThoaiNhaHang"] = Model.DienThoai;
 }
-@* Trang "Về chúng tôi": mở đầu → tầm nhìn & sứ mệnh → câu chuyện thương hiệu → triết lý thương hiệu → chân trang.
+@* Trang "Về chúng tôi": mở đầu → tầm nhìn & sứ mệnh → câu chuyện thương hiệu → triết lý thương hiệu (chân trang dùng chung ở _BoCucKhach).
    Nội dung chữ trong trang có thể chỉnh trực tiếp tại file này. *@
 
 @* 1. Mở đầu: ảnh nướng hải sản toàn chiều ngang, chữ "Về Chúng Tôi" xếp so le ở giữa. *@
@@ -96,10 +93,3 @@
     </div>
 </section>
 
-@* 5. Chân trang: logo, địa chỉ, giờ mở cửa, liên hệ (lấy từ cấu hình nhà hàng). *@
-<footer class="khach-vct-chan-trang" id="lien-he">
-    <div class="khach-vct-chan-trang-logo" data-hieu-ung="len"><img src="~/images/enka-ten.png" alt="@tenNhaHang" /></div>
-    <div data-hieu-ung="len"><h2>Địa chỉ</h2><p>@diaChi</p></div>
-    <div data-hieu-ung="len"><h2>Thời gian mở cửa</h2><p>@Model.GioMo – @Model.GioDong</p><p>Hàng ngày</p></div>
-    <div data-hieu-ung="len"><h2>Liên hệ</h2><p>@email</p><p>@dienThoai</p></div>
-</footer>

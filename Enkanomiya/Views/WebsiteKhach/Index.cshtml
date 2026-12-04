@@ -1,0 +1,86 @@
+@model WebsiteKhachTrang
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Thiết lập hệ thống · Website khách hàng";
+    ViewBag.QuayVe = "website";
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/chon-anh/chon-anh.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/thiet-lap-he-thong.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/website-khach.css" asp-append-version="true" />
+
+@* Thiết lập hệ thống › Thiết lập chung › Website khách hàng: Thông tin & chân trang | Trang thực đơn. *@
+<div class="enka-quan-ly enka-thuc-don tlh wk" data-wk-muc="@Model.Muc">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Thiết lập hệ thống</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Thiết lập chung</strong>
+            </nav>
+            <partial name="~/Views/ThietLapHeThong/_TheThietLap.cshtml" model='@("website")' />
+            <div class="wk-the-con">
+                <nav aria-label="Phần website">
+                    <a asp-action="Index" asp-route-muc="chung" aria-current="@(Model.Muc == "chung" ? "page" : null)">@BieuTuongUtil.Ve("globe") Thông tin &amp; chân trang</a>
+                    <a asp-action="Index" asp-route-muc="thuc-don" aria-current="@(Model.Muc == "thuc-don" ? "page" : null)">@BieuTuongUtil.Ve("utensils") Trang thực đơn</a>
+                </nav>
+                <a class="enka-nut" href="@Url.Action(Model.Muc == "thuc-don" ? "ThucDon" : "Index", "Khach")" target="_blank" rel="noopener">@BieuTuongUtil.Ve("external-link") Xem website</a>
+            </div>
+            @if (Model.Muc == "thuc-don")
+            {
+                <partial name="_ThucDon" model="Model" />
+            }
+            else
+            {
+                <partial name="_Chung" model="Model" />
+            }
+        </div>
+    </div>
+</div>
+
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lưu...</span></div>
+</div>
+
+@if (Model.Muc == "thuc-don")
+{
+    var duLieu = new
+    {
+        nhom = Model.Nhom.Select(n => new { id = n.Nhom.Id, ten = n.Nhom.TenNhom, tenEn = n.Nhom.TenTiengAnh ?? "", web = n.Nhom.HienTrenWeb, anhBia = n.AnhBia ?? "", thuTu = n.Nhom.ThuTuWeb }),
+        mon = Model.Nhom.SelectMany(n => n.Mon.Select(x => new
+        {
+            id = x.Mon.Id, ten = x.Mon.Ten, nhomId = n.Nhom.Id, gia = x.Mon.Gia, donVi = x.Mon.DonVi ?? "", anh = x.Anh ?? "", web = x.Mon.HienTrenWeb,
+            het = x.Mon.HetMon, combo = x.LaCombo, ma = x.Mon.MaMon ?? $"MON{x.Mon.Id:000}"
+        })),
+        chonMon = Model.ChonMon
+    };
+    <script type="application/json" id="du-lieu-website">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+    var cauHinhNhom = new PopUpCauHinh { Id = "hop-nhom-web", TieuDe = "Nhóm trên website", DuongDanNoiDung = "~/Views/WebsiteKhach/Util/PopUp/_NoiDungNhom.cshtml", LopCuaSo = "wk-cua-so-nhom", CanhBaoKhiDong = true };
+    var cauHinhMonWeb = new PopUpCauHinh { Id = "hop-mon-web", TieuDe = "Thêm món lên website", DuongDanNoiDung = "~/Views/WebsiteKhach/Util/PopUp/_NoiDungMonWeb.cshtml", LopCuaSo = "wk-cua-so-mon", CanhBaoKhiDong = true };
+    var cauHinhHopMon = new PopUpCauHinh { Id = "hop-mon", TieuDe = "Thêm món", DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungMon.cshtml", LopNen = "enka-popup-them-mon", LopCuaSo = "enka-cua-so-mon", CanhBaoKhiDong = true };
+    var cauHinhHuongDanMon = new PopUpCauHinh { Id = "hop-huong-dan-mon", TieuDe = "Hướng dẫn thêm món", DuongDanNoiDung = "~/Views/QuanLy/Util/PopUp/_NoiDungHuongDanMon.cshtml", LopCuaSo = "nho enka-cua-so-huong-dan-mon" };
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhom" />
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhMonWeb" />
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhHopMon" />
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhHuongDanMon" />
+    @* Form ẩn cho các nút nhanh (ẩn món, nổi bật, thứ tự): gửi qua popup xác nhận của hệ thống. *@
+    <form id="form-wk-an-mon" asp-action="AnMon" method="post" hidden data-confirm="">@Html.AntiForgeryToken()<input type="hidden" name="monId" /></form>
+    <form id="form-wk-noi-bat" asp-action="DoiNoiBat" method="post" hidden data-confirm="">@Html.AntiForgeryToken()<input type="hidden" name="monId" /><input type="hidden" name="bat" /></form>
+    <form id="form-wk-thu-tu-nhom" asp-action="LuuThuTuNhom" method="post" hidden data-confirm="Lưu thứ tự nhóm trên website?">@Html.AntiForgeryToken()</form>
+    <form id="form-wk-thu-tu-mon" asp-action="LuuThuTuMon" method="post" hidden data-confirm="">@Html.AntiForgeryToken()<input type="hidden" name="nhomId" /></form>
+}
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/chon-anh/chon-anh.js" asp-append-version="true"></script>
+    <script src="~/js/thiet-lap-he-thong.js" asp-append-version="true"></script>
+    @if (Model.Muc == "thuc-don")
+    {
+        <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
+        <script src="~/js/dinh-luong-mon.js" asp-append-version="true"></script>
+        <script src="~/js/quan-ly.js" asp-append-version="true"></script>
+    }
+    <script src="~/js/website-khach.js" asp-append-version="true"></script>
+}

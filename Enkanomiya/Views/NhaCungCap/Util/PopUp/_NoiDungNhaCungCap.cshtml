@@ -1,0 +1,98 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.DoiTac
+@* Popup Thêm/Sửa nhà cung cấp như CUKCUK: Tổ chức (Fax, Thông tin người liên hệ) hoặc Cá nhân (Xưng hô, Số CCCD, Ngày cấp, Nơi cấp). (*) là bắt buộc. *@
+<form asp-controller="NhaCungCap" asp-action="Luu" method="post" id="form-ncc" novalidate data-canh-bao-thay-doi data-confirm="" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than nvl-than">
+        <div class="dt-loai-ncc dt-loai-popup" role="radiogroup" aria-label="Loại nhà cung cấp">
+            <label><input type="radio" name="laCaNhan" value="false" checked /> Tổ chức</label>
+            <label><input type="radio" name="laCaNhan" value="true" /> Cá nhân</label>
+        </div>
+        @* Thứ tự ô theo CUKCUK, khác nhau giữa Tổ chức và Cá nhân: mỗi ô có --tc (thứ tự khi Tổ chức) và --cn (khi Cá nhân).
+           Ô chỉ dành cho một loại có data-chi-tc / data-chi-cn; nhãn đổi theo loại bằng <span data-chi-tc>/<span data-chi-cn>. *@
+        <fieldset class="dt-lien-he dt-thong-tin">
+            <legend><span data-chi-tc>Thông tin tổ chức</span><span data-chi-cn>Thông tin cá nhân</span></legend>
+            <div class="nvl-luoi-truong dt-luoi-truong dt-ncc-luoi">
+                <label class="nvl-nhan" for="ncc-ma" style="--tc:1;--cn:1">Mã <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o" style="--tc:1;--cn:1"><input id="ncc-ma" name="ma" maxlength="30" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <span class="dt-o-trong" data-chi-cn style="--cn:2" aria-hidden="true"></span>
+
+                <label class="nvl-nhan" for="ncc-xung-ho-cn" data-chi-cn style="--cn:3">Xưng hô</label>
+                <div class="nvl-o" data-chi-cn style="--cn:3"><select id="ncc-xung-ho-cn" name="xungHoCaNhan"><option value=""></option>@foreach (var x in NhaCungCapUtil.XungHo) { <option>@x</option> }</select></div>
+
+                <label class="nvl-nhan" for="ncc-ten" style="--tc:2;--cn:4"><span data-chi-tc>Tên</span><span data-chi-cn>Họ và tên</span> <b class="enka-bat-buoc">(*)</b></label>
+                <div class="nvl-o" style="--tc:2;--cn:4"><input id="ncc-ten" name="ten" maxlength="200" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+                <label class="nvl-nhan" for="ncc-dia-chi" style="--tc:3;--cn:5">Địa chỉ</label>
+                <div class="nvl-o nvl-o-rong" style="--tc:3;--cn:5"><input id="ncc-dia-chi" name="diaChi" maxlength="255" /></div>
+
+                <label class="nvl-nhan" for="ncc-mst" style="--tc:4;--cn:8"><span data-chi-tc>Mã số thuế/CCCD</span><span data-chi-cn>Số CCCD</span></label>
+                <div class="nvl-o" style="--tc:4;--cn:8"><input id="ncc-mst" name="maSoThue" maxlength="14" inputmode="numeric" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <label class="nvl-nhan" for="ncc-dt" style="--tc:5;--cn:6"><span data-chi-tc>Điện thoại</span><span data-chi-cn>ĐT di động</span></label>
+                <div class="nvl-o" style="--tc:5;--cn:6"><input id="ncc-dt" name="dienThoai" maxlength="20" inputmode="tel" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+                <label class="nvl-nhan" for="ncc-fax" data-chi-tc style="--tc:6">Fax</label>
+                <div class="nvl-o" data-chi-tc style="--tc:6"><input id="ncc-fax" name="fax" maxlength="20" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <label class="nvl-nhan" for="ncc-email" style="--tc:7;--cn:7">Email</label>
+                <div class="nvl-o" style="--tc:7;--cn:7"><input id="ncc-email" name="email" type="email" maxlength="100" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+                <label class="nvl-nhan" for="ncc-ngay-cap" data-chi-cn style="--cn:9">Ngày cấp</label>
+                <div class="nvl-o" data-chi-cn style="--cn:9"><input id="ncc-ngay-cap" name="ngayCap" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <label class="nvl-nhan" for="ncc-noi-cap" data-chi-cn style="--cn:10">Nơi cấp</label>
+                <div class="nvl-o nvl-o-rong" data-chi-cn style="--cn:10"><input id="ncc-noi-cap" name="noiCap" maxlength="100" placeholder="VD Cục Cảnh sát QLHC về TTXH" /></div>
+
+                <label class="nvl-nhan" for="ncc-nhom" style="--tc:8;--cn:11">Nhóm NCC</label>
+                <div class="nvl-o nvl-o-rong" style="--tc:8;--cn:11"><select id="ncc-nhom" name="nhomNhaCungCapId"><option value=""></option></select>
+                    <button type="button" class="nvl-nut-them-nhanh" data-dt-them-nhanh="nhom-ncc" title="Thêm nhanh nhóm nhà cung cấp" aria-label="Thêm nhanh nhóm nhà cung cấp">@BieuTuongUtil.Ve("plus")</button></div>
+
+                <label class="nvl-nhan" for="ncc-so-no" style="--tc:9;--cn:12">Số nợ tối đa
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Số tiền tối đa được nợ nhà cung cấp này; 0 = không giới hạn. Dùng để cảnh báo ở phần Mua hàng.">?</span></label>
+                <div class="nvl-o" style="--tc:9;--cn:12"><input id="ncc-so-no" name="soNoToiDa" type="number" min="0" step="1000" value="0" class="nvl-so" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <label class="nvl-nhan" for="ncc-han-no" style="--tc:10;--cn:13">Hạn nợ
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Số ngày được nợ kể từ ngày nhập hàng; 0 = không giới hạn.">?</span></label>
+                <div class="nvl-o" style="--tc:10;--cn:13"><input id="ncc-han-no" name="hanNo" type="number" min="0" max="3650" step="1" value="0" class="nvl-so" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+                <label class="nvl-nhan" for="ncc-stk" style="--tc:11;--cn:14">Số tài khoản</label>
+                <div class="nvl-o" style="--tc:11;--cn:14"><input id="ncc-stk" name="soTaiKhoan" maxlength="30" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <label class="nvl-nhan" for="ncc-ngan-hang" style="--tc:12;--cn:15">Ngân hàng</label>
+                <div class="nvl-o" style="--tc:12;--cn:15"><input id="ncc-ngan-hang" name="nganHang" maxlength="150" placeholder="VD Vietcombank - CN Đồng Nai" /></div>
+
+                <label class="nvl-nhan" for="ncc-ghi-chu" style="--tc:13;--cn:16">Ghi chú</label>
+                <div class="nvl-o nvl-o-rong" style="--tc:13;--cn:16"><textarea id="ncc-ghi-chu" name="ghiChu" maxlength="500" rows="2"></textarea></div>
+                @* Ngừng theo dõi chỉ hiện khi Sửa (khi Thêm luôn đang theo dõi). *@
+                <span class="nvl-nhan" data-chi-sua style="--tc:14;--cn:17"></span>
+                <div class="nvl-o nvl-o-rong" data-chi-sua style="--tc:14;--cn:17"><label class="nvl-chon"><input type="checkbox" name="ngungTheoDoi" value="true" /> Ngừng theo dõi</label><input type="hidden" name="ngungTheoDoi" value="false" /></div>
+            </div>
+        </fieldset>
+
+        <fieldset class="dt-lien-he" data-chi-tc>
+            <legend>Thông tin người liên hệ</legend>
+            <div class="nvl-luoi-truong dt-luoi-truong">
+                <label class="nvl-nhan" for="ncc-xung-ho">Xưng hô</label>
+                <div class="nvl-o"><select id="ncc-xung-ho" name="xungHo"><option value=""></option>@foreach (var x in NhaCungCapUtil.XungHo) { <option>@x</option> }</select></div>
+                <label class="nvl-nhan" for="ncc-nguoi-lh">Họ và tên</label>
+                <div class="nvl-o"><input id="ncc-nguoi-lh" name="nguoiLienHe" maxlength="100" /></div>
+                <label class="nvl-nhan" for="ncc-chuc-danh">Chức danh</label>
+                <div class="nvl-o"><input id="ncc-chuc-danh" name="chucDanh" maxlength="100" /></div>
+                <label class="nvl-nhan" for="ncc-dia-chi-lh">Địa chỉ</label>
+                <div class="nvl-o"><input id="ncc-dia-chi-lh" name="diaChiLienHe" maxlength="255" /></div>
+                <label class="nvl-nhan" for="ncc-dd-lh">ĐT di động</label>
+                <div class="nvl-o"><input id="ncc-dd-lh" name="diDongLienHe" maxlength="20" inputmode="tel" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+                <label class="nvl-nhan" for="ncc-email-lh">Email</label>
+                <div class="nvl-o"><input id="ncc-email-lh" name="emailLienHe" type="email" maxlength="100" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            </div>
+        </fieldset>
+    </div>
+    <div class="enka-popup-chan nvl-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-ncc">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false" data-nut-cat>@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-ncc">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>
+
+@* Thêm nhanh nhóm nhà cung cấp ngay trong popup (nút +). *@
+<partial name="~/Views/Shared/Util/PopUp/_ThemNhanhDanhMuc.cshtml" />

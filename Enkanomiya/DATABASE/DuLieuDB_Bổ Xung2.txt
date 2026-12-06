@@ -1,0 +1,120 @@
+/* =====================================================================
+   ENKANOMIYA – DỮ LIỆU MẪU QUỸ TIỀN › TIỀN GỬI › ĐỐI CHIẾU (30 giao dịch thẻ / QR)
+   - 22 giao dịch HÔM NAY, chưa đối chiếu (thấy ngay với bộ lọc mặc định: Kỳ Hôm nay + Chưa đối chiếu).
+   - 8 giao dịch HÔM QUA: 4 đã đối chiếu, 4 chưa đối chiếu.
+   - Mỗi giao dịch là một hóa đơn bán hàng thật (order DC.xx, có món, hóa đơn, phiếu thu) nên bấm xem chi tiết được.
+   - Thiếu thẻ / tài khoản ngân hàng thì tự thêm. Chạy lại không bị trùng (đã có order DC.% thì bỏ qua phần giao dịch).
+   ===================================================================== */
+USE [Enkanomiya_Test];   -- đổi tên CSDL nếu khác
+GO
+SET NOCOUNT ON;
+SET ANSI_NULL_DFLT_ON ON;
+SET XACT_ABORT ON;
+BEGIN TRAN;
+
+DECLARE @Nay DATETIME2(0) = SYSDATETIME();
+DECLARE @HomNay DATETIME2(0) = CAST(CAST(@Nay AS DATE) AS DATETIME2(0));
+DECLARE @QuanLy INT = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'quanly'),
+                               (SELECT TOP 1 NhanVienId FROM NhanVienVaiTros WHERE VaiTro = N'QuanLy' ORDER BY NhanVienId));
+DECLARE @PhucVu INT = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'phucvu'),
+                               (SELECT TOP 1 NhanVienId FROM NhanVienVaiTros WHERE VaiTro = N'PhucVu' ORDER BY NhanVienId), @QuanLy);
+
+/* ---------- 1. THẺ & TÀI KHOẢN NGÂN HÀNG (thiếu thì thêm) ---------- */
+IF NOT EXISTS (SELECT 1 FROM TheNganHangs)
+    INSERT INTO TheNganHangs (Ma, Ten, Loai, NganHang, SoTaiKhoan, ChuTaiKhoan, ThuTu, DangDung, GhiChu, AnhQr, CapNhatLuc)
+    SELECT v.Ma, v.Ten, N'Thẻ', NULL, NULL, NULL, v.ThuTu, v.DangDung, NULL, NULL, @Nay FROM (VALUES
+        (N'ATM', N'ATM', 1, 1), (N'VISA', N'VISA', 2, 1), (N'MASTER', N'MASTER', 3, 1), (N'VISA-DEBIT', N'VISA Debit', 4, 0),
+        (N'MASTER-DEBIT', N'MASTER Debit', 5, 0), (N'AMEX-DEBIT', N'American Express Debit', 6, 0), (N'AMEX', N'American Express', 7, 0),
+        (N'JCB', N'JCB', 8, 1), (N'UNIONPAY', N'Union Pay', 9, 0), (N'DISCOVER', N'Discover', 10, 0), (N'DINERS', N'Diners Club', 11, 0)) v(Ma, Ten, ThuTu, DangDung);
+
+DECLARE @SoTnh INT = ISNULL((SELECT MAX(TRY_CAST(SUBSTRING(Ma, 4, 10) AS INT)) FROM TheNganHangs WHERE Ma LIKE N'TNH%'), 0);
+DECLARE @ThuTuThe INT = ISNULL((SELECT MAX(ThuTu) FROM TheNganHangs), 0);
+INSERT INTO TheNganHangs (Ma, Ten, Loai, NganHang, SoTaiKhoan, ChuTaiKhoan, ThuTu, DangDung, GhiChu, AnhQr, CapNhatLuc)
+SELECT N'TNH' + RIGHT(N'000' + CAST(@SoTnh + ROW_NUMBER() OVER (ORDER BY v.Stt) AS NVARCHAR(10)), 3), v.Ten, N'QR/Chuyển khoản',
+       v.NganHang, v.Stk, N'NHA HANG ENKANOMIYA', @ThuTuThe + v.Stt, 1, v.GhiChu, NULL, @Nay
+FROM (VALUES (1, N'QR Vietcombank', N'Vietcombank – CN Đồng Nai', N'1029384756', N'Tài khoản chính nhận QR tại quầy'),
+             (2, N'QR Techcombank', N'Techcombank – CN Biên Hòa', N'19036655778899', N'Tài khoản phụ, nhận cọc đặt tiệc')) v(Stt, Ten, NganHang, Stk, GhiChu)
+WHERE NOT EXISTS (SELECT 1 FROM TheNganHangs x WHERE x.SoTaiKhoan = v.Stk);
+
+DECLARE @Vcb INT = (SELECT TOP 1 Id FROM TheNganHangs WHERE SoTaiKhoan = N'1029384756');
+DECLARE @Tcb INT = (SELECT TOP 1 Id FROM TheNganHangs WHERE SoTaiKhoan = N'19036655778899');
+DECLARE @Visa INT = COALESCE((SELECT TOP 1 Id FROM TheNganHangs WHERE Ma = N'VISA'), @Vcb);
+DECLARE @Master INT = COALESCE((SELECT TOP 1 Id FROM TheNganHangs WHERE Ma = N'MASTER'), @Visa);
+DECLARE @Atm INT = COALESCE((SELECT TOP 1 Id FROM TheNganHangs WHERE Ma = N'ATM'), @Visa);
+DECLARE @Jcb INT = COALESCE((SELECT TOP 1 Id FROM TheNganHangs WHERE Ma = N'JCB'), @Master);
+
+/* ---------- 2. 30 HÓA ĐƠN TRẢ BẰNG THẺ / QR ---------- */
+IF NOT EXISTS (SELECT 1 FROM DonHangs WHERE Ma LIKE N'DC.%')
+BEGIN
+    DECLARE @DsMon TABLE (rn INT IDENTITY, Id INT, Gia DECIMAL(18,2));
+    INSERT INTO @DsMon (Id, Gia) SELECT Id, Gia FROM MonAns WHERE DangBan = 1 AND NgungBan = 0 AND HetMon = 0 AND Gia > 0 ORDER BY Id;
+    DECLARE @DsBan TABLE (rn INT IDENTITY, Id INT);
+    INSERT INTO @DsBan (Id) SELECT Id FROM BanAns ORDER BY Tang, SoBan;
+    DECLARE @DsKh TABLE (rn INT IDENTITY, Id INT);
+    INSERT INTO @DsKh (Id) SELECT TOP 12 Id FROM KhachHangs ORDER BY Id;
+    DECLARE @nMon INT = (SELECT COUNT(*) FROM @DsMon), @nBan INT = (SELECT COUNT(*) FROM @DsBan), @nKh INT = (SELECT COUNT(*) FROM @DsKh);
+
+    DECLARE @k INT = 1, @Luc DATETIME2(0), @DaDc BIT, @Pt NVARCHAR(30), @The INT, @DonId INT, @HdId INT, @KhId INT,
+            @l INT, @MonId INT, @Sl INT, @Gia DECIMAL(18,2), @TienHang DECIMAL(18,2), @Ca INT;
+    WHILE @k <= 30 AND @nMon > 0 AND @nBan > 0
+    BEGIN
+        -- Thời điểm: 22 giao dịch đầu lùi dần từ bây giờ trong hôm nay; 8 giao dịch sau rải trong ngày hôm qua.
+        IF @k <= 22
+        BEGIN
+            SET @Luc = DATEADD(MINUTE, -(@k * 9 + 5), @Nay);
+            IF @Luc < @HomNay SET @Luc = DATEADD(SECOND, @k, @HomNay);
+            SET @DaDc = 0;
+        END
+        ELSE
+        BEGIN
+            SET @Luc = DATEADD(MINUTE, 11 * 60 + (@k - 22) * 75, DATEADD(DAY, -1, @HomNay));
+            SET @DaDc = CASE WHEN @k % 2 = 1 THEN 1 ELSE 0 END;
+        END
+        -- Hình thức xoay vòng: QR Vietcombank, VISA, QR Techcombank, MASTER, ATM, QR Vietcombank, JCB, chuyển khoản chung (không chọn tài khoản).
+        SELECT @Pt = CASE WHEN @k % 8 IN (0, 1, 3, 6) THEN N'QR/chuyển khoản' ELSE N'Thẻ' END,
+               @The = CASE @k % 8 WHEN 1 THEN @Vcb WHEN 2 THEN @Visa WHEN 3 THEN @Tcb WHEN 4 THEN @Master WHEN 5 THEN @Atm WHEN 6 THEN @Vcb WHEN 7 THEN @Jcb ELSE NULL END;
+        SET @KhId = CASE WHEN @k % 3 = 0 AND @nKh > 0 THEN (SELECT Id FROM @DsKh WHERE rn = (@k / 3) % @nKh + 1) END;
+        SET @Ca = (SELECT TOP 1 c.Id FROM CaLamViecs c WHERE c.MoLuc <= @Luc AND (c.DongLuc IS NULL OR c.DongLuc >= @Luc) ORDER BY c.MoLuc DESC);
+
+        INSERT INTO DonHangs (Ma, BanAnId, DatChoId, KhachHangId, SoNguoi, MangVe, TrangThai, TaoLuc, ThanhToanLuc, NhanVienId, LyDoHuy, GhepVaoDonId, YeuCauThanhToanLuc, NguoiYeuCauId, DaTiepNhan, ThuNganDongLuc)
+        VALUES (N'DC.' + RIGHT(N'00' + CAST(@k AS NVARCHAR(10)), 2), (SELECT Id FROM @DsBan WHERE rn = (@k * 7) % @nBan + 1), NULL, @KhId,
+                1 + @k % 5, 0, N'Đã thanh toán', DATEADD(MINUTE, -50, @Luc), @Luc, @PhucVu, NULL, NULL, DATEADD(MINUTE, -5, @Luc), @PhucVu, 1, NULL);
+        SET @DonId = SCOPE_IDENTITY();
+
+        -- 2 - 3 món mỗi hóa đơn.
+        SET @l = 0;
+        WHILE @l < 2 + @k % 2
+        BEGIN
+            SET @MonId = (SELECT Id FROM @DsMon WHERE rn = (@k * 5 + @l * 11) % @nMon + 1);
+            IF NOT EXISTS (SELECT 1 FROM ChiTietDons WHERE DonHangId = @DonId AND MonAnId = @MonId)
+            BEGIN
+                SET @Gia = (SELECT Gia FROM MonAns WHERE Id = @MonId); SET @Sl = 1 + (@k + @l) % 3;
+                INSERT INTO ChiTietDons (DonHangId, MonAnId, SoLuong, DaTra, SoLuongTraLai, DonGia, TrangThai, GhiChu, LyDoHuy, GuiBepLuc, HoanThanhLuc, KieuGiam, GiaTriGiam, LyDoGiam)
+                VALUES (@DonId, @MonId, @Sl, @Sl, 0, @Gia, N'Đã trả', NULL, NULL, DATEADD(MINUTE, -45, @Luc), DATEADD(MINUTE, -30, @Luc), NULL, 0, NULL);
+            END
+            SET @l += 1;
+        END
+        SET @TienHang = (SELECT SUM(SoLuong * DonGia) FROM ChiTietDons WHERE DonHangId = @DonId);
+
+        INSERT INTO HoaDons (DonHangId, TienHang, GiamGia, PhiDichVu, Thue, TienCoc, PhaiThu, DaThu, PhuongThuc, TrangThai, LapLuc, KhuyenMaiId, TienGiamTay, CoPhiDichVu, LayHoaDonGtgt, LyDoHuy, HuyLuc, NguoiHuyId)
+        VALUES (@DonId, @TienHang, 0, 0, 0, 0, @TienHang, @TienHang, @Pt, N'Đã thanh toán', @Luc, NULL, 0, 0, 0, NULL, NULL, NULL);
+        SET @HdId = SCOPE_IDENTITY();
+
+        INSERT INTO ThuTiens (HoaDonId, KhachHangId, CaLamViecId, DatChoId, Loai, PhuongThuc, SoTien, TienKhachDua, TienTraLai, TaoLuc, TheNganHangId, DaDoiChieu, DoiChieuLuc, NguoiDoiChieuId)
+        VALUES (@HdId, @KhId, @Ca, NULL, N'Bán hàng', @Pt, @TienHang, @TienHang, 0, @Luc, @The, @DaDc,
+                CASE WHEN @DaDc = 1 THEN DATEADD(HOUR, 2, @Luc) END, CASE WHEN @DaDc = 1 THEN @QuanLy END);
+        SET @k += 1;
+    END
+END
+
+COMMIT;
+
+/* ---------- KẾT QUẢ ---------- */
+SELECT N'Hôm nay – chưa đối chiếu' AS [Nhóm], COUNT(*) AS [Số giao dịch], SUM(t.SoTien) AS [Tổng tiền]
+FROM ThuTiens t WHERE t.PhuongThuc <> N'Tiền mặt' AND t.TaoLuc >= CAST(SYSDATETIME() AS DATE) AND t.DaDoiChieu = 0
+UNION ALL
+SELECT N'Hôm qua – chưa đối chiếu', COUNT(*), SUM(t.SoTien)
+FROM ThuTiens t WHERE t.PhuongThuc <> N'Tiền mặt' AND t.TaoLuc >= DATEADD(DAY, -1, CAST(SYSDATETIME() AS DATE)) AND t.TaoLuc < CAST(SYSDATETIME() AS DATE) AND t.DaDoiChieu = 0
+UNION ALL
+SELECT N'Hôm qua – đã đối chiếu', COUNT(*), SUM(t.SoTien)
+FROM ThuTiens t WHERE t.PhuongThuc <> N'Tiền mặt' AND t.TaoLuc >= DATEADD(DAY, -1, CAST(SYSDATETIME() AS DATE)) AND t.TaoLuc < CAST(SYSDATETIME() AS DATE) AND t.DaDoiChieu = 1;

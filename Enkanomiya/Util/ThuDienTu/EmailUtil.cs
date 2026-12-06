@@ -131,7 +131,7 @@ public static class EmailUtil
         <p>Xin chào <b>{HtmlEncoder.Default.Encode(hoTen)}</b>,</p>
         <p>Mật khẩu tài khoản <b>{HtmlEncoder.Default.Encode(tenDangNhap)}</b> đã được cấp lại. Mật khẩu mới:</p>
         <p style="font-size:22px;font-weight:bold;font-family:Consolas,monospace;color:#0b5c99;margin:16px 0">{HtmlEncoder.Default.Encode(matKhau)}</p>
-        <p>Lần đăng nhập tới, hệ thống sẽ yêu cầu bạn <b>đổi sang mật khẩu của riêng mình</b>.</p>
+        <p>Bạn đã được đăng nhập ngay sau khi xác minh mã OTP. Từ lần sau hãy đăng nhập bằng mật khẩu này; muốn đặt mật khẩu của riêng mình thì vào menu tài khoản › <b>Đổi mật khẩu</b>.</p>
         <p>Nếu bạn không yêu cầu cấp lại mật khẩu, hãy báo ngay cho Quản lý.</p>
         """);
 

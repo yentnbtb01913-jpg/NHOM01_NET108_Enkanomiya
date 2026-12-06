@@ -49,7 +49,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         ViewBag.HinhThuc=(await TheNganHangUtil.LayHinhThucAsync(db,cauHinh))
             .Where(x=>QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.Bat(thietLap,QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.NhanThe)||x.PhuongThuc!=TheNganHangUtil.PtThe).ToList();
         ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
-        ViewBag.KhuyenMais=await db.KhuyenMais.Where(x=>x.DangApDung).ToListAsync();
+        ViewBag.KhuyenMais=await db.KhuyenMais.Where(QuanLyNhaHangMVC.Util.BanHang.KhuyenMaiUtil.DangHieuLuc(DateTime.Today)).ToListAsync();
         ViewBag.KhachHangs=await db.KhachHangs.OrderBy(x=>x.Ten).ToListAsync();
         ViewBag.HoaDon=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
         ViewBag.TienThucThu=await db.ThuTiens.Where(x=>x.HoaDon!=null&&x.HoaDon.DonHangId==id).SumAsync(x=>(decimal?)x.SoTien)??0;
@@ -85,7 +85,10 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
             // ghi mốc đóng để Phục vụ tự giải phóng bàn.
             don.ThuNganDongLuc=DateTime.Now;don.DaTiepNhan=true;
         }
-        await db.SaveChangesAsync();TempData["ThongBao"]="Đã cập nhật khách hàng của Order.";return RedirectToAction("TinhTien",new{id});
+        await db.SaveChangesAsync();
+        // Mục 3: thiết lập "Xuất kho ngay sau khi thu tiền hóa đơn" → trừ kho NVL của hóa đơn vừa đóng.
+        if(hoaDon.TrangThai=="Đã thanh toán")await QuanLyNhaHangMVC.Util.KhoHang.XuatKhoBanHangUtil.SauThuTienAsync(db,hoaDon.Id,NhanVienId);
+        TempData["ThongBao"]="Đã cập nhật khách hàng của Order.";return RedirectToAction("TinhTien",new{id});
     }
     [HttpPost,ValidateAntiForgeryToken]
     // Ghi nhận thanh toán và kiểm tra số tiền nhận từ khách.
@@ -145,6 +148,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
             TempData["Loi"] = ex.Message;
             return RedirectToAction("TinhTien", new { id });
         }
+        if(hoaDon.TrangThai=="Đã thanh toán")await QuanLyNhaHangMVC.Util.KhoHang.XuatKhoBanHangUtil.SauThuTienAsync(db,hoaDon.Id,NhanVienId);
         TempData["ThongBao"]="Đã ghi nhận thu tiền và cập nhật trạng thái giao dịch.";
 
         return RedirectToAction(hoaDon.TrangThai=="Đã thanh toán"?"InHoaDon":"TinhTien",new
@@ -175,7 +179,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         var hd=await db.HoaDons.FirstOrDefaultAsync(x=>x.DonHangId==id);
         if(hd!=null&&hd.DaThu>0)return BadRequest(new{thongBao="Hóa đơn đã thu một phần tiền, không đổi khuyến mại được nữa."});
         if(gui.KhachHangId is int kh&&!await db.KhachHangs.AnyAsync(x=>x.Id==kh))return BadRequest(new{thongBao="Khách hàng không còn tồn tại. Hãy chọn lại."});
-        if(gui.KhuyenMaiId is int km&&!await db.KhuyenMais.AnyAsync(x=>x.Id==km&&x.DangApDung))return BadRequest(new{thongBao="Chương trình khuyến mại không còn áp dụng. Hãy chọn lại."});
+        if(gui.KhuyenMaiId is int km&&!await db.KhuyenMais.Where(QuanLyNhaHangMVC.Util.BanHang.KhuyenMaiUtil.DangHieuLuc(DateTime.Today)).AnyAsync(x=>x.Id==km))return BadRequest(new{thongBao="Chương trình khuyến mại không còn áp dụng. Hãy chọn lại."});
         if(gui.TienGiamTay<0)return BadRequest(new{thongBao="Giảm giá hóa đơn không được âm."});
         // Thiết lập hệ thống › Bán hàng: không xuất hóa đơn GTGT / không cho Thu ngân thêm khuyến mại khác.
         var thietLap=await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.LayAsync(db);
@@ -300,6 +304,7 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
             await giaoDich.RollbackAsync();
             return BadRequest(new{thongBao=ex.Message});
         }
+        await QuanLyNhaHangMVC.Util.KhoHang.XuatKhoBanHangUtil.SauThuTienAsync(db,hoaDon.Id,NhanVienId);
         TempData["ThongBao"]=$"Đã thu {canThu:N0}đ cho Order #{hoaDon.DonHang.Ma}."+(tienThua>0&&!gui.KhachKhongLayTienThua?$" Trả lại khách {tienThua:N0}đ.":"");
         return Json(new{chuyenDen=gui.InHoaDon?Url.Action("InHoaDon",new{id}):Url.Action("Index")});
     }

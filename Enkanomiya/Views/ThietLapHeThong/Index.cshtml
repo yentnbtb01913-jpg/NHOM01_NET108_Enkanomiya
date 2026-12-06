@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/util/dia-chi/dia-chi.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/thiet-lap-he-thong.css" asp-append-version="true" />
+@if (Model.Tab == "kho") { <link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" /> }
 
 @* Thiết lập hệ thống › Thiết lập chung (giống CUKCUK): các thẻ chuyển bằng đường dẫn ?tab=... *@
 <div class="enka-quan-ly enka-thuc-don tlh" data-tlh-tab="@Model.Tab">
@@ -28,6 +29,9 @@
                     break;
                 case "mua-ban-hang":
                     <partial name="_MuaBanHang" model="Model" />
+                    break;
+                case "kho":
+                    <partial name="_KhoTab" model="Model" />
                     break;
                 case "danh-so":
                     <partial name="_DanhSo" model="Model" />
@@ -84,4 +88,9 @@
     <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
     <script src="~/util/dia-chi/dia-chi.js" asp-append-version="true"></script>
     <script src="~/js/thiet-lap-he-thong.js" asp-append-version="true"></script>
+    @if (Model.Tab == "kho")
+    {
+        <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+        <script src="~/js/danh-muc-kho.js" asp-append-version="true"></script>
+    }
 }

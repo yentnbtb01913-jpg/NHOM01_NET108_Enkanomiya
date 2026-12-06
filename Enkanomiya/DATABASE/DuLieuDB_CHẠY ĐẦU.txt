@@ -1,0 +1,457 @@
+/* =====================================================================
+   ENKANOMIYA – DỮ LIỆU DEMO TOÀN HỆ THỐNG (SQL Server)
+   - Chạy được nhiều lần: dòng nào đã có (theo mã / tên / số điện thoại) thì bỏ qua, không sửa, không xóa dữ liệu cũ.
+   - Mã tự sinh nối tiếp mã đang có (KH000xxx, NCC000xxx, NK000xxx, PC000xxx...) nên web tạo mã tiếp theo vẫn đúng.
+   - Mật khẩu các tài khoản demo tạo mới: Demo@123456
+   - Có: vai trò, nhân viên, khu vực / bàn, nhóm món, món ăn + thức uống, nhóm khách hàng, khách hàng,
+     loại NCC, NCC, kho, nhóm NVL, ĐVT, NVL, phiếu nhập hàng (ghi nợ) + phiếu nhập kho,
+     hóa đơn 30 ngày (báo cáo doanh thu, món, thức uống, khu vực, lượt khách, phương thức, ca thu ngân),
+     phiếu chi theo mục (báo cáo chi phí), đặt chỗ (Lễ tân), order đang mở (Phục vụ, Bếp/Bar, Chạy bàn, Thu ngân).
+   ===================================================================== */
+USE [Enkanomiya_Test];   -- đổi tên CSDL nếu khác
+GO
+SET NOCOUNT ON;
+SET ANSI_NULL_DFLT_ON ON;
+SET XACT_ABORT ON;
+BEGIN TRAN;
+
+DECLARE @Nay DATETIME2(0) = SYSDATETIME();
+DECLARE @HomNay DATETIME2(0) = CAST(CAST(@Nay AS DATE) AS DATETIME2(0));
+
+/* ---------- 1. VAI TRÒ ---------- */
+INSERT INTO VaiTros (Ma, Ten)
+SELECT v.Ma, v.Ten FROM (VALUES (N'LeTan', N'Lễ tân'), (N'PhucVu', N'Phục vụ'), (N'Bep', N'Bếp/Bar'),
+    (N'ChayBan', N'Chạy bàn'), (N'ThuNgan', N'Thu ngân'), (N'QuanLy', N'Quản lý')) v(Ma, Ten)
+WHERE NOT EXISTS (SELECT 1 FROM VaiTros x WHERE x.Ma = v.Ma);
+
+/* ---------- 2. NHÂN VIÊN (mật khẩu Demo@123456) ---------- */
+DECLARE @Hash NVARCHAR(200) = N'+mFEI396/5ufbDcVaIA/JA==:AfSmBGtA+hkldqivWZaPDbzRWbtxZQy7Y7OLhYjgPJc=';
+INSERT INTO NhanViens (TenDangNhap, MatKhauHash, HoTen, VaiTro, DangLamViec, PhaiDoiMatKhau, DienThoai, GioiTinh)
+SELECT v.Tk, @Hash, v.Ten, v.VaiTro, 1, 0, v.Dt, v.Gt FROM (VALUES
+    (N'quanly',   N'Chủ / Quản lý',       N'QuanLy',  N'0901000001', N'Nam'),
+    (N'letan',    N'Mai Ngọc Sơn',        N'LeTan',   N'0901000002', N'Nam'),
+    (N'phucvu',   N'Cao Bảo Trang',       N'PhucVu',  N'0901000003', N'Nữ'),
+    (N'phucvu2',  N'Lê Quốc Huy',         N'PhucVu',  N'0901000007', N'Nam'),
+    (N'bep',      N'Nguyễn Minh Tuấn',    N'Bep',     N'0901000004', N'Nam'),
+    (N'chayban',  N'Phạm Thu Hà',         N'ChayBan', N'0901000005', N'Nữ'),
+    (N'thungan',  N'Hoàng Hiền',          N'ThuNgan', N'0901000006', N'Nữ')
+) v(Tk, Ten, VaiTro, Dt, Gt)
+WHERE NOT EXISTS (SELECT 1 FROM NhanViens x WHERE x.TenDangNhap = v.Tk);
+INSERT INTO NhanVienVaiTros (NhanVienId, VaiTro)
+SELECT n.Id, n.VaiTro FROM NhanViens n
+WHERE n.TenDangNhap IN (N'quanly', N'letan', N'phucvu', N'phucvu2', N'bep', N'chayban', N'thungan')
+  AND NOT EXISTS (SELECT 1 FROM NhanVienVaiTros x WHERE x.NhanVienId = n.Id AND x.VaiTro = n.VaiTro);
+
+DECLARE @QuanLy INT  = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'quanly'),
+                                (SELECT TOP 1 NhanVienId FROM NhanVienVaiTros WHERE VaiTro = N'QuanLy' ORDER BY NhanVienId));
+DECLARE @PhucVu INT  = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'phucvu'),
+                                (SELECT TOP 1 NhanVienId FROM NhanVienVaiTros WHERE VaiTro = N'PhucVu' ORDER BY NhanVienId), @QuanLy);
+DECLARE @PhucVu2 INT = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'phucvu2'), @PhucVu);
+DECLARE @ThuNgan INT = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'thungan'),
+                                (SELECT TOP 1 NhanVienId FROM NhanVienVaiTros WHERE VaiTro = N'ThuNgan' ORDER BY NhanVienId), @QuanLy);
+
+/* ---------- 3. KHU VỰC + BÀN (3 tầng × 8 bàn) ---------- */
+INSERT INTO KhuVucNhaHangs (Ten, Tang)
+SELECT v.Ten, v.Tang FROM (VALUES (N'T1', 1), (N'T2', 2), (N'T3', 3)) v(Ten, Tang)
+WHERE NOT EXISTS (SELECT 1 FROM KhuVucNhaHangs x WHERE x.Ten = v.Ten);
+INSERT INTO BanAns (SoBan, Tang, SoCho, KhuVuc, KhuVucId, ToaDoX, ToaDoY, HinhDang)
+SELECT b.SoBan, k.Tang, CASE WHEN b.SoBan % 3 = 0 THEN 6 ELSE 4 END, k.Ten, k.Id, 0, 0, N'Vuong'
+FROM KhuVucNhaHangs k CROSS JOIN (VALUES (1),(2),(3),(4),(5),(6),(7),(8)) b(SoBan)
+WHERE k.Ten IN (N'T1', N'T2', N'T3')
+  AND NOT EXISTS (SELECT 1 FROM BanAns x WHERE x.Tang = k.Tang AND x.SoBan = b.SoBan);
+
+/* ---------- 4. NHÓM MÓN ---------- */
+DECLARE @NhomMon TABLE (Ten NVARCHAR(60), TiengAnh NVARCHAR(80), GhiChu NVARCHAR(250), Stt INT);
+INSERT INTO @NhomMon VALUES
+    (N'Khai vị', N'Appetizers', N'Món nhẹ mở đầu bữa ăn', 1), (N'Sushi', N'Sushi & Sashimi', N'Sushi, sashimi, cơm cuộn', 2),
+    (N'Món ăn', N'Main dishes', N'Món chính: cơm, mì, chiên', 3), (N'Lẩu', N'Hot pot', N'Lẩu Nhật cho nhóm 2-4 người', 4),
+    (N'Tráng miệng', N'Desserts', N'Kem, bánh ngọt Nhật', 5), (N'Đồ uống', N'Drinks', N'Trà, nước ép, bia, sake', 6),
+    (N'Khác', N'Others', N'Khăn lạnh, phụ thu', 7);
+DECLARE @SoNhom INT = ISNULL((SELECT MAX(TRY_CAST(SUBSTRING(MaNhom, 5, 10) AS INT)) FROM NhomMons WHERE MaNhom LIKE N'NHOM%'), 0);
+DECLARE @ThuTuNhom INT = ISNULL((SELECT MAX(ThuTu) FROM NhomMons), 0);
+INSERT INTO NhomMons (MaNhom, TenNhom, ThuTu, GhiChu, CapNhatLuc, TenTiengAnh, AnhBia, HienTrenWeb, ThuTuWeb)
+SELECT N'NHOM' + RIGHT(N'000' + CAST(@SoNhom + ROW_NUMBER() OVER (ORDER BY n.Stt) AS NVARCHAR(10)), 3),
+       n.Ten, @ThuTuNhom + ROW_NUMBER() OVER (ORDER BY n.Stt), n.GhiChu, @Nay, n.TiengAnh, NULL, 1, n.Stt
+FROM @NhomMon n WHERE NOT EXISTS (SELECT 1 FROM NhomMons x WHERE x.TenNhom = n.Ten);
+
+/* ---------- 5. MÓN ĂN + THỨC UỐNG (chưa có theo tên thì thêm) ---------- */
+DECLARE @Mon TABLE (Ten NVARCHAR(120), Gia DECIMAL(18,2), Nhom NVARCHAR(60), DonVi NVARCHAR(20), Khu NVARCHAR(10), Loai NVARCHAR(20), MoTa NVARCHAR(200), Stt INT IDENTITY);
+INSERT INTO @Mon (Ten, Gia, Nhom, DonVi, Khu, Loai, MoTa) VALUES
+    (N'Sushi cá hồi', 249000, N'Sushi', N'Suất', N'Bếp', N'Món ăn', N'Cá hồi Na Uy tươi'),
+    (N'Sushi cá ngừ', 690000, N'Sushi', N'Suất', N'Bếp', N'Món ăn', N'Cá ngừ đại dương'),
+    (N'Bánh xèo nhật', 135000, N'Món ăn', N'Suất', N'Bếp', N'Món ăn', N'Okonomiyaki'),
+    (N'Dưa muối tổng hợp', 42000, N'Khai vị', N'Suất', N'Bếp', N'Món ăn', NULL),
+    (N'Cơm gà Nhật bản', 69000, N'Món ăn', N'Suất', N'Bếp', N'Món ăn', N'Cơm gà teriyaki'),
+    (N'Salad rong biển', 59000, N'Khai vị', N'Suất', N'Bếp', N'Món ăn', N'Rong biển wakame trộn mè'),
+    (N'Đậu nành Edamame', 45000, N'Khai vị', N'Suất', N'Bếp', N'Món ăn', N'Đậu nành Nhật luộc muối'),
+    (N'Sushi lươn Nhật', 159000, N'Sushi', N'Suất', N'Bếp', N'Món ăn', N'Lươn nướng sốt unagi'),
+    (N'Sashimi tổng hợp', 389000, N'Sushi', N'Suất', N'Bếp', N'Món ăn', N'Cá hồi, cá ngừ, bạch tuộc'),
+    (N'Mì Udon bò', 119000, N'Món ăn', N'Tô', N'Bếp', N'Món ăn', N'Udon nước dùng dashi'),
+    (N'Tempura tôm', 149000, N'Món ăn', N'Suất', N'Bếp', N'Món ăn', N'Tôm chiên bột giòn'),
+    (N'Ramen tonkotsu', 129000, N'Món ăn', N'Tô', N'Bếp', N'Món ăn', N'Nước hầm xương heo'),
+    (N'Lẩu Sukiyaki bò', 459000, N'Lẩu', N'Nồi', N'Bếp', N'Món ăn', N'Bò Mỹ, rau nấm, 2-3 người'),
+    (N'Lẩu Nabe hải sản', 499000, N'Lẩu', N'Nồi', N'Bếp', N'Món ăn', N'Hải sản tươi, 3-4 người'),
+    (N'Kem trà xanh', 39000, N'Tráng miệng', N'Ly', N'Bar', N'Món ăn', N'Kem matcha Uji'),
+    (N'Bánh Mochi', 35000, N'Tráng miệng', N'Phần', N'Bar', N'Món ăn', N'3 viên nhân đậu đỏ'),
+    (N'Chanh dây', 20000, N'Đồ uống', N'Ly', N'Bar', N'Đồ uống', NULL),
+    (N'Trà xanh matcha', 45000, N'Đồ uống', N'Ly', N'Bar', N'Đồ uống', N'Matcha latte nóng / đá'),
+    (N'Trà gạo rang Genmaicha', 35000, N'Đồ uống', N'Ly', N'Bar', N'Đồ uống', NULL),
+    (N'Nước cam ép', 40000, N'Đồ uống', N'Ly', N'Bar', N'Đồ uống', N'Cam sành ép tươi'),
+    (N'Coca-Cola', 20000, N'Đồ uống', N'Lon', N'Bar', N'Đồ uống', NULL),
+    (N'Bia Sapporo', 55000, N'Đồ uống', N'Lon', N'Bar', N'Đồ uống', N'Bia Nhật 330ml'),
+    (N'Sinh tố bơ', 45000, N'Đồ uống', N'Ly', N'Bar', N'Đồ uống', NULL),
+    (N'Rượu Sake Nhật', 180000, N'Đồ uống', N'Chai', N'Bar', N'Đồ uống', N'Sake 300ml');
+INSERT INTO MonAns (Ten, Nhom, Gia, DonVi, Anh, KhuCheBien, HetMon, DangBan, MaMon, TenNgonNguKhac, MaVach, ThuTuHienThi, LoaiMon,
+    LoaiDoUong, MoTa, LoaiCombo, LaMonDacTrung, GiaVon, ThayDoiTheoThoiGia, DieuChinhGiaTuDo, NhomNganhNghe,
+    KhongHienThiTrenThucDon, NgungBan, LaBanThanhPham, HienTrenWeb)
+SELECT m.Ten, m.Nhom, m.Gia, m.DonVi, NULL, m.Khu, 0, 1, NULL, NULL, NULL,
+       ISNULL((SELECT MAX(x.ThuTuHienThi) FROM MonAns x WHERE x.Nhom = m.Nhom), 0) + ROW_NUMBER() OVER (PARTITION BY m.Nhom ORDER BY m.Stt),
+       m.Loai, NULL, m.MoTa, NULL, 0, 0, 0, 0, NULL, 0, 0, 0, 1
+FROM @Mon m WHERE NOT EXISTS (SELECT 1 FROM MonAns x WHERE x.Ten = m.Ten);
+
+/* ---------- 6. NHÓM KHÁCH HÀNG + KHÁCH HÀNG ---------- */
+INSERT INTO NhomKhachHangs (Ma, Ten, GhiChu, NgungTheoDoi)
+SELECT v.Ma, v.Ten, v.GhiChu, 0 FROM (VALUES
+    (N'VIP', N'Khách VIP', N'Khách hàng thân thiết, được ưu đãi'),
+    (N'KQ', N'Khách quen', N'Khách đến thường xuyên'),
+    (N'DN', N'Khách doanh nghiệp', N'Khách đặt tiệc, cần xuất thông tin công ty'),
+    (N'GD', N'Khách gia đình', N'Đi theo nhóm gia đình, có trẻ em'),
+    (N'SV', N'Sinh viên', N'Khách sinh viên, nhóm bạn')) v(Ma, Ten, GhiChu)
+WHERE NOT EXISTS (SELECT 1 FROM NhomKhachHangs x WHERE x.Ma = v.Ma);
+
+DECLARE @Khach TABLE (Ten NVARCHAR(100), Dt NVARCHAR(20), Email NVARCHAR(100), DiaChi NVARCHAR(200), Nhom NVARCHAR(20), Gt NVARCHAR(10), NgheNghiep NVARCHAR(100), CongTy NVARCHAR(200), Mst NVARCHAR(20), Stt INT IDENTITY);
+INSERT INTO @Khach (Ten, Dt, Email, DiaChi, Nhom, Gt, NgheNghiep, CongTy, Mst) VALUES
+    (N'Nguyễn Thị Lan Anh', N'0912111001', N'lananh.nguyen@gmail.com', N'12 Võ Thị Sáu, Phường Biên Hòa, Đồng Nai', N'VIP', N'Nữ', N'Kế toán', NULL, NULL),
+    (N'Trần Minh Khang', N'0912111002', N'khang.tran@gmail.com', N'45 Phạm Văn Thuận, Phường Tam Hiệp, Đồng Nai', N'KQ', N'Nam', N'Kỹ sư', NULL, NULL),
+    (N'Lê Hoàng Phúc', N'0912111003', NULL, N'8 Nguyễn Ái Quốc, Phường Trảng Dài, Đồng Nai', N'KQ', N'Nam', N'Kinh doanh', NULL, NULL),
+    (N'Phạm Ngọc Bích', N'0912111004', N'bich.pham@yahoo.com', N'102 Đồng Khởi, Phường Tân Mai, Đồng Nai', N'GD', N'Nữ', N'Giáo viên', NULL, NULL),
+    (N'Công ty TNHH Phần mềm Sao Mai', N'0912111005', N'hanhchinh@saomai.vn', N'KCN Amata, Phường Long Bình, Đồng Nai', N'DN', NULL, NULL, N'Công ty TNHH Phần mềm Sao Mai', N'3603123456'),
+    (N'Đỗ Quang Vinh', N'0912111006', NULL, N'23 Bùi Văn Hòa, Phường Long Bình, Đồng Nai', N'VIP', N'Nam', N'Bác sĩ', NULL, NULL),
+    (N'Vũ Thị Mai', N'0912111007', N'mai.vu@gmail.com', N'5 Hà Huy Giáp, Phường Biên Hòa, Đồng Nai', N'GD', N'Nữ', N'Nội trợ', NULL, NULL),
+    (N'Bùi Anh Tuấn', N'0912111008', NULL, N'Ký túc xá ĐH Đồng Nai, Phường Tân Hiệp', N'SV', N'Nam', N'Sinh viên', NULL, NULL),
+    (N'Ngô Thùy Linh', N'0912111009', N'linh.ngo@gmail.com', N'77 Phan Trung, Phường Tân Tiến, Đồng Nai', N'SV', N'Nữ', N'Sinh viên', NULL, NULL),
+    (N'Hồ Văn Nam', N'0912111010', NULL, N'210 Quốc lộ 1K, Phường Hố Nai, Đồng Nai', N'KQ', N'Nam', N'Tài xế', NULL, NULL),
+    (N'Công ty CP Du lịch Đồng Nai Xanh', N'0912111011', N'sales@dongnaixanh.vn', N'99 Cách Mạng Tháng Tám, Phường Biên Hòa, Đồng Nai', N'DN', NULL, NULL, N'Công ty CP Du lịch Đồng Nai Xanh', N'3603987654'),
+    (N'Đặng Thị Thu Trang', N'0912111012', N'trang.dang@gmail.com', N'14 Nguyễn Văn Trị, Phường Thanh Bình, Đồng Nai', N'VIP', N'Nữ', N'Ngân hàng', NULL, NULL);
+DECLARE @SoKh INT = ISNULL((SELECT MAX(TRY_CAST(SUBSTRING(Ma, 3, 20) AS INT)) FROM KhachHangs WHERE Ma LIKE N'KH%'), 0);
+INSERT INTO KhachHangs (Ten, DienThoai, Email, DiaChi, VIP, Ma, NhomKhachHangId, GioiTinh, NgheNghiep, TenCongTy, MaSoThue, GhiChu)
+SELECT k.Ten, k.Dt, k.Email, k.DiaChi, CASE WHEN k.Nhom = N'VIP' THEN 1 ELSE 0 END,
+       N'KH' + RIGHT(N'000000' + CAST(@SoKh + ROW_NUMBER() OVER (ORDER BY k.Stt) AS NVARCHAR(10)), 6),
+       (SELECT Id FROM NhomKhachHangs WHERE Ma = k.Nhom), k.Gt, k.NgheNghiep, k.CongTy, k.Mst, NULL
+FROM @Khach k WHERE NOT EXISTS (SELECT 1 FROM KhachHangs x WHERE x.DienThoai = k.Dt);
+
+/* ---------- 7. LOẠI NHÀ CUNG CẤP + NHÀ CUNG CẤP ---------- */
+INSERT INTO NhomNhaCungCaps (Ma, Ten, GhiChu, NgungTheoDoi)
+SELECT v.Ma, v.Ten, v.GhiChu, 0 FROM (VALUES
+    (N'NNCC001', N'Hải sản tươi sống', N'Cá, tôm, bạch tuộc giao hằng ngày'),
+    (N'NNCC002', N'Nông sản, rau củ', N'Rau củ, trái cây'),
+    (N'NNCC003', N'Đồ khô, gia vị', N'Gạo, bột, nước tương, giấm'),
+    (N'NNCC004', N'Đồ uống, giải khát', N'Nước ngọt, bia, trà'),
+    (N'NNCC005', N'Vật tư, dụng cụ', N'Chén đĩa, khay, dụng cụ bếp')) v(Ma, Ten, GhiChu)
+WHERE NOT EXISTS (SELECT 1 FROM NhomNhaCungCaps x WHERE x.Ma = v.Ma);
+
+DECLARE @Ncc TABLE (Ten NVARCHAR(200), CaNhan BIT, DiaChi NVARCHAR(255), Mst NVARCHAR(20), Dt NVARCHAR(20), Email NVARCHAR(100), Nhom NVARCHAR(20),
+    NoToiDa DECIMAL(18,2), HanNo INT, Stk NVARCHAR(30), NganHang NVARCHAR(150), XungHo NVARCHAR(20), LienHe NVARCHAR(100), ChucDanh NVARCHAR(100), DiDong NVARCHAR(20), Stt INT IDENTITY);
+INSERT INTO @Ncc (Ten, CaNhan, DiaChi, Mst, Dt, Email, Nhom, NoToiDa, HanNo, Stk, NganHang, XungHo, LienHe, ChucDanh, DiDong) VALUES
+    (N'Công ty TNHH Nước giải khát Sài Gòn Xanh', 0, N'18 Quốc lộ 51, Phường Long Bình Tân, Đồng Nai', N'3602111222', N'02513811001', N'kinhdoanh@saigonxanh.vn', N'NNCC004', 20000000, 30, N'0071001234567', N'Vietcombank – CN Đồng Nai', N'Anh', N'Trần Văn Bình', N'Nhân viên kinh doanh', N'0933111001'),
+    (N'Đại lý bia Sapporo Đồng Nai', 0, N'56 Nguyễn Ái Quốc, Phường Tân Phong, Đồng Nai', N'3602333444', N'02513811002', N'sapporo.dongnai@gmail.com', N'NNCC004', 15000000, 15, N'1902233445566', N'Techcombank – CN Biên Hòa', N'Chị', N'Lê Thị Hồng', N'Quản lý đại lý', N'0933111002'),
+    (N'Công ty CP Trà Nhật Matcha Việt', 0, N'Lô B2, KCN Biên Hòa 2, Đồng Nai', N'3602555666', N'02513811003', N'order@matchaviet.vn', N'NNCC004', 10000000, 30, N'2101000998877', N'BIDV – CN Đồng Nai', N'Anh', N'Ngô Minh Trí', N'Phụ trách bán hàng', N'0933111003'),
+    (N'Vựa trái cây Tâm Phát', 1, N'Chợ Biên Hòa, Phường Biên Hòa, Đồng Nai', NULL, N'0933111004', NULL, N'NNCC002', 5000000, 7, NULL, NULL, N'Cô', N'Nguyễn Thị Tâm', N'Chủ vựa', N'0933111004'),
+    (N'Công ty TNHH Hải sản Nha Trang Xanh', 0, N'120 Trần Phú, Phường Lộc Thọ, Khánh Hòa', N'4201777888', N'02583811005', N'sales@nhatrangxanh.vn', N'NNCC001', 40000000, 30, N'0601001122334', N'Sacombank – CN Nha Trang', N'Anh', N'Phan Thanh Hải', N'Trưởng phòng kinh doanh', N'0933111005'),
+    (N'Công ty TNHH Dụng cụ nhà hàng Minh Long', 0, N'333 Bình Dương, Phường Lái Thiêu, TP. Hồ Chí Minh', N'3700999000', N'02743811006', N'cskh@minhlongdungcu.vn', N'NNCC005', 8000000, 30, NULL, NULL, N'Chị', N'Võ Thị Kim', N'Chăm sóc khách hàng', N'0933111006');
+DECLARE @SoNcc INT = ISNULL((SELECT MAX(TRY_CAST(SUBSTRING(Ma, 4, 20) AS INT)) FROM NhaCungCaps WHERE Ma LIKE N'NCC%'), 0);
+INSERT INTO NhaCungCaps (LaCaNhan, Ma, Ten, DiaChi, MaSoThue, DienThoai, Fax, Email, NhomNhaCungCapId, SoNoToiDa, HanNo, SoTaiKhoan, NganHang,
+    XungHo, NgayCap, NoiCap, NguoiLienHe, ChucDanh, DiaChiLienHe, DiDongLienHe, EmailLienHe, GhiChu, NgungTheoDoi)
+SELECT n.CaNhan, N'NCC' + RIGHT(N'000000' + CAST(@SoNcc + ROW_NUMBER() OVER (ORDER BY n.Stt) AS NVARCHAR(10)), 6), n.Ten, n.DiaChi, n.Mst, n.Dt, NULL, n.Email,
+       (SELECT Id FROM NhomNhaCungCaps WHERE Ma = n.Nhom), n.NoToiDa, n.HanNo, n.Stk, n.NganHang,
+       n.XungHo, NULL, NULL, n.LienHe, n.ChucDanh, n.DiaChi, n.DiDong, n.Email, NULL, 0
+FROM @Ncc n WHERE NOT EXISTS (SELECT 1 FROM NhaCungCaps x WHERE x.Ten = n.Ten);
+
+/* ---------- 8. KHO, NHÓM NVL, ĐVT, NGUYÊN VẬT LIỆU ---------- */
+INSERT INTO Khos (Ma, Ten, GhiChu, NgungTheoDoi)
+SELECT v.Ma, v.Ten, v.GhiChu, 0 FROM (VALUES (N'KHO01', N'Kho tổng', N'Kho mặc định'), (N'KHOBEP', N'Kho bếp', NULL), (N'KHOBAR', N'Kho bar', N'Đồ uống, trái cây')) v(Ma, Ten, GhiChu)
+WHERE NOT EXISTS (SELECT 1 FROM Khos x WHERE x.Ma = v.Ma);
+
+DECLARE @SoNhomNvl INT = ISNULL((SELECT MAX(TRY_CAST(SUBSTRING(Ma, 5, 10) AS INT)) FROM NhomNguyenVatLieus WHERE Ma LIKE N'NHOM%'), 0);
+INSERT INTO NhomNguyenVatLieus (Ma, Ten, GhiChu, NgungTheoDoi)
+SELECT N'NHOM' + RIGHT(N'00' + CAST(@SoNhomNvl + ROW_NUMBER() OVER (ORDER BY v.Stt) AS NVARCHAR(10)), 2), v.Ten, NULL, 0
+FROM (VALUES (N'Đồ uống', 1), (N'Rau củ', 2), (N'Vật tư', 3)) v(Ten, Stt)
+WHERE NOT EXISTS (SELECT 1 FROM NhomNguyenVatLieus x WHERE x.Ten = v.Ten);
+
+INSERT INTO DonViTinhs (Ten, GhiChu, NgungTheoDoi)
+SELECT v.Ten, NULL, 0 FROM (VALUES (N'Kg'), (N'Lon'), (N'Gói'), (N'Hộp'), (N'Cái')) v(Ten)
+WHERE NOT EXISTS (SELECT 1 FROM DonViTinhs x WHERE x.Ten = v.Ten);
+
+DECLARE @Nvl TABLE (Ma NVARCHAR(50), Ten NVARCHAR(150), DonVi NVARCHAR(30), Gia DECIMAL(18,2), Nhom NVARCHAR(100), Kho NVARCHAR(20), Han INT, DonViHan NVARCHAR(10), TonMin DECIMAL(18,3), Ncc NVARCHAR(200));
+INSERT INTO @Nvl VALUES
+    (N'COCALON',    N'Coca-Cola lon 330ml',        N'Lon', 9000,   N'Đồ uống', N'KHOBAR', 12, N'Tháng', 48, N'Công ty TNHH Nước giải khát Sài Gòn Xanh'),
+    (N'BIASAPPORO', N'Bia Sapporo lon 330ml',      N'Lon', 28000,  N'Đồ uống', N'KHOBAR', 12, N'Tháng', 24, N'Đại lý bia Sapporo Đồng Nai'),
+    (N'BOTMATCHA',  N'Bột trà xanh matcha',        N'Gói', 180000, N'Đồ uống', N'KHOBAR', 12, N'Tháng', 2,  N'Công ty CP Trà Nhật Matcha Việt'),
+    (N'TRAGAO',     N'Trà gạo rang Genmaicha',     N'Gói', 95000,  N'Đồ uống', N'KHOBAR', 12, N'Tháng', 2,  N'Công ty CP Trà Nhật Matcha Việt'),
+    (N'CAMSANH',    N'Cam sành',                   N'Kg',  30000,  N'Rau củ',  N'KHOBAR', 10, N'Ngày',  5,  N'Vựa trái cây Tâm Phát'),
+    (N'BOSAP',      N'Bơ sáp',                     N'Kg',  55000,  N'Rau củ',  N'KHOBAR', 5,  N'Ngày',  2,  N'Vựa trái cây Tâm Phát'),
+    (N'KHAYGO',     N'Khay gỗ đựng sushi',         N'Cái', 85000,  N'Vật tư',  N'KHO01',  0,  N'Ngày',  0,  N'Công ty TNHH Dụng cụ nhà hàng Minh Long');
+INSERT INTO NguyenVatLieux (Ma, Ten, DonVi, DonViQuyDoi, TyLeQuyDoi, GiaDonVi, TinhChat, NhomNguyenVatLieuId, KhoNgamDinhId, HanSuDung, DonViHanSuDung, TonToiThieu, GhiChu, NgungTheoDoi, MonAnId)
+SELECT v.Ma, v.Ten, v.DonVi, NULL, 1, v.Gia, N'Nguyên vật liệu',
+       (SELECT TOP 1 Id FROM NhomNguyenVatLieus WHERE Ten = v.Nhom), (SELECT TOP 1 Id FROM Khos WHERE Ma = v.Kho),
+       v.Han, v.DonViHan, v.TonMin, NULL, 0, NULL
+FROM @Nvl v WHERE NOT EXISTS (SELECT 1 FROM NguyenVatLieux x WHERE x.Ma = v.Ma);
+INSERT INTO NguyenVatLieuNhaCungCaps (NguyenVatLieuId, NhaCungCapId, ThuTu)
+SELECT n.Id, c.Id, 1 FROM @Nvl v JOIN NguyenVatLieux n ON n.Ma = v.Ma JOIN NhaCungCaps c ON c.Ten = v.Ncc
+WHERE NOT EXISTS (SELECT 1 FROM NguyenVatLieuNhaCungCaps x WHERE x.NguyenVatLieuId = n.Id AND x.NhaCungCapId = c.Id);
+
+/* ---------- 9. PHIẾU NHẬP HÀNG GHI NỢ + PHIẾU NHẬP KHO TỰ SINH (Mua hàng, công nợ NCC, tồn kho) ---------- */
+DECLARE @TienToNk NVARCHAR(10) = ISNULL((SELECT TienTo FROM QuyTacSoChungTus WHERE LoaiChungTu = N'NK'), N'NK');
+DECLARE @DaiNk INT = ISNULL((SELECT DoDaiSo FROM QuyTacSoChungTus WHERE LoaiChungTu = N'NK'), 6);
+DECLARE @Nhap TABLE (Stt INT, NgayLui INT, Ncc NVARCHAR(200), MaNvl NVARCHAR(50), SoLuong DECIMAL(18,6), DonGia DECIMAL(18,2), DienGiai NVARCHAR(500));
+INSERT INTO @Nhap VALUES
+    (1, 20, N'Công ty TNHH Nước giải khát Sài Gòn Xanh', N'COCALON', 240, 9000, N'Nhập Coca-Cola lon cho quầy bar'),
+    (2, 12, N'Đại lý bia Sapporo Đồng Nai', N'BIASAPPORO', 120, 28000, N'Nhập bia Sapporo'),
+    (3, 5,  N'Công ty CP Trà Nhật Matcha Việt', N'BOTMATCHA', 10, 180000, N'Nhập bột matcha và trà gạo rang'),
+    (3, 5,  N'Công ty CP Trà Nhật Matcha Việt', N'TRAGAO', 10, 95000, N'Nhập bột matcha và trà gạo rang'),
+    (4, 3,  N'Vựa trái cây Tâm Phát', N'CAMSANH', 30, 30000, N'Nhập cam sành và bơ sáp'),
+    (4, 3,  N'Vựa trái cây Tâm Phát', N'BOSAP', 10, 55000, N'Nhập cam sành và bơ sáp'),
+    (5, 2,  N'Công ty TNHH Dụng cụ nhà hàng Minh Long', N'KHAYGO', 12, 85000, N'Nhập khay gỗ đựng sushi');
+DECLARE @p INT = 1, @SoNk INT, @SoPhieu NVARCHAR(30), @NgayNhap DATETIME2(0), @NccId INT, @TenNcc NVARCHAR(200), @PhieuId INT, @PkId INT, @Tong DECIMAL(18,2), @DgNhap NVARCHAR(500);
+WHILE @p <= 5
+BEGIN
+    SELECT TOP 1 @TenNcc = Ncc, @NgayNhap = DATEADD(MINUTE, 9 * 60 + 30, DATEADD(DAY, -NgayLui, @HomNay)), @DgNhap = DienGiai FROM @Nhap WHERE Stt = @p;
+    SET @NccId = (SELECT TOP 1 Id FROM NhaCungCaps WHERE Ten = @TenNcc);
+    IF @NccId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM PhieuNhapHangs WHERE NhaCungCapId = @NccId AND DienGiai = @DgNhap)
+    BEGIN
+        -- Số tiếp theo giống web: max(Số tiếp theo trong Thiết lập, số lớn nhất đã dùng + 1)
+        SELECT @SoNk = MAX(n) FROM (
+            SELECT 1 n
+            UNION ALL SELECT SoTiepTheo FROM QuyTacSoChungTus WHERE LoaiChungTu = N'NK'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoPhieu, LEN(@TienToNk) + 1, 20) AS INT) + 1 FROM PhieuNhapHangs WHERE SoPhieu LIKE @TienToNk + N'%'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoPhieu, LEN(@TienToNk) + 1, 20) AS INT) + 1 FROM PhieuKhos WHERE SoPhieu LIKE @TienToNk + N'%'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoChungTu, LEN(@TienToNk) + 1, 20) AS INT) + 1 FROM GiaoDichQuys WHERE SoChungTu LIKE @TienToNk + N'%') t;
+        SET @SoPhieu = @TienToNk + RIGHT(REPLICATE(N'0', @DaiNk) + CAST(@SoNk AS NVARCHAR(10)), @DaiNk);
+        SET @Tong = (SELECT SUM(ROUND(SoLuong * DonGia, 0)) FROM @Nhap WHERE Stt = @p);
+        INSERT INTO PhieuNhapHangs (SoPhieu, Ngay, NhaCungCapId, HinhThuc, Quy, TheNganHangId, DienGiai, NguoiGiao, ThamChieu, NhanVienMuaHangId,
+            NhanKemHoaDon, KyHieuHoaDon, SoHoaDon, NgayHoaDon, TongTien, NhanVienId, TaoLuc, CapNhatLuc, PhieuKhoId, GiaoDichQuyId)
+        VALUES (@SoPhieu, @NgayNhap, @NccId, N'Ghi nợ', NULL, NULL, @DgNhap, NULL, NULL, @QuanLy, 0, NULL, NULL, NULL, @Tong, @QuanLy, @NgayNhap, NULL, NULL, NULL);
+        SET @PhieuId = SCOPE_IDENTITY();
+        INSERT INTO ChiTietPhieuNhapHangs (PhieuNhapHangId, NguyenVatLieuId, DonVi, KhoId, SoLuong, DonGia, ThanhTien, HanSuDung, GhiChu, ThuTu)
+        SELECT @PhieuId, n.Id, n.DonVi, n.KhoNgamDinhId, v.SoLuong, v.DonGia, ROUND(v.SoLuong * v.DonGia, 0), NULL, NULL, ROW_NUMBER() OVER (ORDER BY v.MaNvl)
+        FROM @Nhap v JOIN NguyenVatLieux n ON n.Ma = v.MaNvl WHERE v.Stt = @p;
+        INSERT INTO PhieuKhos (SoPhieu, Loai, Ngay, GhiChu, Nguon, DonHangId, NhanVienId, NguonId, LyDo, NhaCungCapId, LoaiChungTu, DoiTuongLoai, DoiTuongId, DoiTuong, DiaChi, ThamChieu, NguoiVanChuyenId, CapNhatLuc)
+        VALUES (@SoPhieu, N'Nhập', @NgayNhap, @DgNhap, N'Mua hàng', NULL, @QuanLy, @PhieuId, N'Mua hàng', @NccId, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+        SET @PkId = SCOPE_IDENTITY();
+        INSERT INTO ChiTietPhieuKhos (PhieuKhoId, NguyenVatLieuId, SoLuong, DonGia, KhoId, KhoNhapId, DonViNhap, SoLuongNhap, HanSuDung, GhiChu, ThuTu)
+        SELECT @PkId, n.Id, v.SoLuong, v.DonGia, n.KhoNgamDinhId, NULL, n.DonVi, v.SoLuong, NULL, NULL, ROW_NUMBER() OVER (ORDER BY v.MaNvl)
+        FROM @Nhap v JOIN NguyenVatLieux n ON n.Ma = v.MaNvl WHERE v.Stt = @p;
+        UPDATE PhieuNhapHangs SET PhieuKhoId = @PkId WHERE Id = @PhieuId;
+        UPDATE QuyTacSoChungTus SET SoTiepTheo = @SoNk + 1, CapNhatLuc = @Nay WHERE LoaiChungTu = N'NK' AND SoTiepTheo < @SoNk + 1;
+    END
+    SET @p += 1;
+END
+
+/* ---------- 10. HÓA ĐƠN 30 NGÀY + CA THU NGÂN + THU TIỀN (mọi báo cáo bán hàng, Tổng quan) ---------- */
+IF NOT EXISTS (SELECT 1 FROM DonHangs WHERE Ma LIKE N'DM.%')
+BEGIN
+    DECLARE @DsMon TABLE (rn INT IDENTITY, Id INT, Gia DECIMAL(18,2));
+    INSERT INTO @DsMon (Id, Gia) SELECT Id, Gia FROM MonAns WHERE DangBan = 1 AND NgungBan = 0 AND HetMon = 0 AND LoaiMon = N'Món ăn' AND Gia > 0 ORDER BY Id;
+    DECLARE @DsUong TABLE (rn INT IDENTITY, Id INT, Gia DECIMAL(18,2));
+    INSERT INTO @DsUong (Id, Gia) SELECT Id, Gia FROM MonAns WHERE DangBan = 1 AND NgungBan = 0 AND HetMon = 0 AND LoaiMon = N'Đồ uống' AND Gia > 0 ORDER BY Id;
+    DECLARE @DsBan TABLE (rn INT IDENTITY, Id INT, SoCho INT);
+    INSERT INTO @DsBan (Id, SoCho) SELECT Id, SoCho FROM BanAns ORDER BY Tang, SoBan;
+    DECLARE @DsKh TABLE (rn INT IDENTITY, Id INT);
+    INSERT INTO @DsKh (Id) SELECT k.Id FROM KhachHangs k JOIN @Khach v ON v.Dt = k.DienThoai ORDER BY v.Stt;
+    DECLARE @nMon INT = (SELECT COUNT(*) FROM @DsMon), @nUong INT = (SELECT COUNT(*) FROM @DsUong),
+            @nBan INT = (SELECT COUNT(*) FROM @DsBan), @nKh INT = (SELECT COUNT(*) FROM @DsKh);
+    DECLARE @d INT = 29, @i INT = 0, @j INT, @SoHd INT, @Ngay DATETIME2(0), @Ca INT, @LapLuc DATETIME2(0), @DonId INT, @HdId INT,
+            @BanId INT, @SoNguoi INT, @KhId INT, @Pt NVARCHAR(30), @l INT, @SoDong INT, @MonId INT, @Gia DECIMAL(18,2), @Sl INT, @TienHang DECIMAL(18,2);
+    WHILE @d >= 0
+    BEGIN
+        SET @Ngay = DATEADD(DAY, -@d, @HomNay);
+        SET @SoHd = 2 + (@d * 7 + 3) % 3 + CASE WHEN DATEPART(WEEKDAY, @Ngay) IN (1, 7) THEN 1 ELSE 0 END;   -- cuối tuần đông hơn
+        SET @Ca = NULL;
+        IF @d >= 1
+        BEGIN
+            INSERT INTO CaLamViecs (NhanVienId, TenCa, MoLuc, DongLuc, TienDauCa, TienThucDem, SoHoaDonNhan, SoCuongTheNhan, SoVoucherNhan, NguoiBanGiao, ChiTietKiemDem)
+            VALUES (@ThuNgan, N'Ca ngày', DATEADD(MINUTE, 9 * 60, @Ngay), DATEADD(MINUTE, 22 * 60 + 30, @Ngay), 1000000, 1000000, 0, 0, 0, NULL, N'{}');
+            SET @Ca = SCOPE_IDENTITY();
+        END
+        SET @j = 0;
+        WHILE @j < @SoHd
+        BEGIN
+            SET @i += 1;
+            SET @LapLuc = DATEADD(MINUTE, 11 * 60 + @j * 150 + (@i * 17) % 45, @Ngay);
+            IF @LapLuc < DATEADD(MINUTE, -20, @Nay)
+            BEGIN
+                SET @BanId = (SELECT Id FROM @DsBan WHERE rn = (@i * 5) % @nBan + 1);
+                SET @SoNguoi = 1 + (@i * 3) % 6;
+                SET @KhId = CASE WHEN @i % 3 = 0 AND @nKh > 0 THEN (SELECT Id FROM @DsKh WHERE rn = (@i / 3) % @nKh + 1) END;
+                SET @Pt = CASE WHEN @i % 4 = 0 THEN N'Chuyển khoản' ELSE N'Tiền mặt' END;
+                INSERT INTO DonHangs (Ma, BanAnId, DatChoId, KhachHangId, SoNguoi, MangVe, TrangThai, TaoLuc, ThanhToanLuc, NhanVienId, LyDoHuy, GhepVaoDonId, YeuCauThanhToanLuc, NguoiYeuCauId, DaTiepNhan, ThuNganDongLuc)
+                VALUES (N'DM.' + RIGHT(N'000' + CAST(@i AS NVARCHAR(10)), 3), @BanId, NULL, @KhId, @SoNguoi, 0, N'Đã thanh toán', DATEADD(MINUTE, -55, @LapLuc), @LapLuc,
+                        CASE WHEN @i % 2 = 0 THEN @PhucVu ELSE @PhucVu2 END, NULL, NULL, DATEADD(MINUTE, -5, @LapLuc), CASE WHEN @i % 2 = 0 THEN @PhucVu ELSE @PhucVu2 END, 1, NULL);
+                SET @DonId = SCOPE_IDENTITY();
+                -- 2-4 món ăn (món đầu danh sách được gọi nhiều hơn) + 0-2 thức uống
+                SET @SoDong = 2 + @i % 3; SET @l = 0;
+                WHILE @l < @SoDong AND @nMon > 0
+                BEGIN
+                    SET @MonId = (SELECT Id FROM @DsMon WHERE rn = CASE WHEN (@i + @l) % 3 = 0 THEN (@i + @l) % CASE WHEN @nMon < 6 THEN @nMon ELSE 6 END ELSE (@i * 7 + @l * 13) % @nMon END + 1);
+                    IF NOT EXISTS (SELECT 1 FROM ChiTietDons WHERE DonHangId = @DonId AND MonAnId = @MonId)
+                    BEGIN
+                        SET @Gia = (SELECT Gia FROM MonAns WHERE Id = @MonId); SET @Sl = 1 + (@i + @l * 2) % 3;
+                        INSERT INTO ChiTietDons (DonHangId, MonAnId, SoLuong, DaTra, SoLuongTraLai, DonGia, TrangThai, GhiChu, LyDoHuy, GuiBepLuc, HoanThanhLuc, KieuGiam, GiaTriGiam, LyDoGiam)
+                        VALUES (@DonId, @MonId, @Sl, @Sl, 0, @Gia, N'Đã trả', NULL, NULL, DATEADD(MINUTE, -50, @LapLuc), DATEADD(MINUTE, -30, @LapLuc), NULL, 0, NULL);
+                    END
+                    SET @l += 1;
+                END
+                SET @l = 0;
+                WHILE @l < (@i % 3) AND @nUong > 0
+                BEGIN
+                    SET @MonId = (SELECT Id FROM @DsUong WHERE rn = CASE WHEN (@i + @l) % 2 = 0 THEN (@i + @l) % CASE WHEN @nUong < 3 THEN @nUong ELSE 3 END ELSE (@i * 5 + @l * 3) % @nUong END + 1);
+                    IF NOT EXISTS (SELECT 1 FROM ChiTietDons WHERE DonHangId = @DonId AND MonAnId = @MonId)
+                    BEGIN
+                        SET @Gia = (SELECT Gia FROM MonAns WHERE Id = @MonId); SET @Sl = 1 + (@i + @l) % 4;
+                        INSERT INTO ChiTietDons (DonHangId, MonAnId, SoLuong, DaTra, SoLuongTraLai, DonGia, TrangThai, GhiChu, LyDoHuy, GuiBepLuc, HoanThanhLuc, KieuGiam, GiaTriGiam, LyDoGiam)
+                        VALUES (@DonId, @MonId, @Sl, @Sl, 0, @Gia, N'Đã trả', NULL, NULL, DATEADD(MINUTE, -50, @LapLuc), DATEADD(MINUTE, -40, @LapLuc), NULL, 0, NULL);
+                    END
+                    SET @l += 1;
+                END
+                SET @TienHang = (SELECT SUM(SoLuong * DonGia) FROM ChiTietDons WHERE DonHangId = @DonId);
+                INSERT INTO HoaDons (DonHangId, TienHang, GiamGia, PhiDichVu, Thue, TienCoc, PhaiThu, DaThu, PhuongThuc, TrangThai, LapLuc, KhuyenMaiId, TienGiamTay, CoPhiDichVu, LayHoaDonGtgt, LyDoHuy, HuyLuc, NguoiHuyId)
+                VALUES (@DonId, @TienHang, 0, 0, 0, 0, @TienHang, @TienHang, @Pt, N'Đã thanh toán', @LapLuc, NULL, 0, 0, 0, NULL, NULL, NULL);
+                SET @HdId = SCOPE_IDENTITY();
+                INSERT INTO ThuTiens (HoaDonId, KhachHangId, CaLamViecId, DatChoId, Loai, PhuongThuc, SoTien, TienKhachDua, TienTraLai, TaoLuc, TheNganHangId, DaDoiChieu, DoiChieuLuc, NguoiDoiChieuId)
+                VALUES (@HdId, @KhId, @Ca, NULL, N'Bán hàng', @Pt, @TienHang, @TienHang, 0, @LapLuc, NULL, 0, NULL, NULL);
+            END
+            SET @j += 1;
+        END
+        IF @Ca IS NOT NULL
+            UPDATE CaLamViecs SET TienThucDem = TienDauCa + ISNULL((SELECT SUM(SoTien) FROM ThuTiens WHERE CaLamViecId = @Ca AND PhuongThuc = N'Tiền mặt'), 0),
+                                  SoHoaDonNhan = (SELECT COUNT(*) FROM ThuTiens WHERE CaLamViecId = @Ca)
+            WHERE Id = @Ca;
+        SET @d -= 1;
+    END
+END
+
+/* ---------- 11. PHIẾU CHI THEO MỤC (Báo cáo › Chi phí theo mục, Quỹ tiền mặt) ---------- */
+INSERT INTO MucThuChis (Ma, Ten, Loai, DienGiai, DangDung, CapNhatLuc)
+SELECT v.Ma, v.Ten, N'Chi', v.Dg, 1, @Nay FROM (VALUES
+    (N'CMDV.TD', N'Tiền điện', N'Chi mua dịch vụ: tiền điện'), (N'CMDV.TN', N'Tiền nước', N'Chi mua dịch vụ: tiền nước'),
+    (N'CMDV.TI', N'Tiền internet', N'Chi mua dịch vụ: tiền internet'), (N'CMDV.TTCH', N'Tiền thuê cửa hàng', N'Chi mua dịch vụ: thuê mặt bằng, cửa hàng'),
+    (N'CMSTS.CCDC', N'Công cụ dụng cụ', N'Chi mua sắm tài sản: công cụ dụng cụ')) v(Ma, Ten, Dg)
+WHERE NOT EXISTS (SELECT 1 FROM MucThuChis x WHERE x.Ma = v.Ma);
+
+DECLARE @TienToPc NVARCHAR(10) = ISNULL((SELECT TienTo FROM QuyTacSoChungTus WHERE LoaiChungTu = N'PC'), N'PC');
+DECLARE @DaiPc INT = ISNULL((SELECT DoDaiSo FROM QuyTacSoChungTus WHERE LoaiChungTu = N'PC'), 6);
+DECLARE @Chi TABLE (Stt INT IDENTITY, LuiThang INT, Ngay INT, Muc NVARCHAR(30), NoiDung NVARCHAR(200), DoiTuong NVARCHAR(120), SoTien DECIMAL(18,2));
+INSERT INTO @Chi (LuiThang, Ngay, Muc, NoiDung, DoiTuong, SoTien) VALUES
+    (0, 1, N'CMDV.TTCH', N'Trả tiền thuê mặt bằng', N'Ông Nguyễn Văn An', 15000000),
+    (0, 3, N'CMDV.TD',   N'Thanh toán tiền điện', N'Điện lực Đồng Nai', 3250000),
+    (0, 3, N'CMDV.TN',   N'Thanh toán tiền nước', N'Cấp nước Đồng Nai', 860000),
+    (0, 4, N'CMDV.TI',   N'Thanh toán cước internet', N'VNPT Đồng Nai', 450000),
+    (0, 5, N'CMSTS.CCDC', N'Mua chén đĩa, đũa gỗ bổ sung', N'Dụng cụ nhà hàng Minh Long', 1200000);
+DECLARE @c INT = 1, @NgayChi DATETIME2(0), @NoiDungChi NVARCHAR(300), @SoPc INT, @SoCt NVARCHAR(20), @GdId INT, @MucId INT, @TenMuc NVARCHAR(100), @TienChi DECIMAL(18,2), @DtChi NVARCHAR(120);
+WHILE @c <= (SELECT COUNT(*) FROM @Chi)
+BEGIN
+    SELECT @NgayChi = DATEADD(MINUTE, 8 * 60 + 30, DATEADD(DAY, Ngay - 1, DATEADD(MONTH, -LuiThang, CAST(DATEFROMPARTS(YEAR(@HomNay), MONTH(@HomNay), 1) AS DATETIME2(0))))),
+           @MucId = (SELECT Id FROM MucThuChis WHERE Ma = Muc), @TenMuc = (SELECT Ten FROM MucThuChis WHERE Ma = Muc),
+           @TienChi = SoTien, @DtChi = DoiTuong
+    FROM @Chi WHERE Stt = @c;
+    SELECT @NoiDungChi = NoiDung + N' tháng ' + CAST(MONTH(@NgayChi) AS NVARCHAR(2)) + N'/' + CAST(YEAR(@NgayChi) AS NVARCHAR(4)) FROM @Chi WHERE Stt = @c;
+    IF @NgayChi <= @Nay AND @MucId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM GiaoDichQuys WHERE Loai = N'Chi' AND NoiDung = @NoiDungChi)
+    BEGIN
+        SELECT @SoPc = MAX(n) FROM (
+            SELECT 1 n
+            UNION ALL SELECT SoTiepTheo FROM QuyTacSoChungTus WHERE LoaiChungTu = N'PC'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoChungTu, LEN(@TienToPc) + 1, 20) AS INT) + 1 FROM GiaoDichQuys WHERE SoChungTu LIKE @TienToPc + N'%'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoPhieu, LEN(@TienToPc) + 1, 20) AS INT) + 1 FROM PhieuNhapHangs WHERE SoPhieu LIKE @TienToPc + N'%'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoPhieu, LEN(@TienToPc) + 1, 20) AS INT) + 1 FROM PhieuKhos WHERE SoPhieu LIKE @TienToPc + N'%') t;
+        SET @SoCt = @TienToPc + RIGHT(REPLICATE(N'0', @DaiPc) + CAST(@SoPc AS NVARCHAR(10)), @DaiPc);
+        INSERT INTO GiaoDichQuys (Loai, NoiDung, Quy, SoTien, Ngay, SoChungTu, DoiTuong, NguoiLapId, TheNganHangId, CapNhatLuc, LoaiPhieu, DoiTuongNhanVienId,
+            MaTinh, TenTinh, MaXa, TenXa, DuongPho, DiaChi, NhanVienThucHienId)
+        VALUES (N'Chi', @NoiDungChi, N'Tiền mặt', @TienChi, @NgayChi, @SoCt, @DtChi, @QuanLy, NULL, @Nay, N'Khác', NULL, NULL, NULL, NULL, NULL, NULL, NULL, @QuanLy);
+        SET @GdId = SCOPE_IDENTITY();
+        INSERT INTO ChiTietGiaoDichQuys (GiaoDichQuyId, DienGiai, SoTien, MucThuChi, MucThuChiId) VALUES (@GdId, @NoiDungChi, @TienChi, @TenMuc, @MucId);
+        UPDATE QuyTacSoChungTus SET SoTiepTheo = @SoPc + 1, CapNhatLuc = @Nay WHERE LoaiChungTu = N'PC' AND SoTiepTheo < @SoPc + 1;
+    END
+    SET @c += 1;
+END
+
+/* ---------- 12. ĐẶT CHỖ (Lễ tân › Sổ đặt chỗ) ---------- */
+DECLARE @Kh1 INT = (SELECT TOP 1 Id FROM KhachHangs WHERE DienThoai = N'0912111001'), @Kh2 INT = (SELECT TOP 1 Id FROM KhachHangs WHERE DienThoai = N'0912111005'),
+        @Kh3 INT = (SELECT TOP 1 Id FROM KhachHangs WHERE DienThoai = N'0912111004'), @Kh4 INT = (SELECT TOP 1 Id FROM KhachHangs WHERE DienThoai = N'0912111009');
+DECLARE @BanDat INT = (SELECT TOP 1 b.Id FROM BanAns b WHERE b.Tang = 3 AND b.SoBan = 6);
+DECLARE @GioToi DATETIME2(0) = CASE WHEN DATEADD(HOUR, 3, @Nay) < DATEADD(MINUTE, 19 * 60, @HomNay) THEN DATEADD(MINUTE, 19 * 60, @HomNay) ELSE DATEADD(HOUR, 3, @Nay) END;
+IF NOT EXISTS (SELECT 1 FROM DatChos WHERE YeuCau = N'Sinh nhật con gái, xin bàn yên tĩnh')
+    INSERT INTO DatChos (KhachHangId, GioDen, SoNguoi, BanAnId, YeuCau, MonDatTruoc, TrangThai, TienCoc, DaGuiBep, NguonDat, LyDoHuy, NhanBanLuc, TienCocYeuCau, XuLyCoc)
+    VALUES (@Kh3, @GioToi, 5, @BanDat, N'Sinh nhật con gái, xin bàn yên tĩnh', N'', N'Đã xếp bàn', 0, 0, N'Lễ tân', NULL, NULL, 0, NULL);
+IF NOT EXISTS (SELECT 1 FROM DatChos WHERE YeuCau = N'Nhóm bạn sinh viên, ngồi gần cửa sổ')
+    INSERT INTO DatChos (KhachHangId, GioDen, SoNguoi, BanAnId, YeuCau, MonDatTruoc, TrangThai, TienCoc, DaGuiBep, NguonDat, LyDoHuy, NhanBanLuc, TienCocYeuCau, XuLyCoc)
+    VALUES (@Kh4, DATEADD(MINUTE, 30, @GioToi), 6, NULL, N'Nhóm bạn sinh viên, ngồi gần cửa sổ', N'', N'Chờ xếp bàn', 0, 0, N'Web', NULL, NULL, 0, NULL);
+IF NOT EXISTS (SELECT 1 FROM DatChos WHERE YeuCau = N'Khách VIP, chuẩn bị khăn lạnh và trà')
+    INSERT INTO DatChos (KhachHangId, GioDen, SoNguoi, BanAnId, YeuCau, MonDatTruoc, TrangThai, TienCoc, DaGuiBep, NguonDat, LyDoHuy, NhanBanLuc, TienCocYeuCau, XuLyCoc)
+    VALUES (@Kh1, DATEADD(MINUTE, 18 * 60 + 30, DATEADD(DAY, 1, @HomNay)), 2, NULL, N'Khách VIP, chuẩn bị khăn lạnh và trà', N'', N'Chờ xếp bàn', 0, 0, N'Lễ tân', NULL, NULL, 0, NULL);
+IF NOT EXISTS (SELECT 1 FROM DatChos WHERE YeuCau = N'Tiệc công ty 12 người, cần xuất hóa đơn')
+BEGIN
+    INSERT INTO DatChos (KhachHangId, GioDen, SoNguoi, BanAnId, YeuCau, MonDatTruoc, TrangThai, TienCoc, DaGuiBep, NguonDat, LyDoHuy, NhanBanLuc, TienCocYeuCau, XuLyCoc)
+    VALUES (@Kh2, DATEADD(MINUTE, 18 * 60, DATEADD(DAY, 3, @HomNay)), 12, NULL, N'Tiệc công ty 12 người, cần xuất hóa đơn',
+            N'Lẩu Sukiyaki bò × 3, Sashimi tổng hợp × 2, Bia Sapporo × 12', N'Chờ xếp bàn', 0, 0, N'Lễ tân', NULL, NULL, 0, NULL);
+    DECLARE @DatId INT = SCOPE_IDENTITY();
+    INSERT INTO ChiTietDatChos (DatChoId, MonAnId, SoLuong, GhiChu)
+    SELECT @DatId, m.Id, v.Sl, NULL FROM (VALUES (N'Lẩu Sukiyaki bò', 3), (N'Sashimi tổng hợp', 2), (N'Bia Sapporo', 12)) v(Ten, Sl)
+    JOIN MonAns m ON m.Ten = v.Ten;
+END
+
+/* ---------- 13. ORDER ĐANG MỞ HÔM NAY (Phục vụ, Bếp/Bar, Chạy bàn, Thu ngân) ---------- */
+DECLARE @BanTrong TABLE (rn INT IDENTITY, Id INT);
+INSERT INTO @BanTrong (Id)
+SELECT b.Id FROM BanAns b
+WHERE b.Tang = 2
+  AND NOT EXISTS (SELECT 1 FROM DonHangs d WHERE d.BanAnId = b.Id AND d.TrangThai NOT IN (N'Đã thanh toán', N'Đã hủy', N'Đã ghép'))
+  AND NOT EXISTS (SELECT 1 FROM DatChos x WHERE x.BanAnId = b.Id AND x.TrangThai = N'Đã xếp bàn')
+ORDER BY b.SoBan;
+DECLARE @Mo TABLE (Stt INT, Ma NVARCHAR(20), TrangThai NVARCHAR(30), SoNguoi INT, PhutTruoc INT, Kh NVARCHAR(20));
+INSERT INTO @Mo VALUES (1, N'DMT.01', N'Đang phục vụ', 4, 25, NULL), (2, N'DMT.02', N'Đang phục vụ', 2, 40, N'0912111002'),
+                       (3, N'DMT.03', N'Chờ thanh toán', 3, 70, N'0912111006'), (4, N'DMT.04', N'Đang phục vụ', 5, 15, NULL);
+DECLARE @MoDong TABLE (Stt INT, Mon NVARCHAR(120), Sl INT, TrangThai NVARCHAR(30), DaTra INT, GhiChu NVARCHAR(100));
+INSERT INTO @MoDong VALUES
+    (1, N'Sushi cá hồi', 2, N'Chờ chế biến', 0, NULL), (1, N'Mì Udon bò', 2, N'Chờ chế biến', 0, N'Ít hành'), (1, N'Trà xanh matcha', 2, N'Chờ chế biến', 0, N'Ít đá'),
+    (1, N'Bánh Mochi', 1, N'Chưa gửi', 0, NULL),
+    (2, N'Tempura tôm', 1, N'Đang chế biến', 0, NULL), (2, N'Salad rong biển', 1, N'Đã xong', 0, NULL), (2, N'Nước cam ép', 2, N'Đã xong', 0, NULL),
+    (3, N'Lẩu Sukiyaki bò', 1, N'Đã trả', 1, NULL), (3, N'Sashimi tổng hợp', 1, N'Đã trả', 1, NULL), (3, N'Bia Sapporo', 3, N'Đã trả', 3, NULL),
+    (4, N'Ramen tonkotsu', 3, N'Chờ chế biến', 0, N'Cay vừa'), (4, N'Đậu nành Edamame', 2, N'Đang chế biến', 0, NULL), (4, N'Coca-Cola', 3, N'Chờ chế biến', 0, NULL),
+    (4, N'Sinh tố bơ', 2, N'Đã xong', 1, NULL);
+DECLARE @m INT = 1, @MaMo NVARCHAR(20), @TtMo NVARCHAR(30), @TaoMo DATETIME2(0), @BanMo INT, @DonMo INT;
+WHILE @m <= 4
+BEGIN
+    SELECT @MaMo = Ma, @TtMo = TrangThai, @TaoMo = DATEADD(MINUTE, -PhutTruoc, @Nay) FROM @Mo WHERE Stt = @m;
+    SET @BanMo = (SELECT Id FROM @BanTrong WHERE rn = @m);
+    IF @BanMo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM DonHangs WHERE Ma = @MaMo)
+    BEGIN
+        INSERT INTO DonHangs (Ma, BanAnId, DatChoId, KhachHangId, SoNguoi, MangVe, TrangThai, TaoLuc, ThanhToanLuc, NhanVienId, LyDoHuy, GhepVaoDonId, YeuCauThanhToanLuc, NguoiYeuCauId, DaTiepNhan, ThuNganDongLuc)
+        SELECT @MaMo, @BanMo, NULL, (SELECT TOP 1 Id FROM KhachHangs WHERE DienThoai = o.Kh), o.SoNguoi, 0, o.TrangThai, @TaoMo, NULL, @PhucVu, NULL, NULL,
+               CASE WHEN o.TrangThai = N'Chờ thanh toán' THEN DATEADD(MINUTE, -3, @Nay) END,
+               CASE WHEN o.TrangThai = N'Chờ thanh toán' THEN @PhucVu END, 0, NULL
+        FROM @Mo o WHERE o.Stt = @m;
+        SET @DonMo = SCOPE_IDENTITY();
+        INSERT INTO ChiTietDons (DonHangId, MonAnId, SoLuong, DaTra, SoLuongTraLai, DonGia, TrangThai, GhiChu, LyDoHuy, GuiBepLuc, HoanThanhLuc, KieuGiam, GiaTriGiam, LyDoGiam)
+        SELECT @DonMo, mn.Id, d.Sl, d.DaTra, 0, mn.Gia, d.TrangThai, d.GhiChu, NULL,
+               CASE WHEN d.TrangThai = N'Chưa gửi' THEN NULL ELSE DATEADD(MINUTE, 3, @TaoMo) END,
+               CASE WHEN d.TrangThai IN (N'Đã xong', N'Đã trả') THEN DATEADD(MINUTE, -4, @Nay) END, NULL, 0, NULL
+        FROM @MoDong d JOIN MonAns mn ON mn.Ten = d.Mon WHERE d.Stt = @m;
+    END
+    SET @m += 1;
+END
+
+COMMIT;
+
+/* ---------- KẾT QUẢ ---------- */
+SELECT N'Nhóm món' AS [Bảng], COUNT(*) AS [Số dòng] FROM NhomMons
+UNION ALL SELECT N'Món ăn', COUNT(*) FROM MonAns
+UNION ALL SELECT N'Nhóm khách hàng', COUNT(*) FROM NhomKhachHangs
+UNION ALL SELECT N'Khách hàng', COUNT(*) FROM KhachHangs
+UNION ALL SELECT N'Loại NCC', COUNT(*) FROM NhomNhaCungCaps
+UNION ALL SELECT N'Nhà cung cấp', COUNT(*) FROM NhaCungCaps
+UNION ALL SELECT N'Nguyên vật liệu', COUNT(*) FROM NguyenVatLieux
+UNION ALL SELECT N'Phiếu nhập hàng', COUNT(*) FROM PhieuNhapHangs
+UNION ALL SELECT N'Hóa đơn đã thanh toán', COUNT(*) FROM HoaDons WHERE TrangThai = N'Đã thanh toán'
+UNION ALL SELECT N'Phiếu chi', COUNT(*) FROM GiaoDichQuys WHERE Loai = N'Chi'
+UNION ALL SELECT N'Đặt chỗ sắp tới', COUNT(*) FROM DatChos WHERE GioDen >= CAST(SYSDATETIME() AS DATE) AND TrangThai IN (N'Chờ xếp bàn', N'Đã xếp bàn')
+UNION ALL SELECT N'Order đang mở', COUNT(*) FROM DonHangs WHERE TrangThai IN (N'Đang phục vụ', N'Chờ thanh toán');

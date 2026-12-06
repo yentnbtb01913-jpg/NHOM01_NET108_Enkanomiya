@@ -94,7 +94,7 @@
 .mh .mh-cot-ma { width: 160px; }
 .mh .mh-cot-so-phieu { width: 140px; text-align: center; }
 .mh .mh-luoi-tra-no tbody tr[hidden] { display: none; }
-.mh-nut-tra-no { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid #b9d3e6; border-radius: 3px; background: #f2f8fc; color: #0b6aa8; font: inherit; font-size: 13px; cursor: pointer; }
+.mh-nut-tra-no { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 10px; border: 1px solid #b9d3e6; border-radius: 3px; background: #f2f8fc; color: #0b6aa8; font: inherit; font-size: 13px; cursor: pointer; }
 .mh-nut-tra-no:hover, .mh-nut-tra-no:focus-visible { border-color: #0972b8; background: #e3f1fa; }
 .mh-nut-tra-no .bt { width: 15px; height: 15px; }
 .enka-popup-cua-so.mh-cua-so-tra-no { width: min(900px, 100%); }

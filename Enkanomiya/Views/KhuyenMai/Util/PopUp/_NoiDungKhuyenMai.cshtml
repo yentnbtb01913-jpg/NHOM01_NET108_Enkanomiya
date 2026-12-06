@@ -1,0 +1,43 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Thêm / Nhân bản / Sửa chương trình khuyến mại (khung giống popup danh mục). (*) là bắt buộc. *@
+<form asp-controller="KhuyenMai" asp-action="Luu" method="post" id="form-km" novalidate data-canh-bao-thay-doi data-confirm="" autocomplete="off" data-tai-du-lieu>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+    <div class="enka-popup-than nvl-than">
+        <div class="nvl-luoi-truong dt-luoi-truong km-luoi-truong">
+            <label class="nvl-nhan" for="km-ma">Mã khuyến mại <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o"><input id="km-ma" name="ma" maxlength="30" required /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="km-ty-le">Tỷ lệ giảm (%) <b class="enka-bat-buoc">(*)</b>
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Phần trăm giảm trên tiền hàng của hóa đơn khi Thu ngân chọn chương trình này. Lớn hơn 0 và không quá 100, tối đa 2 chữ số thập phân (VD 10 hoặc 12,5).">?</span></label>
+            <div class="nvl-o km-o-ty-le"><input id="km-ty-le" name="tyLe" inputmode="decimal" maxlength="6" required /><span class="km-don-vi">%</span><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <label class="nvl-nhan" for="km-ten">Tên chương trình <b class="enka-bat-buoc">(*)</b></label>
+            <div class="nvl-o nvl-o-rong"><input id="km-ten" name="ten" maxlength="150" required placeholder="VD Giảm giá khách VIP 10%" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <label class="nvl-nhan" for="km-tu-ngay">Áp dụng từ ngày
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Để trống = áp dụng ngay. Trước ngày này Thu ngân chưa chọn được chương trình.">?</span></label>
+            <div class="nvl-o"><input id="km-tu-ngay" name="tuNgay" type="date" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+            <label class="nvl-nhan" for="km-den-ngay">Đến ngày
+                <span class="enka-goi-y" tabindex="0" data-goi-y="Tính cả ngày này. Để trống = không giới hạn. Qua ngày này chương trình chuyển sang Hết hạn, Thu ngân không chọn được nữa.">?</span></label>
+            <div class="nvl-o"><input id="km-den-ngay" name="denNgay" type="date" /><span class="nvl-dau-loi" aria-hidden="true">!</span></div>
+
+            <span class="nvl-nhan">Trạng thái</span>
+            <div class="nvl-o nvl-o-rong km-o-ap-dung">
+                <label class="km-chon-ap-dung"><input type="checkbox" name="dangApDung" value="true" checked /> Đang áp dụng</label>
+                <span class="km-goi-y-tt" data-km-goi-y-tt></span>
+            </div>
+
+            <label class="nvl-nhan" for="km-ghi-chu">Ghi chú</label>
+            <div class="nvl-o nvl-o-rong"><textarea id="km-ghi-chu" name="ghiChu" maxlength="500" rows="3" placeholder="Điều kiện, đối tượng áp dụng…"></textarea></div>
+        </div>
+        <p class="km-canh-bao-hd" data-km-canh-bao-hd hidden></p>
+    </div>
+    <div class="enka-popup-chan nvl-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-km">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="enka-cum-nut-chan">
+            <button type="submit" class="enka-nut enka-nut-chinh" name="luuVaThem" value="false" data-nut-cat>@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="submit" class="enka-nut" name="luuVaThem" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+            <button type="button" class="enka-nut" data-dong-popup="hop-km">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        </span>
+    </div>
+</form>

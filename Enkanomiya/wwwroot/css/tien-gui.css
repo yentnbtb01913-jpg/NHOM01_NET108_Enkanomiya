@@ -35,14 +35,14 @@
 #bang-doi-chieu thead tr.enka-hang-loc th { top: 34px; background: #f7f9fa; }
 #bang-doi-chieu thead tr:first-child th { height: 34px; }
 #bang-doi-chieu th[hidden], #bang-doi-chieu td[hidden] { display: none; }
-#bang-doi-chieu td { vertical-align: middle; height: 30px; line-height: 1.35; }
+#bang-doi-chieu td { vertical-align: middle; } /* chiều cao dòng theo luật chung lưới Quản lý (25px) */
 #bang-doi-chieu .cot-stt { width: 54px; text-align: center; }
 #bang-doi-chieu .cot-ct { width: 130px; }
 #bang-doi-chieu .cot-ngay { width: 140px; white-space: nowrap; }
 #bang-doi-chieu .cot-tien { width: 140px; text-align: right; font-variant-numeric: tabular-nums; }
 #bang-doi-chieu td.cot-tien { padding-right: 14px; }
 #bang-doi-chieu .cot-chon { width: 96px; text-align: center; }
-#bang-doi-chieu .cot-chon input, .tg-chon-tat-ca input { width: 16px; height: 16px; min-height: 0; margin: 0; vertical-align: middle; cursor: pointer; }
+#bang-doi-chieu .cot-chon input, .tg-chon-tat-ca input { width: 13px; height: 13px; min-height: 0; margin: 0; vertical-align: middle; cursor: pointer; }
 #bang-doi-chieu .cot-chon input:disabled { cursor: not-allowed; }
 #bang-doi-chieu tbody tr { cursor: pointer; }
 #bang-doi-chieu tbody tr:hover td { background: #f1f7fb; }

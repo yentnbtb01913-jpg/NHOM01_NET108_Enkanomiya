@@ -1,0 +1,163 @@
+ =====================================================================
+   ENKANOMIYA – BỔ SUNG DỮ LIỆU QUỸ TIỀN (TIỀN MẶT + TIỀN GỬI)  –  chạy SAU lệnh dữ liệu demo
+   - Chạy được nhiều lần phần nào đã có thì bỏ qua.
+   - Có thẻ  tài khoản ngân hàng, số dư ban đầu, thu bán hàng qua QR  thẻ gắn tài khoản (đã  chưa đối chiếu),
+     tiền cọc chuyển khoản, phiếu thu tiền mặt (PT), phiếu chi tiền mặt (PC), thu tiền gửi (BC), chi tiền gửi (UNC).
+   ===================================================================== 
+USE [Enkanomiya_Test];   -- đổi tên CSDL nếu khác
+GO
+SET NOCOUNT ON;
+SET ANSI_NULL_DFLT_ON ON;
+SET XACT_ABORT ON;
+BEGIN TRAN;
+
+DECLARE @Nay DATETIME2(0) = SYSDATETIME();
+DECLARE @HomNay DATETIME2(0) = CAST(CAST(@Nay AS DATE) AS DATETIME2(0));
+DECLARE @DauThang DATETIME2(0) = CAST(DATEFROMPARTS(YEAR(@HomNay), MONTH(@HomNay), 1) AS DATETIME2(0));
+DECLARE @QuanLy INT = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'quanly'),
+                               (SELECT TOP 1 NhanVienId FROM NhanVienVaiTros WHERE VaiTro = N'QuanLy' ORDER BY NhanVienId));
+DECLARE @ThuNgan INT = COALESCE((SELECT TOP 1 Id FROM NhanViens WHERE TenDangNhap = N'thungan'), @QuanLy);
+
+ ---------- 1. MỤC THU  CHI MẶC ĐỊNH (thiếu mục nào thì thêm) ---------- 
+INSERT INTO MucThuChis (Ma, Ten, Loai, DienGiai, DangDung, CapNhatLuc)
+SELECT v.Ma, v.Ten, v.Loai, v.Dg, 1, @Nay FROM (VALUES
+    (N'CK', N'Chi khác', N'Chi', N'Khoản chi không thuộc các mục khác'),
+    (N'CMDV.TD', N'Tiền điện', N'Chi', N'Chi mua dịch vụ tiền điện'),
+    (N'CMDV.TDT', N'Tiền điện thoại', N'Chi', N'Chi mua dịch vụ tiền điện thoại'),
+    (N'CMDV.TI', N'Tiền internet', N'Chi', N'Chi mua dịch vụ tiền internet'),
+    (N'CMDV.TN', N'Tiền nước', N'Chi', N'Chi mua dịch vụ tiền nước'),
+    (N'CMDV.TTCH', N'Tiền thuê cửa hàng', N'Chi', N'Chi mua dịch vụ thuê mặt bằng, cửa hàng'),
+    (N'CMSTS.CCDC', N'Công cụ dụng cụ', N'Chi', N'Chi mua sắm tài sản công cụ dụng cụ'),
+    (N'CMSTS.TSCD', N'Tài sản cố định', N'Chi', N'Chi mua sắm tài sản tài sản cố định'),
+    (N'TK', N'Thu khác', N'Thu', N'Khoản thu không thuộc các mục khác')) v(Ma, Ten, Loai, Dg)
+WHERE NOT EXISTS (SELECT 1 FROM MucThuChis x WHERE x.Ma = v.Ma);
+
+ ---------- 2. THẺ & TÀI KHOẢN NGÂN HÀNG ---------- 
+-- Danh mục trống thì thêm bộ thẻ mặc định giống web (ATM, VISA, MASTER, JCB... ).
+IF NOT EXISTS (SELECT 1 FROM TheNganHangs)
+    INSERT INTO TheNganHangs (Ma, Ten, Loai, NganHang, SoTaiKhoan, ChuTaiKhoan, ThuTu, DangDung, GhiChu, AnhQr, CapNhatLuc)
+    SELECT v.Ma, v.Ten, N'Thẻ', NULL, NULL, NULL, v.ThuTu, v.DangDung, NULL, NULL, @Nay FROM (VALUES
+        (N'ATM', N'ATM', 1, 1), (N'VISA', N'VISA', 2, 1), (N'MASTER', N'MASTER', 3, 1), (N'VISA-DEBIT', N'VISA Debit', 4, 0),
+        (N'MASTER-DEBIT', N'MASTER Debit', 5, 0), (N'AMEX-DEBIT', N'American Express Debit', 6, 0), (N'AMEX', N'American Express', 7, 0),
+        (N'JCB', N'JCB', 8, 1), (N'UNIONPAY', N'Union Pay', 9, 0), (N'DISCOVER', N'Discover', 10, 0), (N'DINERS', N'Diners Club', 11, 0)) v(Ma, Ten, ThuTu, DangDung);
+
+-- Hai tài khoản nhận chuyển khoản  QR của nhà hàng (theo số tài khoản).
+DECLARE @SoTnh INT = ISNULL((SELECT MAX(TRY_CAST(SUBSTRING(Ma, 4, 10) AS INT)) FROM TheNganHangs WHERE Ma LIKE N'TNH%'), 0);
+DECLARE @ThuTuThe INT = ISNULL((SELECT MAX(ThuTu) FROM TheNganHangs), 0);
+INSERT INTO TheNganHangs (Ma, Ten, Loai, NganHang, SoTaiKhoan, ChuTaiKhoan, ThuTu, DangDung, GhiChu, AnhQr, CapNhatLuc)
+SELECT N'TNH' + RIGHT(N'000' + CAST(@SoTnh + ROW_NUMBER() OVER (ORDER BY v.Stt) AS NVARCHAR(10)), 3), v.Ten, N'QRChuyển khoản',
+       v.NganHang, v.Stk, N'NHA HANG ENKANOMIYA', @ThuTuThe + v.Stt, 1, v.GhiChu, NULL, @Nay
+FROM (VALUES (1, N'QR Vietcombank', N'Vietcombank – CN Đồng Nai', N'1029384756', N'Tài khoản chính nhận QR tại quầy'),
+             (2, N'QR Techcombank', N'Techcombank – CN Biên Hòa', N'19036655778899', N'Tài khoản phụ, nhận cọc đặt tiệc')) v(Stt, Ten, NganHang, Stk, GhiChu)
+WHERE NOT EXISTS (SELECT 1 FROM TheNganHangs x WHERE x.SoTaiKhoan = v.Stk);
+
+DECLARE @Vcb INT = (SELECT TOP 1 Id FROM TheNganHangs WHERE SoTaiKhoan = N'1029384756');
+DECLARE @Tcb INT = (SELECT TOP 1 Id FROM TheNganHangs WHERE SoTaiKhoan = N'19036655778899');
+DECLARE @Visa INT = (SELECT TOP 1 Id FROM TheNganHangs WHERE Ma = N'VISA');
+DECLARE @Master INT = (SELECT TOP 1 Id FROM TheNganHangs WHERE Ma = N'MASTER');
+
+ ---------- 3. SỐ DƯ BAN ĐẦU (chưa nhập thì nhập) ---------- 
+IF NOT EXISTS (SELECT 1 FROM SoDuBanDaus WHERE Loai = N'TienMat')
+    INSERT INTO SoDuBanDaus (Loai, TheNganHangId, SoTien, CapNhatLuc, NguoiCapNhatId) VALUES (N'TienMat', NULL, 20000000, @Nay, @QuanLy);
+IF NOT EXISTS (SELECT 1 FROM SoDuBanDaus WHERE Loai = N'TienGui' AND TheNganHangId = @Vcb)
+    INSERT INTO SoDuBanDaus (Loai, TheNganHangId, SoTien, CapNhatLuc, NguoiCapNhatId) VALUES (N'TienGui', @Vcb, 50000000, @Nay, @QuanLy);
+IF NOT EXISTS (SELECT 1 FROM SoDuBanDaus WHERE Loai = N'TienGui' AND TheNganHangId = @Tcb)
+    INSERT INTO SoDuBanDaus (Loai, TheNganHangId, SoTien, CapNhatLuc, NguoiCapNhatId) VALUES (N'TienGui', @Tcb, 20000000, @Nay, @QuanLy);
+
+ ---------- 4. HÓA ĐƠN DEMO (DM.xxx) THANH TOÁN QR  THẺ GẮN TÀI KHOẢN ---------- 
+-- Chuyển khoản chưa gắn tài khoản - QR Vietcombank  Techcombank xen kẽ.
+UPDATE t SET t.PhuongThuc = N'QRchuyển khoản', t.TheNganHangId = CASE WHEN h.Id % 2 = 0 THEN @Vcb ELSE @Tcb END
+FROM ThuTiens t JOIN HoaDons h ON h.Id = t.HoaDonId JOIN DonHangs d ON d.Id = h.DonHangId
+WHERE d.Ma LIKE N'DM.%' AND t.PhuongThuc = N'Chuyển khoản';
+UPDATE h SET h.PhuongThuc = N'QRchuyển khoản'
+FROM HoaDons h JOIN DonHangs d ON d.Id = h.DonHangId
+WHERE d.Ma LIKE N'DM.%' AND h.PhuongThuc = N'Chuyển khoản';
+-- Khoảng 15 hóa đơn tiền mặt - quẹt thẻ VISA  MASTER.
+UPDATE t SET t.PhuongThuc = N'Thẻ', t.TheNganHangId = CASE WHEN h.Id % 2 = 0 THEN @Visa ELSE @Master END
+FROM ThuTiens t JOIN HoaDons h ON h.Id = t.HoaDonId JOIN DonHangs d ON d.Id = h.DonHangId
+WHERE d.Ma LIKE N'DM.%' AND t.PhuongThuc = N'Tiền mặt' AND h.Id % 5 = 1 AND @Visa IS NOT NULL AND @Master IS NOT NULL;
+UPDATE h SET h.PhuongThuc = N'Thẻ'
+FROM HoaDons h JOIN DonHangs d ON d.Id = h.DonHangId
+WHERE d.Ma LIKE N'DM.%' AND h.PhuongThuc = N'Tiền mặt' AND EXISTS (SELECT 1 FROM ThuTiens t WHERE t.HoaDonId = h.Id AND t.PhuongThuc = N'Thẻ');
+-- Tiền mặt thực đếm cuối ca tính lại theo tiền mặt còn lại.
+UPDATE c SET c.TienThucDem = c.TienDauCa + ISNULL((SELECT SUM(t.SoTien) FROM ThuTiens t WHERE t.CaLamViecId = c.Id AND t.PhuongThuc = N'Tiền mặt'), 0)
+FROM CaLamViecs c
+WHERE c.DongLuc IS NOT NULL AND EXISTS (SELECT 1 FROM ThuTiens t JOIN HoaDons h ON h.Id = t.HoaDonId JOIN DonHangs d ON d.Id = h.DonHangId
+                                        WHERE t.CaLamViecId = c.Id AND d.Ma LIKE N'DM.%');
+-- Khoản QR  thẻ cũ hơn 3 ngày đã đối chiếu với sao kê; 3 ngày gần nhất để lại chưa đối chiếu.
+UPDATE t SET t.DaDoiChieu = 1, t.DoiChieuLuc = DATEADD(DAY, 1, t.TaoLuc), t.NguoiDoiChieuId = @QuanLy
+FROM ThuTiens t JOIN HoaDons h ON h.Id = t.HoaDonId JOIN DonHangs d ON d.Id = h.DonHangId
+WHERE d.Ma LIKE N'DM.%' AND t.PhuongThuc  N'Tiền mặt' AND t.DaDoiChieu = 0 AND t.TaoLuc  DATEADD(DAY, -3, @HomNay);
+
+ ---------- 5. TIỀN CỌC ĐẶT TIỆC BẰNG CHUYỂN KHOẢN (Thu ngân › Tiền cọc, Quỹ tiền gửi) ---------- 
+DECLARE @DatTiec INT = (SELECT TOP 1 Id FROM DatChos WHERE YeuCau = N'Tiệc công ty 12 người, cần xuất hóa đơn' ORDER BY Id DESC);
+DECLARE @GioCoc DATETIME2(0) = DATEADD(MINUTE, 15  60 + 30, DATEADD(DAY, -1, @HomNay));
+IF @DatTiec IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ThuTiens WHERE DatChoId = @DatTiec)
+BEGIN
+    INSERT INTO ThuTiens (HoaDonId, KhachHangId, CaLamViecId, DatChoId, Loai, PhuongThuc, SoTien, TienKhachDua, TienTraLai, TaoLuc, TheNganHangId, DaDoiChieu, DoiChieuLuc, NguoiDoiChieuId)
+    SELECT NULL, d.KhachHangId,
+           (SELECT TOP 1 c.Id FROM CaLamViecs c WHERE c.MoLuc = @GioCoc AND (c.DongLuc IS NULL OR c.DongLuc = @GioCoc) ORDER BY c.MoLuc DESC),
+           d.Id, N'Đặt cọc', N'QRchuyển khoản', 2000000, 2000000, 0, @GioCoc, @Tcb, 0, NULL, NULL
+    FROM DatChos d WHERE d.Id = @DatTiec;
+    UPDATE DatChos SET TienCocYeuCau = 2000000, TienCoc = 2000000 WHERE Id = @DatTiec;
+END
+-- Đặt chỗ sinh nhật Lễ tân yêu cầu cọc 500.000 đ, chưa thu - hiện ở Thu ngân › Tiền cọc.
+UPDATE DatChos SET TienCocYeuCau = 500000
+WHERE YeuCau = N'Sinh nhật con gái, xin bàn yên tĩnh' AND TienCocYeuCau = 0 AND TienCoc = 0;
+
+ ---------- 6. PHIẾU THU  CHI QUỸ THÁNG NÀY (PT, PC tiền mặt – BC, UNC tiền gửi) ---------- 
+DECLARE @Phieu TABLE (Stt INT IDENTITY, Ngay INT, Gio INT, Loai NVARCHAR(10), Quy NVARCHAR(20), The INT, Muc NVARCHAR(30), NoiDung NVARCHAR(200), DoiTuong NVARCHAR(120), SoTien DECIMAL(18,2));
+INSERT INTO @Phieu (Ngay, Gio, Loai, Quy, The, Muc, NoiDung, DoiTuong, SoTien) VALUES
+    (2, 17, N'Chi', N'Tiền mặt', NULL, N'CK',      N'Nộp tiền mặt bán hàng vào tài khoản Vietcombank', N'Ngân hàng Vietcombank', 10000000),
+    (2, 17, N'Thu', N'Tiền gửi', @Vcb, N'TK',      N'Nhận tiền mặt nộp vào tài khoản Vietcombank', N'Ngân hàng Vietcombank', 10000000),
+    (3, 10, N'Chi', N'Tiền gửi', @Tcb, N'CK',      N'Rút tiền gửi Techcombank nhập quỹ tiền mặt', N'Ngân hàng Techcombank', 5000000),
+    (3, 11, N'Thu', N'Tiền mặt', NULL, N'TK',      N'Nhập quỹ tiền rút từ tài khoản Techcombank', N'Ngân hàng Techcombank', 5000000),
+    (4, 14, N'Thu', N'Tiền mặt', NULL, N'TK',      N'Thu tiền bán phế liệu (thùng carton, chai lọ)', N'Vựa ve chai Hố Nai', 350000),
+    (4, 15, N'Thu', N'Tiền gửi', @Vcb, N'TK',      N'Công ty Sao Mai chuyển khoản thanh toán tiệc ngoài giờ', N'Công ty TNHH Phần mềm Sao Mai', 3500000),
+    (5, 9,  N'Chi', N'Tiền gửi', @Vcb, N'CK',      N'Chuyển khoản trả lương nhân viên tháng 11', N'Nhân viên nhà hàng', 38500000),
+    (5, 10, N'Chi', N'Tiền gửi', @Vcb, N'CMDV.TDT', N'Thanh toán cước điện thoại cố định tháng 12', N'VNPT Đồng Nai', 320000),
+    (5, 16, N'Chi', N'Tiền gửi', @Tcb, N'CMSTS.TSCD', N'Mua tủ mát trưng bày đồ uống', N'Điện máy Xanh Biên Hòa', 12900000);
+DECLARE @k INT = 1, @NgayPh DATETIME2(0), @LoaiPh NVARCHAR(10), @QuyPh NVARCHAR(20), @ThePh INT, @MucId INT, @TenMuc NVARCHAR(100),
+        @NoiDung NVARCHAR(300), @DoiTuong NVARCHAR(120), @Tien DECIMAL(18,2), @LoaiCt NVARCHAR(20), @TienTo NVARCHAR(10), @Dai INT, @So INT, @SoCt NVARCHAR(20), @GdId INT;
+WHILE @k = (SELECT COUNT() FROM @Phieu)
+BEGIN
+    SELECT @NgayPh = DATEADD(HOUR, p.Gio, DATEADD(DAY, p.Ngay - 1, @DauThang)), @LoaiPh = p.Loai, @QuyPh = p.Quy, @ThePh = p.The,
+           @MucId = (SELECT Id FROM MucThuChis WHERE Ma = p.Muc), @TenMuc = (SELECT Ten FROM MucThuChis WHERE Ma = p.Muc),
+           @NoiDung = p.NoiDung + N' (' + CAST(MONTH(@HomNay) AS NVARCHAR(2)) + N'' + CAST(YEAR(@HomNay) AS NVARCHAR(4)) + N')',
+           @DoiTuong = p.DoiTuong, @Tien = p.SoTien
+    FROM @Phieu p WHERE p.Stt = @k;
+    IF @NgayPh = @Nay AND @MucId IS NOT NULL AND (@QuyPh = N'Tiền mặt' OR @ThePh IS NOT NULL)
+       AND NOT EXISTS (SELECT 1 FROM GiaoDichQuys WHERE Quy = @QuyPh AND Loai = @LoaiPh AND NoiDung = @NoiDung)
+    BEGIN
+        -- Loại chứng từ giống web PT  PC (tiền mặt), BC  UNC (tiền gửi); số = max(Số tiếp theo, số lớn nhất đã dùng + 1)
+        SET @LoaiCt = CASE WHEN @QuyPh = N'Tiền gửi' THEN CASE WHEN @LoaiPh = N'Thu' THEN N'BC' ELSE N'UNC' END
+                           ELSE CASE WHEN @LoaiPh = N'Thu' THEN N'PT' ELSE N'PC' END END;
+        SET @TienTo = ISNULL((SELECT TienTo FROM QuyTacSoChungTus WHERE LoaiChungTu = @LoaiCt), @LoaiCt);
+        SET @Dai = ISNULL((SELECT DoDaiSo FROM QuyTacSoChungTus WHERE LoaiChungTu = @LoaiCt), 6);
+        SELECT @So = MAX(n) FROM (
+            SELECT 1 n
+            UNION ALL SELECT SoTiepTheo FROM QuyTacSoChungTus WHERE LoaiChungTu = @LoaiCt
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoChungTu, LEN(@TienTo) + 1, 20) AS INT) + 1 FROM GiaoDichQuys WHERE SoChungTu LIKE @TienTo + N'%'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoPhieu, LEN(@TienTo) + 1, 20) AS INT) + 1 FROM PhieuNhapHangs WHERE SoPhieu LIKE @TienTo + N'%'
+            UNION ALL SELECT TRY_CAST(SUBSTRING(SoPhieu, LEN(@TienTo) + 1, 20) AS INT) + 1 FROM PhieuKhos WHERE SoPhieu LIKE @TienTo + N'%') t;
+        SET @SoCt = @TienTo + RIGHT(REPLICATE(N'0', @Dai) + CAST(@So AS NVARCHAR(10)), @Dai);
+        INSERT INTO GiaoDichQuys (Loai, NoiDung, Quy, SoTien, Ngay, SoChungTu, DoiTuong, NguoiLapId, TheNganHangId, CapNhatLuc, LoaiPhieu, DoiTuongNhanVienId,
+            MaTinh, TenTinh, MaXa, TenXa, DuongPho, DiaChi, NhanVienThucHienId)
+        VALUES (@LoaiPh, @NoiDung, @QuyPh, @Tien, @NgayPh, @SoCt, @DoiTuong, @QuanLy, CASE WHEN @QuyPh = N'Tiền gửi' THEN @ThePh END, @Nay, N'Khác', NULL,
+                NULL, NULL, NULL, NULL, NULL, NULL, @QuanLy);
+        SET @GdId = SCOPE_IDENTITY();
+        INSERT INTO ChiTietGiaoDichQuys (GiaoDichQuyId, DienGiai, SoTien, MucThuChi, MucThuChiId) VALUES (@GdId, @NoiDung, @Tien, @TenMuc, @MucId);
+        UPDATE QuyTacSoChungTus SET SoTiepTheo = @So + 1, CapNhatLuc = @Nay WHERE LoaiChungTu = @LoaiCt AND SoTiepTheo  @So + 1;
+    END
+    SET @k += 1;
+END
+
+COMMIT;
+
+ ---------- KẾT QUẢ ---------- 
+SELECT N'Thẻ  tài khoản ngân hàng' AS [Mục], COUNT() AS [Số dòng] FROM TheNganHangs
+UNION ALL SELECT N'Số dư ban đầu', COUNT() FROM SoDuBanDaus
+UNION ALL SELECT N'Phiếu quỹ tiền mặt tháng này', COUNT() FROM GiaoDichQuys WHERE Quy = N'Tiền mặt' AND Ngay = DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1)
+UNION ALL SELECT N'Phiếu quỹ tiền gửi tháng này', COUNT() FROM GiaoDichQuys WHERE Quy = N'Tiền gửi' AND Ngay = DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1)
+UNION ALL SELECT N'Khoản QR  thẻ chưa đối chiếu', COUNT() FROM ThuTiens WHERE PhuongThuc  N'Tiền mặt' AND DaDoiChieu = 0
+UNION ALL SELECT N'Khoản QR  thẻ đã đối chiếu', COUNT() FROM ThuTiens WHERE PhuongThuc  N'Tiền mặt' AND DaDoiChieu = 1;

@@ -1,0 +1,88 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@using QuanLyNhaHangMVC.Util.BaoCao
+@{
+    ViewData["Title"] = "Tổng hợp nhập - xuất - tồn kho";
+    string ky = ViewBag.Ky; DateTime tu = ViewBag.TuNgay; DateTime den = ViewBag.DenNgay;
+    int? khoId = ViewBag.KhoId; string nhom = ViewBag.Nhom; string donVi = ViewBag.DonVi;
+    IEnumerable<dynamic> dsKho = ViewBag.DsKho;
+    List<string> dsNhom = ViewBag.DsNhom, dsDonVi = ViewBag.DsDonVi;
+    var khung = new KhungBaoCao
+    {
+        TieuDe = "Tổng hợp nhập - xuất - tồn kho",
+        UrlTrang = Url.Action("BaoCao")!,
+        Ky = ky, Tu = tu, Den = den,
+        // Nhóm Kho hiện có một báo cáo (popup chỉ liệt kê báo cáo cùng nhóm).
+        CungNhom = [new KhungBaoCao.BaoCaoChon("Tổng hợp nhập - xuất - tồn kho", Url.Action("BaoCao")!, true)],
+        TruongThem =
+        [
+            new("Kho", "khoId", khoId?.ToString() ?? "", dsKho.Select(k => new KhungBaoCao.LuaChon(((int)k.Id).ToString(), (string)k.Ten)).ToList()),
+            new("Nhóm NVL", "nhom", nhom, dsNhom.Select(x => new KhungBaoCao.LuaChon(x, x)).ToList()),
+            new("Đơn vị tính", "donVi", donVi, dsDonVi.Select(x => new KhungBaoCao.LuaChon(x, x)).ToList())
+        ],
+        CoDuLieu = false,
+        IdPopupGiup = "hop-giup-nxt"
+    };
+    var cauHinhCtTon = new PopUpCauHinh { Id = "hop-ct-ton", TieuDe = "Chi tiết nhập xuất tồn", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungChiTietTonKho.cshtml", LopCuaSo = "tk-cua-so" };
+    var cauHinhGiup = new PopUpCauHinh { Id = "hop-giup-nxt", TieuDe = "Hướng dẫn Tổng hợp nhập - xuất - tồn kho", DuongDanNoiDung = "~/Views/TongHopTonKho/Util/PopUp/_NoiDungGiupNxt.cshtml", LopCuaSo = "nho" };
+    // Ô lọc số: phép so sánh ≤ (mặc định, như CUKCUK) / ≥ / = + ô nhập.
+    string LocSo(string cot, string nhan) => $"<th class=\"qt-loc-so\"><select data-nxt-pt=\"{cot}\" aria-label=\"Phép so sánh {nhan}\"><option value=\"le\">≤</option><option value=\"ge\">≥</option><option value=\"eq\">=</option></select><input type=\"search\" data-nxt-loc=\"{cot}\" inputmode=\"decimal\" aria-label=\"Lọc {nhan}\" /></th>";
+}
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/kho.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/bao-cao.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/bao-cao/khung-bao-cao.css" asp-append-version="true" />
+
+@* Báo cáo › Tổng hợp nhập - xuất - tồn kho (giống CUKCUK): STT · Mã NVL · Tên NVL (bấm xem chi tiết) · Nhóm NVL · ĐVT ·
+   Tồn đầu kỳ / Nhập trong kỳ / Xuất trong kỳ / Tồn cuối kỳ (SL + Giá trị); hàng lọc theo cột, dòng tổng giá trị, phân trang.
+   Kho › Tổng hợp tồn kho (bản gọn, chỉ số lượng) vẫn ở trang Kho. *@
+<div class="enka-quan-ly enka-bao-cao bc-nxt-trang" data-nxt data-tu="@tu.ToString("yyyy-MM-dd")" data-den="@den.ToString("yyyy-MM-dd")"
+     data-kho="@khoId" data-nhom="@nhom" data-don-vi="@donVi">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <partial name="~/Views/Shared/Util/BaoCao/_KhungBaoCao.cshtml" model="khung" />
+            <section class="bc-nxt" aria-label="Dữ liệu báo cáo">
+                <div class="qt-luoi">
+                    <table class="enka-bang tk-bang nxt-bang" id="bang-nxt">
+                        <thead>
+                            <tr><th rowspan="2" class="tk-stt">STT</th><th rowspan="2" class="nxt-ma">Mã NVL</th><th rowspan="2" class="nxt-ten">Tên NVL</th><th rowspan="2" class="nxt-nhom">Nhóm NVL</th><th rowspan="2" class="nxt-dvt">ĐVT</th>
+                                <th colspan="2">Tồn đầu kỳ</th><th colspan="2">Nhập trong kỳ</th><th colspan="2">Xuất trong kỳ</th><th colspan="2">Tồn cuối kỳ</th></tr>
+                            <tr><th class="cot-tien">SL</th><th class="cot-tien">Giá trị</th><th class="cot-tien">SL</th><th class="cot-tien">Giá trị</th>
+                                <th class="cot-tien">SL</th><th class="cot-tien">Giá trị</th><th class="cot-tien">SL</th><th class="cot-tien">Giá trị</th></tr>
+                            <tr class="enka-hang-loc">
+                                <th></th>
+                                <th><input type="search" data-nxt-loc="ma" aria-label="Lọc mã NVL" /></th>
+                                <th><input type="search" data-nxt-loc="ten" aria-label="Lọc tên NVL" /></th>
+                                <th><input type="search" data-nxt-loc="nhom" aria-label="Lọc nhóm NVL" /></th>
+                                <th><input type="search" data-nxt-loc="donVi" aria-label="Lọc ĐVT" /></th>
+                                @Html.Raw(LocSo("slDau", "SL tồn đầu kỳ") + LocSo("gtDau", "giá trị tồn đầu kỳ") + LocSo("slNhap", "SL nhập") + LocSo("gtNhap", "giá trị nhập")
+                                    + LocSo("slXuat", "SL xuất") + LocSo("gtXuat", "giá trị xuất") + LocSo("slCuoi", "SL tồn cuối kỳ") + LocSo("gtCuoi", "giá trị tồn cuối kỳ"))
+                            </tr>
+                        </thead>
+                        <tbody data-nxt-than></tbody>
+                        <tfoot><tr class="qt-dong-tong"><td colspan="5"></td>
+                            <td></td><td class="cot-tien" data-nxt-tong="gtDau"></td><td></td><td class="cot-tien" data-nxt-tong="gtNhap"></td>
+                            <td></td><td class="cot-tien" data-nxt-tong="gtXuat"></td><td></td><td class="cot-tien" data-nxt-tong="gtCuoi"></td></tr></tfoot>
+                    </table>
+                    <p class="qt-trong" data-nxt-trong>Đang lấy dữ liệu...</p>
+                </div>
+                <footer data-nxt-phan-trang></footer>
+            </section>
+        </div>
+    </div>
+</div>
+
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhCtTon" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/util/bao-cao/khung-bao-cao.js" asp-append-version="true"></script>
+    <script src="~/js/bao-cao-ton-kho.js" asp-append-version="true"></script>
+}

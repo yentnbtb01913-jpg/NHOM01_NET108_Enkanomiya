@@ -15,6 +15,10 @@ public static class SoChungTuUtil
     public const string ChiTienGui = "UNC";
     // Mục 2: phiếu nhập hàng và phiếu nhập kho tự sinh dùng chung một số (NK...).
     public const string PhieuNhapKho = "NK";
+    // Mục 3: phiếu xuất kho (xuất kho bán hàng, hủy nguyên vật liệu) và phiếu chuyển kho.
+    public const string PhieuXuatKho = "XK";
+    public const string PhieuChuyenKho = "CK";
+    public const string PhieuKiemKeKho = "KKK";
 
     public static readonly (string Loai, string Ten, string TienTo)[] MacDinh =
     [
@@ -23,6 +27,9 @@ public static class SoChungTuUtil
         (ThuTienGui, "Thu tiền gửi (báo có)", "BC"),
         (ChiTienGui, "Chi tiền gửi (ủy nhiệm chi)", "UNC"),
         (PhieuNhapKho, "Phiếu nhập kho (nhập hàng)", "NK"),
+        (PhieuXuatKho, "Phiếu xuất kho", "XK"),
+        (PhieuChuyenKho, "Phiếu chuyển kho", "CK"),
+        (PhieuKiemKeKho, "Phiếu kiểm kê kho", "KKK"),
     ];
 
     // Tiền tố hệ thống dùng cho chứng từ tự sinh (thu/hoàn cọc, hóa đơn) - không cho đặt trùng.

@@ -80,6 +80,9 @@ public class ThietLapHeThongTrang
     public Dictionary<string, int> SoDaDung { get; set; } = [];
     // Lab 5: cấu hình email gửi OTP / mật khẩu khi nhân viên quên mật khẩu.
     public QuanLyNhaHangMVC.Util.ThuDienTu.EmailUtil.CauHinhEmail? CauHinhEmail { get; set; }
+    // Thẻ Kho: danh sách kho (lưới Thêm/Sửa/Xóa) và kho mặc định đang dùng.
+    public List<QuanLyNhaHangMVC.Controllers.DanhMucKhoController.DongDanhMuc> DsKho { get; set; } = [];
+    public int? KhoMacDinhId { get; set; }
 }
 
 // Nhật ký tài khoản (Thiết lập hệ thống › Nhật ký tài khoản): đăng nhập, đăng nhập sai, đăng xuất / hết phiên

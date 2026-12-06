@@ -83,18 +83,11 @@ public class TaiKhoanController(NhaHangDbContext db, IDataProtectionProvider bao
         var maPhien = NhatKyTaiKhoanUtil.GhiDangNhap(db, HttpContext, nv, nhoDangNhap,
             string.Join(", ", cacVaiTro.Distinct().Select(NhanVienUtil.TenVaiTro)));
         ((ClaimsIdentity)taiKhoan.Identity!).AddClaim(new Claim(NhatKyTaiKhoanUtil.ClaimMaPhien, maPhien));
-        // Lab 5: đăng nhập bằng mật khẩu được cấp lại qua email → gắn cờ bắt đổi mật khẩu (BatDoiMatKhauFilter chặn các trang khác).
-        if (nv.PhaiDoiMatKhau) ((ClaimsIdentity)taiKhoan.Identity!).AddClaim(new Claim(QuenMatKhauUtil.ClaimPhaiDoiMatKhau, "1"));
         var thuocTinh = new AuthenticationProperties { IsPersistent = nhoDangNhap };
         if (nhoDangNhap) thuocTinh.ExpiresUtc = DateTimeOffset.UtcNow.AddDays(SoNgayGhiNho);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, taiKhoan, thuocTinh);
         // Lịch sử đăng nhập chỉ ghi ở Nhật ký tài khoản (phiên đăng nhập ở trên); không còn nhật ký truy cập riêng.
         await db.SaveChangesAsync();
-        if (nv.PhaiDoiMatKhau)
-        {
-            TempData["ThongBao"] = "Bạn đang dùng mật khẩu được cấp lại qua email. Hãy đặt mật khẩu mới trước khi tiếp tục.";
-            return RedirectToAction(nameof(DoiMatKhau));
-        }
         TempData["ThongBao"] = "Đăng nhập thành công. Chào mừng đến với Enkanomiya.";
         // Quay lại đường dẫn nội bộ đã mở trước đó (đã kiểm tra quyền ở trên).
         if (coDuongDanTroVe) return LocalRedirect(duongDanTroVe!);
@@ -215,12 +208,37 @@ public class TaiKhoanController(NhaHangDbContext db, IDataProtectionProvider bao
             EmailUtil.ThuMatKhauMoi(tenNhaHang, nv.HoTen, nv.TenDangNhap, matKhauMoi));
         if (loiGui != null) return BaoLoi(loiGui + " Mật khẩu chưa bị thay đổi, bạn có thể thử lại.");
         nv.MatKhauHash = MatKhauService.TaoHash(matKhauMoi);
-        nv.PhaiDoiMatKhau = true;
+        // Yên chốt 05/12: không bắt đổi mật khẩu – OTP đúng là đã xác minh chủ email; muốn đổi thì tự vào menu tài khoản › Đổi mật khẩu.
+        nv.PhaiDoiMatKhau = false;
         phien.DaDungLuc = bayGio;
         NhatKyTaiKhoanUtil.GhiSuKien(db, HttpContext, QuanLyNhaHangMVC.Models.NhatKyTaiKhoan.CapLaiMatKhau, nv, null, "Mật khẩu ngẫu nhiên gửi tới " + EmailUtil.CheEmail(phien.Email));
         await db.SaveChangesAsync();
+        // Vào thẳng màn hình làm việc của vai trò (không quay lại trang đăng nhập). Tài khoản chưa có vai trò → trang báo đã gửi mật khẩu như cũ.
+        if (await DangNhapSauCapLaiAsync(nv) is { } trangChu)
+        {
+            TempData["ThongBao"] = $"Đã cấp lại mật khẩu và đăng nhập. Mật khẩu mới đã gửi tới {EmailUtil.CheEmail(phien.Email)} – dùng cho lần đăng nhập sau (đổi được ở menu tài khoản › Đổi mật khẩu).";
+            return RedirectToAction(trangChu.Action, trangChu.Controller);
+        }
         TempData["EmailDaChe"] = EmailUtil.CheEmail(phien.Email);
         return RedirectToAction(nameof(DaCapLaiMatKhau));
+    }
+
+    // Đăng nhập ngay sau khi xác minh OTP (cùng cách tạo phiên như DangNhap: vai trò, mã phiên Nhật ký tài khoản; không ghi nhớ đăng nhập).
+    // Trả về màn hình làm việc của vai trò chính, hoặc null nếu tài khoản chưa được cấp vai trò.
+    private async Task<(string Action, string Controller)?> DangNhapSauCapLaiAsync(QuanLyNhaHangMVC.Models.NhanVien nv)
+    {
+        var cacVaiTro = await db.NhanVienVaiTros.Where(x => x.NhanVienId == nv.Id).Select(x => x.VaiTro).ToListAsync();
+        if (!cacVaiTro.Contains(nv.VaiTro)) cacVaiTro.Add(nv.VaiTro);
+        var vaiTroChinh = cacVaiTro.Contains("QuanLy") ? "QuanLy" : nv.VaiTro;
+        if (QuyenTruyCapUtil.TrangChu(vaiTroChinh) is not { } trangChu) return null;
+        var quyen = new List<Claim> { new(ClaimTypes.NameIdentifier, nv.Id.ToString()), new(ClaimTypes.Name, nv.HoTen), new(ClaimTypes.Role, vaiTroChinh) };
+        quyen.AddRange(cacVaiTro.Where(x => x != vaiTroChinh).Distinct().Select(x => new Claim(ClaimTypes.Role, x)));
+        var maPhien = NhatKyTaiKhoanUtil.GhiDangNhap(db, HttpContext, nv, false, string.Join(", ", cacVaiTro.Distinct().Select(NhanVienUtil.TenVaiTro)));
+        quyen.Add(new Claim(NhatKyTaiKhoanUtil.ClaimMaPhien, maPhien));
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(new ClaimsIdentity(quyen, CookieAuthenticationDefaults.AuthenticationScheme)), new AuthenticationProperties { IsPersistent = false });
+        await db.SaveChangesAsync();
+        return (trangChu.Action, trangChu.Controller);
     }
 
     // Bước 3: thông báo đã gửi mật khẩu mới.
@@ -231,39 +249,23 @@ public class TaiKhoanController(NhaHangDbContext db, IDataProtectionProvider bao
         return View();
     }
 
-    // Đổi mật khẩu: bắt buộc sau khi dùng mật khẩu được cấp lại; nhân viên cũng tự mở được từ menu tài khoản.
-    [Authorize, HttpGet]
-    public IActionResult DoiMatKhau()
-    {
-        ViewData["BatBuoc"] = User.HasClaim(QuenMatKhauUtil.ClaimPhaiDoiMatKhau, "1");
-        return View();
-    }
-
+    // Đổi mật khẩu (Yên chốt 05/12): nhân viên tự đổi bằng popup ở menu tài khoản, không có trang riêng, không ép đổi.
+    // Quản lý đổi mật khẩu ở Danh mục › Nhân viên. Trả JSON để popup báo lỗi đúng ô và hiện thông báo góc phải.
     [Authorize, HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DoiMatKhau(string? matKhauHienTai, string? matKhauMoi, string? nhapLaiMatKhau)
     {
-        ModelState.Clear();
-        var batBuoc = User.HasClaim(QuenMatKhauUtil.ClaimPhaiDoiMatKhau, "1");
-        ViewData["BatBuoc"] = batBuoc;
-        IActionResult BaoLoi(string noiDung) { ModelState.AddModelError("", noiDung); return View(); }
-        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return RedirectToAction(nameof(DangNhap));
+        IActionResult BaoLoi(string noiDung, string truong) => Json(new { thanhCong = false, thongBao = noiDung, truong });
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id)) return BaoLoi("Phiên đăng nhập đã hết, vui lòng đăng nhập lại.", "");
         var nv = await db.NhanViens.FirstOrDefaultAsync(x => x.Id == id);
-        if (nv == null) return RedirectToAction(nameof(DangNhap));
-        if (string.IsNullOrEmpty(matKhauHienTai) || !MatKhauService.KiemTra(matKhauHienTai, nv.MatKhauHash)) return BaoLoi("Mật khẩu hiện tại không đúng.");
-        if (QuenMatKhauUtil.KiemTraMatKhauMoi(matKhauMoi, nv.TenDangNhap) is { } loi) return BaoLoi(loi);
-        if (matKhauMoi != nhapLaiMatKhau) return BaoLoi("Nhập lại mật khẩu mới không khớp.");
-        if (matKhauMoi == matKhauHienTai) return BaoLoi("Mật khẩu mới phải khác mật khẩu hiện tại.");
+        if (nv == null) return BaoLoi("Không tìm thấy tài khoản, vui lòng đăng nhập lại.", "");
+        if (string.IsNullOrEmpty(matKhauHienTai) || !MatKhauService.KiemTra(matKhauHienTai, nv.MatKhauHash)) return BaoLoi("Mật khẩu hiện tại không đúng.", "matKhauHienTai");
+        if (QuenMatKhauUtil.KiemTraMatKhauMoi(matKhauMoi, nv.TenDangNhap) is { } loi) return BaoLoi(loi, "matKhauMoi");
+        if (matKhauMoi != nhapLaiMatKhau) return BaoLoi("Nhập lại mật khẩu mới không khớp.", "nhapLaiMatKhau");
+        if (matKhauMoi == matKhauHienTai) return BaoLoi("Mật khẩu mới phải khác mật khẩu hiện tại.", "matKhauMoi");
         nv.MatKhauHash = MatKhauService.TaoHash(matKhauMoi!);
         nv.PhaiDoiMatKhau = false;
-        NhatKyTaiKhoanUtil.GhiSuKien(db, HttpContext, QuanLyNhaHangMVC.Models.NhatKyTaiKhoan.TuDoiMatKhau, nv, nv.Id, batBuoc ? "Đổi mật khẩu sau khi được cấp lại qua email" : null);
+        NhatKyTaiKhoanUtil.GhiSuKien(db, HttpContext, QuanLyNhaHangMVC.Models.NhatKyTaiKhoan.TuDoiMatKhau, nv, nv.Id, null);
         await db.SaveChangesAsync();
-        // Cấp lại cookie không còn cờ bắt đổi mật khẩu (giữ nguyên vai trò, mã phiên).
-        var cacClaim = User.Claims.Where(x => x.Type != QuenMatKhauUtil.ClaimPhaiDoiMatKhau).ToList();
-        var thuocTinh = (await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme)).Properties ?? new AuthenticationProperties();
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(new ClaimsIdentity(cacClaim, CookieAuthenticationDefaults.AuthenticationScheme)), thuocTinh);
-        TempData["ThongBao"] = "Đã đổi mật khẩu thành công.";
-        if (QuyenTruyCapUtil.TrangChu(QuyenTruyCapUtil.VaiTroChinh(User)) is { } trangChu) return RedirectToAction(trangChu.Action, trangChu.Controller);
-        return RedirectToAction(nameof(DangNhap));
+        return Json(new { thanhCong = true, thongBao = "Đã đổi mật khẩu thành công. Lần đăng nhập sau dùng mật khẩu mới." });
     }
 }

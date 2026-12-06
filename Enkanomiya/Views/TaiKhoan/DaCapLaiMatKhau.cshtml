@@ -1,6 +1,8 @@
 @{ ViewData["Title"] = "Đã cấp lại mật khẩu"; }
 <link rel="stylesheet" href="~/css/dang-nhap.css" asp-append-version="true" />
-@* Lab 5 – Bước 3: mật khẩu ngẫu nhiên đã lưu vào CSDL (dạng băm) và gửi qua email. *@
+<partial name="_NenDangNhap" />
+@* Lab 5 – Bước 3 (dự phòng): mật khẩu ngẫu nhiên đã lưu vào CSDL (dạng băm) và gửi qua email. Bình thường nhập đúng OTP là vào thẳng màn hình làm việc;
+   trang này chỉ hiện khi tài khoản chưa được cấp vai trò. *@
 <section class="enka-dang-nhap" aria-labelledby="cap-lai-tieu-de">
     <partial name="_CotAnhDangNhap" />
     <div class="enka-dang-nhap-form">
@@ -10,7 +12,7 @@
         </ol>
         <span class="dn-thanh-cong" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg></span>
         <p class="dn-mo-ta">Mật khẩu mới đã được gửi tới <b>@(ViewData["EmailDaChe"] as string ?? "email của bạn")</b>.
-            Hãy đăng nhập bằng mật khẩu này; hệ thống sẽ yêu cầu bạn <b>đổi sang mật khẩu của riêng mình</b> ngay sau đó.</p>
+            Tài khoản chưa được cấp vai trò sử dụng hệ thống nên chưa vào thẳng được; hãy nhờ Quản lý cấp vai trò rồi đăng nhập bằng mật khẩu này.</p>
         <a class="primary enka-nut-dang-nhap-chinh dn-nut-lien-ket" asp-action="DangNhap">ĐẾN TRANG ĐĂNG NHẬP</a>
     </div>
 </section>

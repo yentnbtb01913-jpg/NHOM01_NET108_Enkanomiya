@@ -65,3 +65,18 @@ button.bc-o:hover { border-color: #0972b8; }
     .enka-vung-noi-bo .enka-quan-ly.enka-bao-cao.bc-tong-hop { height: calc(100vh - var(--enka-cao-tieu-de) - 12px); min-height: 0; }
     .enka-vung-noi-bo .enka-quan-ly.enka-bao-cao.bc-tong-hop .manager-layout, .enka-vung-noi-bo .enka-quan-ly.enka-bao-cao.bc-tong-hop .manager-content { height: 100%; min-height: 0; }
 }
+
+/* Báo cáo › Tổng hợp nhập - xuất - tồn kho: lưới phủ hết phần còn lại của khung, phân trang dưới cùng. */
+.bc-nxt { display: flex; flex-direction: column; min-height: 0; padding: 5px 5px 5px; overflow: hidden; }
+.bc-nxt .qt-luoi { flex: 1 1 auto; min-height: 0; max-height: none; margin: 0; }
+.nxt-bang { min-width: 1280px; }
+.nxt-bang .nxt-ma { width: 110px; }
+.nxt-bang .nxt-nhom { width: 130px; }
+.nxt-bang .nxt-dvt { width: 80px; }
+.nxt-bang td.cot-tien { white-space: nowrap; }
+.nxt-bang a.tk-ten { color: #0b4fb3; text-decoration: underline; }
+.nxt-bang tfoot td { font-weight: 700; }
+/* Ô lọc số (≤ / ≥ / = + ô nhập): th giữ dạng ô bảng (quy-tien.css đặt .qt-loc-so là flex). */
+.nxt-bang th.qt-loc-so { display: table-cell; white-space: nowrap; }
+.nxt-bang th.qt-loc-so select { width: 34px !important; padding: 0 !important; vertical-align: middle; }
+.nxt-bang th.qt-loc-so input { width: calc(100% - 38px); vertical-align: middle; }

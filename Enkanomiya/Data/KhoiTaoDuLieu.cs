@@ -81,7 +81,7 @@ public static class KhoiTaoDuLieu
             }
         }
         );
-        db.KhuyenMais.Add(new KhuyenMai{Ten="Giảm giá khách VIP 10%",TyLe=10, DangApDung=true});
+        db.KhuyenMais.Add(new KhuyenMai{Ma="KM000001",Ten="Giảm giá khách VIP 10%",TyLe=10, DangApDung=true,GhiChu="Áp dụng cho khách thuộc nhóm Khách VIP."});
         await db.SaveChangesAsync();
         // Đồng bộ bảng N-N quyền và nhân viên cho cơ sở dữ liệu mới.
         var danhSachNhanVien = await db.NhanViens.ToListAsync();
@@ -151,7 +151,7 @@ public static class KhoiTaoDuLieu
     // và doanh thu theo ngày có số liệu khi demo. Chỉ chạy ở chế độ khởi tạo demo (--khoi-tao); đã có order "MAU." thì bỏ qua.
     public static async Task TaoHoaDonMauAsync(NhaHangDbContext db)
     {
-        if (await db.DonHangs.AnyAsync(x => x.Ma.StartsWith("MAU."))) return;
+        if (await db.DonHangs.AnyAsync(x => x.Ma.StartsWith("MAU."))) { await TaoThucUongMauAsync(db); return; }
         var nhanVien = await db.NhanViens.Where(x => x.VaiTro == "PhucVu" || x.VaiTro == "ThuNgan").OrderBy(x => x.Id).ToListAsync();
         var ban = await db.BanAns.OrderBy(x => x.Id).ToListAsync();
         var mon = await db.MonAns.Where(x => x.LoaiMon != "Khác" && !x.NgungBan && x.Gia > 0).OrderBy(x => x.Id).ToListAsync();
@@ -167,6 +167,8 @@ public static class KhoiTaoDuLieu
         {
             var ngay = homNay.AddDays(-(29 - i));
             var lapLuc = ngay.AddHours(ngauNhien.Next(10, 21)).AddMinutes(ngauNhien.Next(0, 60));
+            // Hóa đơn mẫu của hôm nay không được ở tương lai (khởi tạo lúc sáng sớm).
+            if (lapLuc > DateTime.Now.AddMinutes(-10)) lapLuc = DateTime.Now.AddMinutes(-10 - ngauNhien.Next(0, 30));
             var don = new DonHang
             {
                 Ma = $"MAU.{i + 1:000}", BanAnId = ban[ngauNhien.Next(ban.Count)].Id, SoNguoi = ngauNhien.Next(1, 7),
@@ -202,6 +204,69 @@ public static class KhoiTaoDuLieu
                 HoaDonId = hd.Id, KhachHangId = don.KhachHangId, SoTien = tienHang, TienKhachDua = tienHang,
                 PhuongThuc = phuongThuc, Loai = "Bán hàng", TaoLuc = lapLuc
             });
+        }
+        await db.SaveChangesAsync();
+        await TaoThucUongMauAsync(db);
+    }
+
+    // Lab 6 – "5 thức uống bán chạy": thêm vài thức uống vào thực đơn (chưa có thì thêm) và khoảng 24 hóa đơn mẫu chỉ gồm thức uống
+    // (order "MAUTU.", rải trong 30 ngày gần nhất) để báo cáo Thức uống bán chạy có đủ số liệu. Đã có order "MAUTU." thì bỏ qua.
+    // Chạy sau hóa đơn mẫu món ăn nên không làm đổi số liệu của các báo cáo món ăn đã có.
+    public static async Task TaoThucUongMauAsync(NhaHangDbContext db)
+    {
+        if (await db.DonHangs.AnyAsync(x => x.Ma.StartsWith("MAUTU."))) return;
+        var thucUongMoi = new[]
+        {
+            ("Trà xanh matcha", 45000m), ("Trà gạo rang Genmaicha", 35000m), ("Nước cam ép", 40000m),
+            ("Coca-Cola", 20000m), ("Bia Sapporo", 55000m), ("Sinh tố bơ", 45000m)
+        };
+        var daCo = (await db.MonAns.Select(x => x.Ten).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (ten, gia) in thucUongMoi.Where(x => !daCo.Contains(x.Item1)))
+            db.MonAns.Add(new MonAn { Ten = ten, Gia = gia, Nhom = "Đồ uống", DonVi = "Ly", KhuCheBien = "Bar", LoaiMon = "Đồ uống" });
+        await db.SaveChangesAsync();
+
+        var thucUong = await db.MonAns.Where(x => x.LoaiMon == "Đồ uống" && !x.NgungBan && x.Gia > 0).OrderBy(x => x.Id).ToListAsync();
+        var nhanVien = await db.NhanViens.Where(x => x.VaiTro == "PhucVu" || x.VaiTro == "ThuNgan").OrderBy(x => x.Id).ToListAsync();
+        var ban = await db.BanAns.OrderBy(x => x.Id).ToListAsync();
+        if (thucUong.Count == 0 || nhanVien.Count == 0 || ban.Count == 0) return;
+
+        // Hạt giống cố định: lần chạy nào cũng cùng bộ số liệu. Thức uống đứng trước được chọn nhiều hơn để Top 5 rõ ràng.
+        var ngauNhien = new Random(2027);
+        var homNay = DateTime.Today;
+        for (var i = 0; i < 24; i++)
+        {
+            var lapLuc = homNay.AddDays(-ngauNhien.Next(0, 30)).AddHours(ngauNhien.Next(10, 21)).AddMinutes(ngauNhien.Next(0, 60));
+            if (lapLuc > DateTime.Now.AddMinutes(-10)) lapLuc = DateTime.Now.AddMinutes(-10 - ngauNhien.Next(0, 30));
+            var don = new DonHang
+            {
+                Ma = $"MAUTU.{i + 1:000}", BanAnId = ban[ngauNhien.Next(ban.Count)].Id, SoNguoi = ngauNhien.Next(1, 5),
+                NhanVienId = nhanVien[ngauNhien.Next(nhanVien.Count)].Id, TrangThai = "Đã thanh toán",
+                TaoLuc = lapLuc.AddMinutes(-ngauNhien.Next(20, 60)), ThanhToanLuc = lapLuc
+            };
+            var daChon = new HashSet<int>();
+            for (var j = ngauNhien.Next(1, 4); j > 0; j--)
+            {
+                // Chọn lệch về đầu danh sách: thức uống thứ k được chọn với xác suất giảm dần.
+                var m = thucUong[Math.Min(thucUong.Count - 1, (int)Math.Floor(Math.Pow(ngauNhien.NextDouble(), 1.6) * thucUong.Count))];
+                if (!daChon.Add(m.Id)) continue;
+                var sl = ngauNhien.Next(1, 5);
+                don.ChiTiets.Add(new ChiTietDon
+                {
+                    MonAnId = m.Id, SoLuong = sl, DaTra = sl, DonGia = m.Gia, TrangThai = "Đã trả",
+                    GuiBepLuc = don.TaoLuc.AddMinutes(2), HoanThanhLuc = don.TaoLuc.AddMinutes(8)
+                });
+            }
+            db.DonHangs.Add(don);
+            await db.SaveChangesAsync();
+            var tienHang = don.ChiTiets.Sum(x => x.DonGia * x.SoLuong);
+            var hd = new HoaDon
+            {
+                DonHangId = don.Id, TienHang = tienHang, PhaiThu = tienHang, DaThu = tienHang,
+                TrangThai = "Đã thanh toán", PhuongThuc = "Tiền mặt", LapLuc = lapLuc
+            };
+            db.HoaDons.Add(hd);
+            await db.SaveChangesAsync();
+            db.ThuTiens.Add(new ThuTien { HoaDonId = hd.Id, SoTien = tienHang, TienKhachDua = tienHang, PhuongThuc = "Tiền mặt", Loai = "Bán hàng", TaoLuc = lapLuc });
         }
         await db.SaveChangesAsync();
     }

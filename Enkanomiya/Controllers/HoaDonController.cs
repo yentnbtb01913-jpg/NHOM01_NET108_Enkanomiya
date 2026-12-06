@@ -66,9 +66,15 @@ public class HoaDonController(NhaHangDbContext db) : CoSoController
             h.LyDoHuy = lyDo;
             h.HuyLuc = DateTime.Now;
             h.NguoiHuyId = NhanVienId;
-            KhoUtil.GhiNhatKy(db, NhanVienId, "HoaDon", $"Hủy hóa đơn HD{h.Id:D6} (order {h.DonHang.Ma}, {h.PhaiThu:N0} đ). Lý do: {lyDo}");
+            // Mục 3: hóa đơn đã xuất kho bán hàng → tự sinh phiếu nhập kho trả lại nguyên vật liệu đã trừ.
+            await using var giaoDich = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var soNhapLai = await QuanLyNhaHangMVC.Util.KhoHang.XuatKhoBanHangUtil.NhapLaiKhiHuyHoaDonAsync(db, h.Id, NhanVienId);
+            KhoUtil.GhiNhatKy(db, NhanVienId, "HoaDon", KiemTraUtil.ChuanHoa($"Hủy hóa đơn HD{h.Id:D6} (order {h.DonHang.Ma}, {h.PhaiThu:N0} đ). Lý do: {lyDo}"
+                + (soNhapLai != null ? $". Nhập lại kho: {soNhapLai}" : ""), 300));
             await db.SaveChangesAsync();
-            this.ThanhCong($"Đã hủy hóa đơn HD{h.Id:D6}. Hóa đơn không còn tính vào doanh thu và báo cáo.");
+            await giaoDich.CommitAsync();
+            this.ThanhCong($"Đã hủy hóa đơn HD{h.Id:D6}. Hóa đơn không còn tính vào doanh thu và báo cáo."
+                + (soNhapLai != null ? $" Nguyên vật liệu đã xuất kho được nhập lại bằng phiếu {soNhapLai}." : ""));
         }
         return RedirectToAction(nameof(Index), new { tuNgay = tuNgay?.ToString("yyyy-MM-dd"), denNgay = denNgay?.ToString("yyyy-MM-dd") });
     }

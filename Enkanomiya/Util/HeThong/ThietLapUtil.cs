@@ -92,6 +92,16 @@ public static class ThietLapUtil
         new("WEB.CT.YouTube", "web-ct", "YouTube", "chu", "", true),
         new("WEB.CT.BanDo", "web-ct", "Google Maps (chỉ đường)", "chu", "", true),
         new("WEB.CT.BanQuyen", "web-ct", "Dòng bản quyền", "chu", "© {Nam} {TenNhaHang}. Bảo lưu mọi quyền.", true, GoiY: "{Nam} = năm hiện tại, {TenNhaHang} = tên nhà hàng. Để trống thì không hiện."),
+        // ----- Kho (thẻ Kho riêng): kho mặc định, xuất kho tự động khi bán hàng, cảnh báo xuất quá tồn -----
+        new(KhoUtil.KhoaKhoMacDinh, "kho", "Kho mặc định", "kho-id", "", true,
+            GoiY: "Phiếu nhập/xuất, nhập hàng tự điền kho này; nguyên vật liệu chưa có kho ngầm định xuất từ kho này."),
+        new(KhoHang.XuatKhoBanHangUtil.TuDongXuat, "kho", "Tự động xuất kho khi bán hàng", "bool", "false", true,
+            GoiY: "Chỉ trừ kho món đã có định lượng nguyên vật liệu, đồ uống đóng chai và mặt hàng khác. Nên nhập hàng đầy đủ trước khi bật để tránh âm kho."),
+        new(KhoHang.XuatKhoBanHangUtil.CachXuat, "kho", "Cách xuất kho tự động", "chon", KhoHang.XuatKhoBanHangUtil.CachNgay, true,
+            KhoHang.XuatKhoBanHangUtil.CachNgay + "|" + KhoHang.XuatKhoBanHangUtil.CachTheoMoc, Cha: KhoHang.XuatKhoBanHangUtil.TuDongXuat),
+        new(KhoHang.XuatKhoBanHangUtil.MocGio, "kho", "Mốc giờ xuất kho", "moc-gio", "23:00", true, Cha: KhoHang.XuatKhoBanHangUtil.TuDongXuat),
+        new(KhoHang.XuatKhoBanHangUtil.CanhBaoQuaTon, "kho", "Cảnh báo khi xuất kho quá số lượng tồn", "bool", "true", true,
+            GoiY: "Bật: khi cất phiếu xuất kho / chuyển kho vượt tồn sẽ hỏi Có/Không. Tắt: cất luôn không hỏi."),
         // ----- Website khách hàng › Trang thực đơn › Lời mở đầu (mỗi dòng là một đoạn) -----
         new("WEB.TD.HienLoiMoDau", "web-td", "Hiện khối Lời mở đầu", "bool", "true", true),
         new("WEB.TD.TieuDe", "web-td", "Tiêu đề", "chu", "Lời mở đầu", true),
@@ -147,6 +157,19 @@ public static class ThietLapUtil
                     var cacThe = v.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                         .Select(x => KiemTraUtil.ChuanHoa(x, 60)).Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(20).ToList();
                     kq[m.Ma] = string.Join(",", cacThe);
+                    break;
+                case "moc-gio":
+                    // Danh sách mốc giờ "HH:mm" (chỉ các mốc cho phép), sắp tăng dần, không trùng.
+                    var cacMoc = v.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
+                    if (cacMoc.Any(x => !KhoHang.XuatKhoBanHangUtil.CacMocGio.Contains(x))) return (kq, $"\"{m.Ten}\": mốc giờ không hợp lệ.");
+                    if (cacMoc.Count > 24) return (kq, $"\"{m.Ten}\": tối đa 24 mốc giờ.");
+                    kq[m.Ma] = string.Join(",", cacMoc.OrderBy(x => x));
+                    break;
+                case "kho-id":
+                    // Id kho (kiểm tra kho còn theo dõi ở controller); trống = để hệ thống tự chọn.
+                    if (v.Length == 0) { kq[m.Ma] = ""; break; }
+                    if (!int.TryParse(v, out var khoId) || khoId <= 0) return (kq, $"\"{m.Ten}\": kho không hợp lệ.");
+                    kq[m.Ma] = khoId.ToString(CultureInfo.InvariantCulture);
                     break;
                 case "van-ban":
                     // Giữ xuống dòng (mỗi dòng một đoạn), bỏ dòng trống, tối đa 3000 ký tự.

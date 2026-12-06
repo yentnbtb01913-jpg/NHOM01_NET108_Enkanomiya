@@ -45,7 +45,7 @@
 .qt-luoi .cot-ngay { width: 140px; white-space: nowrap; }
 .qt-luoi .cot-so-ct { width: 120px; }
 .qt-luoi .cot-tien { width: 130px; text-align: right; font-variant-numeric: tabular-nums; }
-.qt-luoi .cot-ly-do { min-width: 240px; white-space: normal; }
+.qt-luoi .cot-ly-do { white-space: nowrap; }
 .qt-luoi td.cot-tien { padding-right: 12px; }
 .qt-loc-so { display: flex; gap: 2px; }
 .qt-loc-so select { width: 36px !important; flex: 0 0 auto; padding: 0 !important; }

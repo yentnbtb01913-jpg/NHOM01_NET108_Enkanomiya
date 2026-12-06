@@ -1,0 +1,62 @@
+@model QuanLyNhaHangMVC.Util.BaoCao.KhungBaoCao
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.BaoCao
+@* Đầu trang + thanh lọc báo cáo kiểu CUKCUK. Popup Chọn báo cáo: Báo cáo (*), Kỳ báo cáo, Từ ngày – Đến ngày, điều kiện riêng; Đồng ý / Hủy bỏ. *@
+@{
+    var tuIso = Model.Tu.ToString("yyyy-MM-dd");
+    var denIso = Model.Den.ToString("yyyy-MM-dd");
+}
+<header class="bc-dau" data-bc-khung>
+    <div class="bc-dau-trai">
+        <button type="button" class="bc-nut-chon" data-bc-mo-chon aria-haspopup="dialog" aria-expanded="false">Chọn báo cáo</button>
+        <div class="bc-chon" data-bc-chon hidden role="dialog" aria-label="Chọn báo cáo">
+            <form data-bc-chon-form novalidate>
+                <div class="bc-chon-than">
+                    <label for="bc-chon-bao-cao">Báo cáo <b class="enka-bat-buoc">(*)</b></label>
+                    <select id="bc-chon-bao-cao" data-bc-chon-bao-cao>
+                        @foreach (var bc in Model.CungNhom) { <option value="@bc.Url" selected="@bc.DangXem">@bc.Ten</option> }
+                    </select>
+                    <label for="bc-chon-ky">Kỳ báo cáo</label>
+                    <select id="bc-chon-ky" data-bc-ky>
+                        @foreach (var (ma, ten) in KyBaoCaoUtil.CacKy) { <option value="@ma" selected="@(Model.Ky == ma)">@ten</option> }
+                    </select>
+                    <label for="bc-chon-tu">Từ ngày</label>
+                    <div class="bc-chon-ngay">
+                        <input id="bc-chon-tu" type="date" value="@tuIso" data-bc-tu />
+                        <label for="bc-chon-den">Đến ngày</label>
+                        <input id="bc-chon-den" type="date" value="@denIso" data-bc-den />
+                    </div>
+                    @foreach (var t in Model.TruongThem)
+                    {
+                        <label for="bc-chon-@t.TenThamSo">@t.Nhan</label>
+                        <select id="bc-chon-@t.TenThamSo" data-bc-chon-them="@t.TenThamSo">
+                            <option value="">--Tất cả--</option>
+                            @foreach (var lc in t.CacLuaChon) { <option value="@lc.GiaTri" selected="@(lc.GiaTri == t.GiaTri)">@lc.Ten</option> }
+                        </select>
+                    }
+                </div>
+                <div class="bc-chon-chan">
+                    <button type="submit" class="enka-nut enka-nut-chinh">Đồng ý</button>
+                    <button type="button" class="enka-nut" data-bc-dong-chon>Hủy bỏ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <h1>@Model.TieuDe</h1>
+    <div class="bc-dau-phai">
+        <button type="button" class="bc-nut-giup" data-mo-popup="@Model.IdPopupGiup">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+    </div>
+</header>
+<form method="get" action="@Model.UrlTrang" class="bc-loc" data-bc-loc role="toolbar" aria-label="Điều kiện báo cáo">
+    @foreach (var (ten, giaTri) in Model.ThamSoAn) { <input type="hidden" name="@ten" value="@giaTri" /> }
+    @foreach (var t in Model.TruongThem) { <input type="hidden" name="@t.TenThamSo" value="@t.GiaTri" data-bc-an="@t.TenThamSo" /> }
+    <select name="ky" aria-label="Kỳ báo cáo" data-bc-ky>
+        @foreach (var (ma, ten) in KyBaoCaoUtil.CacKy) { <option value="@ma" selected="@(Model.Ky == ma)">@ten</option> }
+    </select>
+    <label>Từ ngày <input type="date" name="tuNgay" value="@tuIso" data-bc-tu /></label>
+    <label>Đến ngày <input type="date" name="denNgay" value="@denIso" data-bc-den /></label>
+    <button type="submit" class="bc-nut-lay">Lấy dữ liệu</button>
+    <button type="button" class="bc-nut" data-bc-in data-url="@Model.UrlIn" disabled="@(!Model.CoDuLieu)">@BieuTuongUtil.Ve("printer") In</button>
+    <button type="button" class="bc-nut" data-bc-xuat data-url="@Model.UrlXuatKhau" disabled="@(!Model.CoDuLieu || Model.UrlXuatKhau == null)">@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+</form>
+<p class="bc-ky-in">Từ ngày @Model.Tu.ToString("dd/MM/yyyy") đến ngày @Model.Den.ToString("dd/MM/yyyy")</p>

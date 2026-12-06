@@ -1,0 +1,31 @@
+@using QuanLyNhaHangMVC.Util
+@* Chi tiết nhập – xuất – tồn của một nguyên vật liệu (mở từ tên NVL chữ xanh ở Tổng hợp tồn kho, kiểu CUKCUK).
+   Dòng đầu là tồn đầu kỳ; mỗi dòng sau là một chứng từ trong kỳ, tồn cộng dồn; dòng Cộng cuối bảng. Số chứng từ bấm được để xem / in phiếu. *@
+<div class="enka-popup-than tk-ct-than">
+    <div class="tk-ct-dau">
+        <div class="tk-ct-tieu-de">
+            <b data-tkc-nvl></b>
+            <span data-tkc-mo-ta></span>
+        </div>
+        <div class="tk-ct-nut">
+            <button type="button" class="qt-nut" data-tkc-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+            <button type="button" class="qt-nut" data-tkc-phong-to aria-pressed="false">@BieuTuongUtil.Ve("maximize") <span>Phóng to</span></button>
+        </div>
+    </div>
+    <div class="qt-luoi tk-ct-luoi">
+        <table class="enka-bang tk-bang">
+            <thead>
+                <tr><th rowspan="2">Loại chứng từ</th><th rowspan="2" class="cot-ngay">Ngày</th><th rowspan="2" class="cot-so-ct">Số chứng từ</th><th rowspan="2">Diễn giải</th><th rowspan="2">ĐVT</th>
+                    <th colspan="2">Nhập</th><th colspan="2">Xuất</th><th colspan="2">Tồn</th><th rowspan="2">Ghi chú</th></tr>
+                <tr><th class="cot-tien">Số lượng</th><th class="cot-tien">Giá trị</th><th class="cot-tien">Số lượng</th><th class="cot-tien">Giá trị</th>
+                    <th class="cot-tien">Số lượng</th><th class="cot-tien">Giá trị</th></tr>
+            </thead>
+            <tbody data-tkc-than></tbody>
+            <tfoot data-tkc-chan></tfoot>
+        </table>
+        <p class="qt-trong" data-tkc-trong hidden></p>
+    </div>
+</div>
+<div class="enka-popup-chan">
+    <button type="button" class="enka-nut" data-dong-popup="hop-ct-ton">@BieuTuongUtil.Ve("circle-x") Đóng</button>
+</div>

@@ -1,0 +1,17 @@
+@model (QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.MucCha MucCha, string DangChon)
+@* Thanh thẻ mục con của một mục cha (khai báo ở Util/HeThong/CayMucUtil). Thẻ chưa áp dụng hiện mờ, không bấm được.
+   Trang tải thẻ bằng AJAX (Kho) bắt sự kiện bấm qua data-the; trang khác đi theo đường dẫn. *@
+<nav class="qt-the enka-the-muc-con" aria-label="@Model.MucCha.Ten">
+    @foreach (var c in Model.MucCha.Con)
+    {
+        if (c.ChuaApDung)
+        {
+            <span class="the-chua-ap-dung" data-the="@c.The" title="Sẽ làm ở đợt sau" aria-disabled="true">@c.Ten <i>(chưa áp dụng)</i></span>
+        }
+        else
+        {
+            var thamSo = c.The == null ? new Dictionary<string, string>() : new Dictionary<string, string> { [c.ThamSo] = c.The };
+            <a class="@(c.Ma == Model.DangChon ? "dang-chon" : "")" data-the="@c.The" asp-controller="@c.Controller" asp-action="@c.Action" asp-all-route-data="thamSo">@c.Ten</a>
+        }
+    }
+</nav>

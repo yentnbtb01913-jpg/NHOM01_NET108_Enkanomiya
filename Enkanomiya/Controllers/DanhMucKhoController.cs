@@ -15,7 +15,16 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
 {
     public sealed record CauHinhDanhMuc(string Loai, string TieuDe, string DonVi, bool CoMa, string TienToMa, string Action, string GiaiThich,
         string CotDem = "Số nguyên vật liệu", string DoiTuongDem = "nguyên vật liệu", string NhomMenu = "Nguyên vật liệu");
-    public sealed record DongDanhMuc(int Id, string Ma, string Ten, string? GhiChu, bool NgungTheoDoi, int SoNguyenVatLieu);
+    public sealed record DongDanhMuc(int Id, string Ma, string Ten, string? GhiChu, bool NgungTheoDoi, int SoNguyenVatLieu, bool MacDinh = false);
+
+    // Lưới kho còn hiện ở Thiết lập hệ thống › Kho: veTrang = "thiet-lap" thì lưu/xóa xong quay về thẻ đó.
+    public const string VeThietLap = "thiet-lap";
+    private IActionResult VeLai(CauHinhDanhMuc ch, string? veTrang, int? chon = null)
+    {
+        if (veTrang == VeThietLap && ch.Loai == "kho")
+            return RedirectToAction("Index", "ThietLapHeThong", chon is int c ? (object)new { tab = "kho", chon = c } : new { tab = "kho" });
+        return chon is int c2 ? RedirectToAction(ch.Action, new { chon = c2 }) : RedirectToAction(ch.Action);
+    }
 
     public static readonly IReadOnlyDictionary<string, CauHinhDanhMuc> CacLoai = new Dictionary<string, CauHinhDanhMuc>
     {
@@ -102,7 +111,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
         switch (loai)
         {
             case "kho":
-                return TaoDong(await db.Khos.ToListAsync(), Dem(await db.NguyenVatLieux.Where(x => x.KhoNgamDinhId != null).Select(x => x.KhoNgamDinhId!.Value).ToListAsync()));
+                return await QuanLyNhaHangMVC.Util.KhoHang.DanhMucKhoUtil.LayDsKhoAsync(db);
             case "nhom":
                 return TaoDong(await db.NhomNguyenVatLieus.ToListAsync(), Dem(await db.NguyenVatLieux.Where(x => x.NhomNguyenVatLieuId != null).Select(x => x.NhomNguyenVatLieuId!.Value).ToListAsync()));
             case "nhom-kh":
@@ -129,11 +138,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
 
     private async Task<string> MaGoiYAsync(string loai)
     {
-        var tienTo = CacLoai[loai].TienToMa;
-        var dsMa = (await LayMaTenAsync(loai)).Select(x => x.Ma).ToList();
-        var lonNhat = dsMa.Select(m => Regex.Match(m, "^" + tienTo + @"(\d+)$", RegexOptions.IgnoreCase))
-            .Where(m => m.Success).Select(m => int.Parse(m.Groups[1].Value)).DefaultIfEmpty(0).Max();
-        return $"{tienTo}{lonNhat + 1:00}";
+        return QuanLyNhaHangMVC.Util.KhoHang.DanhMucKhoUtil.MaGoiY((await LayMaTenAsync(loai)).Select(x => x.Ma), CacLoai[loai].TienToMa);
     }
 
     // Kiểm tra chung cho Lưu và Thêm nhanh; trả về thông báo lỗi hoặc null.
@@ -154,7 +159,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Luu(string loai, int id, string? ma, string? ten, string? ghiChu, bool ngungTheoDoi, bool luuVaThem)
+    public async Task<IActionResult> Luu(string loai, int id, string? ma, string? ten, string? ghiChu, bool ngungTheoDoi, bool luuVaThem, string? veTrang)
     {
         if (!CacLoai.TryGetValue(loai ?? "", out var ch)) return NotFound();
         ma = KiemTraUtil.ChuanHoa(ma, 20).ToUpperInvariant();
@@ -165,7 +170,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
         {
             this.BaoLoi(loi);
             TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi });
-            return RedirectToAction(ch.Action);
+            return VeLai(ch, veTrang);
         }
         int idLuu;
         switch (loai)
@@ -175,7 +180,9 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 var k = id == 0 ? new Models.Kho() : await db.Khos.FindAsync(id);
                 if (k == null) return NotFound();
                 if (ngungTheoDoi && !k.NgungTheoDoi && !await db.Khos.AnyAsync(x => x.Id != id && !x.NgungTheoDoi))
-                { this.BaoLoi("Phải còn ít nhất một kho đang theo dõi."); return RedirectToAction(ch.Action); }
+                { this.BaoLoi("Phải còn ít nhất một kho đang theo dõi."); return VeLai(ch, veTrang); }
+                if (ngungTheoDoi && id != 0 && await KhoUtil.LayKhoMacDinhAsync(db) == id)
+                { this.BaoLoi($"Kho {k.Ten} đang là kho mặc định. Chọn kho mặc định khác ở Thiết lập hệ thống › Kho rồi mới ngừng theo dõi."); return VeLai(ch, veTrang); }
                 k.Ma = ma; k.Ten = ten; k.GhiChu = ghiChu.Length == 0 ? null : ghiChu; k.NgungTheoDoi = ngungTheoDoi;
                 if (id == 0) db.Khos.Add(k);
                 await db.SaveChangesAsync(); idLuu = k.Id; break;
@@ -190,7 +197,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 {
                     this.BaoLoi("Không đổi được mã nhóm VIP: Thu ngân dựa vào mã này để nhận biết khách VIP.");
                     TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi });
-                    return RedirectToAction(ch.Action);
+                    return VeLai(ch, veTrang);
                 }
                 n.Ma = ma; n.Ten = ten; n.GhiChu = ghiChu.Length == 0 ? null : ghiChu; n.NgungTheoDoi = ngungTheoDoi;
                 await db.SaveChangesAsync(); idLuu = n.Id;
@@ -208,7 +215,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                     // Nguyên vật liệu đồng bộ từ Thực đơn lấy đơn vị của món: đổi tên tại đây sẽ bị món ghi đè lại.
                     this.BaoLoi($"Đơn vị {tenCu} đang là đơn vị của món đồng bộ từ Thực đơn (đồ uống đóng chai, mặt hàng khác). Đổi đơn vị tại Thực đơn.");
                     TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi });
-                    return RedirectToAction(ch.Action);
+                    return VeLai(ch, veTrang);
                 }
                 d.Ten = ten; d.GhiChu = ghiChu.Length == 0 ? null : ghiChu; d.NgungTheoDoi = ngungTheoDoi;
                 if (id == 0) db.DonViTinhs.Add(d);
@@ -226,11 +233,11 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
         await db.SaveChangesAsync();
         this.ThanhCong($"Đã lưu {ch.DonVi} {ten}.");
         if (luuVaThem) TempData["MoLaiThemDanhMuc"] = true;
-        return RedirectToAction(ch.Action, new { chon = idLuu });
+        return VeLai(ch, veTrang, idLuu);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Xoa(string loai, int id)
+    public async Task<IActionResult> Xoa(string loai, int id, string? veTrang)
     {
         if (!CacLoai.TryGetValue(loai ?? "", out var ch)) return NotFound();
         string ten;
@@ -240,13 +247,16 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
             {
                 var k = await db.Khos.FindAsync(id);
                 if (k == null) return NotFound();
+                if (await KhoUtil.LayKhoMacDinhAsync(db) == id)
+                { this.BaoLoi($"Kho {k.Ten} đang là kho mặc định, không xóa được. Chọn kho mặc định khác ở Thiết lập hệ thống › Kho trước."); return VeLai(ch, veTrang); }
                 if (await db.NguyenVatLieux.AnyAsync(x => x.KhoNgamDinhId == id))
-                { this.BaoLoi($"Kho {k.Ten} đang là kho ngầm định của nguyên vật liệu, không xóa được. Có thể chọn Ngừng theo dõi."); return RedirectToAction(ch.Action); }
+                { this.BaoLoi($"Kho {k.Ten} đang là kho ngầm định của nguyên vật liệu, không xóa được. Có thể chọn Ngừng theo dõi."); return VeLai(ch, veTrang); }
                 if (!await db.Khos.AnyAsync(x => x.Id != id))
-                { this.BaoLoi("Phải còn ít nhất một kho."); return RedirectToAction(ch.Action); }
+                { this.BaoLoi("Phải còn ít nhất một kho."); return VeLai(ch, veTrang); }
                 // Mục 2: kho đã có phiếu kho / phiếu nhập hàng thì giữ lại để không mất lịch sử tồn kho.
-                if (await db.ChiTietPhieuKhos.AnyAsync(x => x.KhoId == id) || await db.ChiTietPhieuNhapHangs.AnyAsync(x => x.KhoId == id))
-                { this.BaoLoi($"Kho {k.Ten} đã phát sinh chứng từ nhập/xuất, không xóa được. Có thể chọn Ngừng theo dõi."); return RedirectToAction(ch.Action); }
+                if (await db.ChiTietPhieuKhos.AnyAsync(x => x.KhoId == id || x.KhoNhapId == id) || await db.ChiTietPhieuNhapHangs.AnyAsync(x => x.KhoId == id)
+                    || await db.KiemKeKhos.AnyAsync(x => x.KhoId == id))
+                { this.BaoLoi($"Kho {k.Ten} đã phát sinh chứng từ nhập/xuất, không xóa được. Có thể chọn Ngừng theo dõi."); return VeLai(ch, veTrang); }
                 ten = k.Ten; db.Khos.Remove(k); break;
             }
             case "nhom":
@@ -256,9 +266,9 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 var n = await TimMaTenAsync(loai!, id);
                 if (n == null) return NotFound();
                 if (loai == "nhom-kh" && string.Equals(n.Ma, MaNhomVip, StringComparison.OrdinalIgnoreCase))
-                { this.BaoLoi("Nhóm Khách VIP là nhóm hệ thống, không xóa được. Có thể chọn Ngừng theo dõi."); return RedirectToAction(ch.Action); }
+                { this.BaoLoi("Nhóm Khách VIP là nhóm hệ thống, không xóa được. Có thể chọn Ngừng theo dõi."); return VeLai(ch, veTrang); }
                 if (await DemDangDungAsync(loai!, id) > 0)
-                { this.BaoLoi($"Nhóm {n.Ten} đang có {ch.DoiTuongDem}, không xóa được. Có thể chọn Ngừng theo dõi."); return RedirectToAction(ch.Action); }
+                { this.BaoLoi($"Nhóm {n.Ten} đang có {ch.DoiTuongDem}, không xóa được. Có thể chọn Ngừng theo dõi."); return VeLai(ch, veTrang); }
                 ten = n.Ten; db.Remove((object)n); break;
             }
             default:
@@ -266,14 +276,14 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 var d = await db.DonViTinhs.FindAsync(id);
                 if (d == null) return NotFound();
                 if ((await DemDonViDangDungAsync()).GetValueOrDefault(d.Ten.Trim()) > 0)
-                { this.BaoLoi($"Đơn vị {d.Ten} đang được nguyên vật liệu sử dụng, không xóa được. Có thể chọn Ngừng theo dõi."); return RedirectToAction(ch.Action); }
+                { this.BaoLoi($"Đơn vị {d.Ten} đang được nguyên vật liệu sử dụng, không xóa được. Có thể chọn Ngừng theo dõi."); return VeLai(ch, veTrang); }
                 ten = d.Ten; db.DonViTinhs.Remove(d); break;
             }
         }
         KhoUtil.GhiNhatKy(db, NhanVienId, ch.NhomMenu == "Nguyên vật liệu" ? "DanhMucKho" : "DanhMucDoiTac", "Xóa " + ch.DonVi + " " + ten);
         await db.SaveChangesAsync();
         this.ThanhCong($"Đã xóa {ch.DonVi} {ten}.");
-        return RedirectToAction(ch.Action);
+        return VeLai(ch, veTrang);
     }
 
     // Nút (+) trong popup nguyên vật liệu, khách hàng, nhà cung cấp: thêm nhanh danh mục mà không rời popup.

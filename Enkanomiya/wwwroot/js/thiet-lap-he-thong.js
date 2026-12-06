@@ -174,7 +174,7 @@
         nSua.addEventListener('click', () => { dat(true); truong.querySelector('input:not([type=hidden]), select, textarea')?.focus(); });
         nHoan.addEventListener('click', () => {
             // Khối có ô địa chỉ / ô thẻ: tải lại để trả đúng giá trị đã lưu.
-            if (khoi.querySelector('[data-dia-chi], [data-tlh-the]')) { delete khoi.dataset.daThayDoi; window.EnkaUtil?.hienThiDangTai('Đang hoàn tác...'); location.reload(); return; }
+            if (khoi.querySelector('[data-dia-chi], [data-tlh-the], [data-kho-moc]')) { delete khoi.dataset.daThayDoi; window.EnkaUtil?.hienThiDangTai('Đang hoàn tác...'); location.reload(); return; }
             khoi.reset(); dat(false); khoi.dispatchEvent(new Event('tlh-hoan'));
         });
         khoi.addEventListener('input', () => { if (!truong.disabled) khoi.dataset.daThayDoi = 'true'; });
@@ -294,4 +294,41 @@
             dsTt.push(tt.value);
         }
     });
+})();
+
+/* ===================== KHỐI KHO: mốc giờ xuất kho tự động =====================
+   Mốc giờ hiện dạng thẻ (20:00 ×, 23:55 ×); chọn thêm trong danh sách; chỉ dùng khi chọn "Xuất kho tại thời điểm cụ thể trong ngày".
+   Cất kiểm tra: chọn theo mốc giờ thì phải có ít nhất một mốc. */
+(() => {
+    'use strict';
+    const khoi = document.querySelector('[data-tlh-khoi-kho]');
+    if (!khoi) return;
+    const an = khoi.querySelector('[data-kho-moc-gia-tri]'), khung = khoi.querySelector('[data-kho-moc-khung]'), chon = khoi.querySelector('[data-kho-moc-chon]');
+    const ds = () => an.value.split(',').map(x => x.trim()).filter(Boolean);
+    function ve() {
+        khung.querySelectorAll('.tlh-the-chip').forEach(x => x.remove());
+        ds().sort().forEach(t => chon.insertAdjacentHTML('beforebegin', `<span class="tlh-the-chip">${t}<button type="button" data-bo="${t}" aria-label="Bỏ mốc ${t}">×</button></span>`));
+        [...chon.options].forEach(o => { if (o.value) o.disabled = ds().includes(o.value); });
+    }
+    chon.addEventListener('change', () => {
+        if (chon.value && !ds().includes(chon.value)) an.value = [...ds(), chon.value].sort().join(',');
+        chon.value = ''; ve(); khoi.dispatchEvent(new Event('input'));
+    });
+    khung.addEventListener('click', e => {
+        const b = e.target.closest('[data-bo]');
+        if (!b || khoi.querySelector('[data-tlh-khoi-truong]').disabled) return;
+        an.value = ds().filter(x => x !== b.dataset.bo).join(','); ve(); khoi.dispatchEvent(new Event('input'));
+    });
+    // Mốc giờ chỉ bật khi chọn cách "tại thời điểm cụ thể".
+    const cach = [...khoi.querySelectorAll('[data-kho-cach]')];
+    const apCach = () => { const theoMoc = cach.find(r => r.checked)?.value?.includes('thời điểm'); khoi.querySelector('[data-kho-moc]').classList.toggle('tlh-mo', !theoMoc); chon.disabled = !theoMoc; };
+    cach.forEach(r => r.addEventListener('change', apCach));
+    khoi.querySelector('[data-tlh-khoi-sua]').addEventListener('click', () => setTimeout(apCach, 0));
+    khoi.addEventListener('submit', e => {
+        if (khoi.dataset.daXacNhan === '1') return;
+        const bat = khoi.querySelector('input[type=checkbox][name="KHO.TuDongXuat"]').checked;
+        const theoMoc = cach.find(r => r.checked)?.value?.includes('thời điểm');
+        if (bat && theoMoc && !ds().length) { e.preventDefault(); e.stopImmediatePropagation(); window.EnkaUtil?.thongBao('Xuất kho tại thời điểm cụ thể trong ngày: chọn ít nhất một mốc giờ.', 'loi'); chon.focus(); }
+    }, true);
+    ve(); apCach();
 })();

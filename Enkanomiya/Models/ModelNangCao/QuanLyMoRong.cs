@@ -148,6 +148,18 @@ public class PhieuKho
     // Lý do xuất kho (hư hỏng, hết hạn sử dụng...), đối tượng nhà cung cấp của phiếu nhập từ mua hàng.
     [StringLength(100)] public string? LyDo { get; set; }
     public int? NhaCungCapId { get; set; }
+    // Mục 3 – Kho: loại chứng từ hiển thị ở lưới (Xuất kho bán hàng, Hủy nguyên vật liệu, Chuyển kho, Nhập kho do hủy hóa đơn...).
+    // Phiếu cũ để trống thì tự suy ra từ Loai + Nguon (KhoHang.PhieuKhoUtil.TenLoaiChungTu).
+    [StringLength(60)] public string? LoaiChungTu { get; set; }
+    // Đối tượng nhận (phiếu xuất): NhanVien | NhaCungCap | KhachHang + Id; tên và địa chỉ lưu lại lúc lập phiếu.
+    [StringLength(20)] public string? DoiTuongLoai { get; set; }
+    public int? DoiTuongId { get; set; }
+    [StringLength(200)] public string? DoiTuong { get; set; }
+    [StringLength(255)] public string? DiaChi { get; set; }
+    [StringLength(100)] public string? ThamChieu { get; set; }
+    // Phiếu chuyển kho: nhân viên vận chuyển.
+    public int? NguoiVanChuyenId { get; set; }
+    public DateTime? CapNhatLuc { get; set; }
     public List<ChiTietPhieuKho> ChiTiets { get; set; } = [];
 }
 
@@ -162,7 +174,96 @@ public class ChiTietPhieuKho
     [Column(TypeName = "decimal(18,6)")] public decimal SoLuong { get; set; }
     [Column(TypeName = "decimal(18,2)")] public decimal DonGia { get; set; }
     // Kho chứa dòng này (nhiều kho). Dữ liệu cũ tự gán kho ngầm định của nguyên vật liệu hoặc kho mặc định.
+    // Phiếu chuyển kho: KhoId là kho xuất, KhoNhapId là kho nhập (tồn trừ ở kho xuất, cộng ở kho nhập).
     public int? KhoId { get; set; }
+    public int? KhoNhapId { get; set; }
+    // Đơn vị và số lượng người dùng nhập (có thể là đơn vị chuyển đổi); SoLuong luôn quy về ĐVT chính.
+    [StringLength(30)] public string? DonViNhap { get; set; }
+    [Column(TypeName = "decimal(18,6)")] public decimal? SoLuongNhap { get; set; }
+    public DateTime? HanSuDung { get; set; }
+    [StringLength(250)] public string? GhiChu { get; set; }
+    public int ThuTu { get; set; }
+}
+
+// Tài liệu đính kèm của phiếu xuất kho / chuyển kho (ảnh, PDF) – lưu ngoài wwwroot giống phiếu nhập hàng.
+public class TepPhieuKho
+{
+    public int Id { get; set; }
+    public int PhieuKhoId { get; set; }
+    [Required, StringLength(200)] public string TenGoc { get; set; } = "";
+    [Required, StringLength(300)] public string DuongDan { get; set; } = "";
+    public long KichThuoc { get; set; }
+    public DateTime TaiLuc { get; set; } = DateTime.Now;
+}
+
+// Mục 3 – Kho › Kiểm kê kho (kiểu CUKCUK): biên bản kiểm kê một kho tính đến hết ngày DenNgay.
+// Trạng thái không lưu mà suy ra: còn phiếu kho Nguon = "Kiểm kê", NguonId = Id → "Đã xử lý";
+// ngược lại có dòng chênh lệch → "Chưa xử lý", không có → "Không có chênh lệch" (KhoHang.KiemKeKhoUtil).
+public class KiemKeKho
+{
+    public int Id { get; set; }
+    [Required, StringLength(50)] public string SoPhieu { get; set; } = "";
+    public int KhoId { get; set; }
+    // Kiểm kê đến ngày: số "Theo sổ" = tồn của kho tính đến hết ngày này.
+    public DateTime DenNgay { get; set; }
+    // Ngày giờ kiểm kê (ngày giờ của phiếu xuất / nhập xử lý chênh lệch).
+    public DateTime Ngay { get; set; } = DateTime.Now;
+    [StringLength(255)] public string? MucDich { get; set; }
+    [StringLength(1000)] public string? KetLuan { get; set; }
+    public int NguoiLapId { get; set; }
+    public DateTime? CapNhatLuc { get; set; }
+    public List<ChiTietKiemKeKho> ChiTiets { get; set; } = [];
+    public List<ThanhVienKiemKeKho> ThanhViens { get; set; } = [];
+}
+
+// Một dòng nguyên vật liệu kiểm kê (ĐVT chính). Chênh lệch = KiemKe - TheoSo; DonGia = giá bình quân lúc cất (tính giá trị).
+public class ChiTietKiemKeKho
+{
+    public int Id { get; set; }
+    public int KiemKeKhoId { get; set; }
+    public int NguyenVatLieuId { get; set; }
+    [Column(TypeName = "decimal(18,6)")] public decimal TheoSo { get; set; }
+    [Column(TypeName = "decimal(18,6)")] public decimal KiemKe { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal DonGia { get; set; }
+    [StringLength(250)] public string? NguyenNhan { get; set; }
+    public int ThuTu { get; set; }
+}
+
+// Thẻ "Thành viên tham gia" của biên bản kiểm kê. NhanVienId chỉ để chọn nhanh; họ tên lưu lại lúc lập.
+public class ThanhVienKiemKeKho
+{
+    public int Id { get; set; }
+    public int KiemKeKhoId { get; set; }
+    public int? NhanVienId { get; set; }
+    [Required, StringLength(100)] public string HoTen { get; set; } = "";
+    [StringLength(100)] public string? ChucDanh { get; set; }
+    [StringLength(150)] public string? DaiDien { get; set; }
+    public int ThuTu { get; set; }
+}
+
+// Tài liệu đính kèm của biên bản kiểm kê (lưu App_Data/kho).
+public class TepKiemKeKho
+{
+    public int Id { get; set; }
+    public int KiemKeKhoId { get; set; }
+    [Required, StringLength(200)] public string TenGoc { get; set; } = "";
+    [Required, StringLength(300)] public string DuongDan { get; set; } = "";
+    public long KichThuoc { get; set; }
+    public DateTime TaiLuc { get; set; } = DateTime.Now;
+}
+
+// Dòng món (ChiTietDon) của hóa đơn nào đã được xét xuất kho bán hàng – mỗi dòng món chỉ xuất kho một lần.
+// PhieuKhoId = phiếu xuất kho đã trừ nguyên vật liệu của dòng; null = đã xét tự động nhưng món chưa có định lượng
+// (vẫn chọn được ở "Chọn món đã bán") hoặc phiếu xuất đã bị xóa.
+public class XuatKhoHoaDon
+{
+    public int Id { get; set; }
+    public int HoaDonId { get; set; }
+    public int ChiTietDonId { get; set; }
+    public int? PhieuKhoId { get; set; }
+    // Số lượng món đã tính khi xuất kho (để nhập lại đúng khi hủy hóa đơn).
+    public int SoLuongMon { get; set; }
+    public DateTime Luc { get; set; } = DateTime.Now;
 }
 
 // Một nhân viên có thể đảm nhận nhiều quyền, không nhân bản tài khoản.
@@ -184,32 +285,6 @@ public class CauHinhNhaHang
     [StringLength(10)] public string GioMo { get; set; } = "09:00";
     [StringLength(10)] public string GioDong { get; set; } = "22:00";
     [StringLength(2000)] public string GioiThieu { get; set; } = "Chào mừng đến với nhà hàng Enkanomiya.";
-}
-
-// Hội thoại khách và lễ tân, mã tra cứu được tạo ngẫu nhiên và giữ bí mật.
-public class HoiThoai
-{
-    public int Id { get; set; }
-    [Required, StringLength(64)] public string MaTraCuu { get; set; } = "";
-    [Required, StringLength(100)] public string TenKhach { get; set; } = "";
-    [Required, StringLength(25)] public string DienThoai { get; set; } = "";
-    [StringLength(100)] public string? Email { get; set; }
-    [StringLength(30)] public string TrangThai { get; set; } = "Mới";
-    public DateTime TaoLuc { get; set; } = DateTime.Now;
-    public DateTime CapNhatLuc { get; set; } = DateTime.Now;
-    public List<TinNhan> TinNhans { get; set; } = [];
-}
-
-// Tin nhắn giữ nguyên nội dung và vai trò người gửi để truy vết.
-public class TinNhan
-{
-    public int Id { get; set; }
-    public int HoiThoaiId { get; set; }
-    public HoiThoai HoiThoai { get; set; } = null!;
-    [Required, StringLength(20)] public string VaiTroNguoiGui { get; set; } = "KhachHang";
-    [Required, StringLength(2000)] public string NoiDung { get; set; } = "";
-    public DateTime TaoLuc { get; set; } = DateTime.Now;
-    public int? NhanVienId { get; set; }
 }
 
 // Nhật ký các thao tác quản trị quan trọng.

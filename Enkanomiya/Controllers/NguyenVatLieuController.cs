@@ -140,8 +140,9 @@ public class NguyenVatLieuController(NhaHangDbContext db) : CoSoController
         if (nvl == null) return NotFound();
         if (nvl.MonAnId != null)
             this.BaoLoi($"{nvl.Ten} đồng bộ từ Thực đơn, không xóa tại đây. Đổi loại hoặc xóa món tại Thực đơn.");
-        else if (await db.ChiTietPhieuKhos.AnyAsync(x => x.NguyenVatLieuId == id) || await db.DinhLuongMons.AnyAsync(x => x.NguyenVatLieuId == id))
-            this.BaoLoi($"{nvl.Ten} đã phát sinh phiếu kho hoặc định lượng món, không xóa được. Có thể chọn Ngừng theo dõi.");
+        else if (await db.ChiTietPhieuKhos.AnyAsync(x => x.NguyenVatLieuId == id) || await db.DinhLuongMons.AnyAsync(x => x.NguyenVatLieuId == id)
+            || await db.ChiTietKiemKeKhos.AnyAsync(x => x.NguyenVatLieuId == id))
+            this.BaoLoi($"{nvl.Ten} đã phát sinh phiếu kho, kiểm kê hoặc định lượng món, không xóa được. Có thể chọn Ngừng theo dõi.");
         else
         {
             db.DonViChuyenDoiNguyenLieus.RemoveRange(await db.DonViChuyenDoiNguyenLieus.Where(x => x.NguyenVatLieuId == id).ToListAsync());

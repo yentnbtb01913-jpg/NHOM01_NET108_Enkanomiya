@@ -1,0 +1,91 @@
+@model List<QuanLyNhaHangMVC.Util.KhoHang.TongHopTonKhoUtil.DongTongHop>
+@{
+    // Mẫu in A4 ngang: Tổng hợp tồn kho (Kho › Tổng hợp tồn kho › In), mở ở tab mới; chỉ in khi bấm nút In.
+    Layout = null;
+    var nhaHang = ViewBag.NhaHang as CauHinhNhaHang;
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string Sl(decimal x) => x.ToString("#,##0.###", vn);
+    string Gt(decimal x) => Math.Round(x, 0).ToString("#,##0", vn);
+    string Am(decimal x) => x < 0 ? "s am" : "s";
+    var stt = 0;
+    var bayGio = DateTime.Now;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tổng hợp tồn kho - @(nhaHang?.Ten ?? "Enkanomiya")</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e9eef1; color: #222; font: 13px/1.5 "Times New Roman", serif; }
+        .thanh { position: sticky; top: 0; display: flex; justify-content: center; gap: 10px; padding: 10px; background: #0b78b5; font-family: Tahoma, Arial, sans-serif; }
+        .thanh button { min-width: 110px; min-height: 36px; border: 1px solid #fff; background: #fff; color: #0b78b5; font-weight: 700; cursor: pointer; }
+        .thanh button.phu { background: transparent; color: #fff; }
+        .giay { width: 297mm; max-width: calc(100% - 20px); margin: 18px auto; padding: 14mm 12mm; background: #fff; box-shadow: 0 4px 18px #0002; }
+        .dau b { font-size: 14px; }
+        h1 { margin: 14px 0 0; font-size: 22px; text-align: center; letter-spacing: 1px; }
+        .mo-ta { text-align: center; font-style: italic; margin: 0 0 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        th, td { padding: 4px 6px; border: 1px solid #555; vertical-align: top; }
+        th { background: #f1f1f1; font-size: 12px; }
+        td.s { text-align: right; white-space: nowrap; }
+        td.g { text-align: center; }
+        td.am { color: #c00000; }
+        tfoot td { font-weight: 700; }
+        .trong { text-align: center; font-style: italic; padding: 14px; }
+        .ky { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; text-align: center; }
+        .ky b { display: block; } .ky i { font-size: 12px; }
+        @@media print {
+            body { background: #fff; }
+            .thanh { display: none; }
+            .giay { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; }
+            @@page { size: A4 landscape; margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="thanh"><button type="button" onclick="window.print()">In báo cáo</button><button type="button" class="phu" onclick="window.close()">Đóng</button></div>
+    <div class="giay">
+        <div class="dau"><b>@(nhaHang?.Ten ?? "Enkanomiya")</b><br />@nhaHang?.DiaChi</div>
+        <h1>TỔNG HỢP TỒN KHO</h1>
+        <p class="mo-ta">@ViewBag.MoTa</p>
+        <table>
+            <thead>
+                <tr><th rowspan="2">STT</th><th rowspan="2">Mã NVL</th><th rowspan="2">Tên nguyên vật liệu</th><th rowspan="2">Nhóm NVL</th><th rowspan="2">ĐVT</th>
+                    <th colspan="2">Tồn đầu kỳ</th><th colspan="2">Nhập kho</th><th colspan="2">Xuất kho</th><th colspan="2">Tồn cuối kỳ</th></tr>
+                <tr><th>Số lượng</th><th>Giá trị</th><th>Số lượng</th><th>Giá trị</th><th>Số lượng</th><th>Giá trị</th><th>Số lượng</th><th>Giá trị</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="13" class="trong">Không có phát sinh trong kỳ đã chọn.</td></tr>
+                }
+                @foreach (var d in Model)
+                {
+                    stt++;
+                    <tr><td class="g">@stt</td><td>@d.Ma</td><td>@d.Ten</td><td>@d.Nhom</td><td class="g">@d.DonVi</td>
+                        <td class="@Am(d.SlDau)">@Sl(d.SlDau)</td><td class="@Am(d.GtDau)">@Gt(d.GtDau)</td>
+                        <td class="s">@Sl(d.SlNhap)</td><td class="s">@Gt(d.GtNhap)</td>
+                        <td class="s">@Sl(d.SlXuat)</td><td class="s">@Gt(d.GtXuat)</td>
+                        <td class="@Am(d.SlCuoi)">@Sl(d.SlCuoi)</td><td class="@Am(d.GtCuoi)">@Gt(d.GtCuoi)</td></tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="5">Cộng (@Model.Count nguyên vật liệu)</td>
+                    <td></td><td class="@Am(Model.Sum(x => x.GtDau))">@Gt(Model.Sum(x => x.GtDau))</td>
+                    <td></td><td class="s">@Gt(Model.Sum(x => x.GtNhap))</td>
+                    <td></td><td class="s">@Gt(Model.Sum(x => x.GtXuat))</td>
+                    <td></td><td class="@Am(Model.Sum(x => x.GtCuoi))">@Gt(Model.Sum(x => x.GtCuoi))</td></tr>
+            </tfoot>
+        </table>
+        <div class="ky">
+            <div><b>Người lập</b><i>(Ký, họ tên)</i><br /><br /><br />@ViewBag.NguoiLap</div>
+            <div><b>Thủ kho</b><i>(Ký, họ tên)</i></div>
+            <div><i>Ngày @bayGio.Day tháng @bayGio.Month năm @bayGio.Year</i><b>Quản lý</b><i>(Ký, họ tên)</i></div>
+        </div>
+    </div>
+</body>
+</html>

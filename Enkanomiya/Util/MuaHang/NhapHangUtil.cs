@@ -117,9 +117,10 @@ public static class NhapHangUtil
 
     // ===================== TÀI LIỆU ĐÍNH KÈM =====================
     // Lưu ngoài wwwroot (App_Data/mua-hang) để chỉ người đăng nhập tải qua MuaHang/Tep; nhận JPG, PNG, WEBP, PDF ≤ 5 MB (kiểm tra byte đầu).
-    public static string ThuMucTep(string thuMucGoc) => Path.Combine(thuMucGoc, "App_Data", "mua-hang");
+    // thuMucCon: "mua-hang" (phiếu nhập hàng) hoặc "kho" (phiếu xuất kho / chuyển kho) – dùng chung cách kiểm tra tệp.
+    public static string ThuMucTep(string thuMucGoc, string thuMucCon = "mua-hang") => Path.Combine(thuMucGoc, "App_Data", thuMucCon);
 
-    public static async Task<(string TenLuu, long KichThuoc)> LuuTepAsync(IFormFile tep, string thuMucGoc)
+    public static async Task<(string TenLuu, long KichThuoc)> LuuTepAsync(IFormFile tep, string thuMucGoc, string thuMucCon = "mua-hang")
     {
         if (tep.Length <= 0 || tep.Length > DungLuongTepToiDa) throw new ArgumentException($"Tệp \"{tep.FileName}\" phải nhỏ hơn 5 MB.");
         var duoi = Path.GetExtension(tep.FileName).ToLowerInvariant();
@@ -132,18 +133,18 @@ public static class NhapHangUtil
         var laPdf = dau.Length >= 5 && System.Text.Encoding.ASCII.GetString(dau, 0, 5) == "%PDF-";
         var hopLe = (duoi == ".png" && laPng) || (duoi is ".jpg" or ".jpeg" && laJpg) || (duoi == ".webp" && laWebp) || (duoi == ".pdf" && laPdf);
         if (!hopLe) throw new ArgumentException($"Tệp \"{tep.FileName}\" không đúng định dạng. Chỉ nhận ảnh JPG, PNG, WEBP hoặc PDF.");
-        var thuMuc = ThuMucTep(thuMucGoc);
+        var thuMuc = ThuMucTep(thuMucGoc, thuMucCon);
         Directory.CreateDirectory(thuMuc);
         var tenLuu = Guid.NewGuid().ToString("N") + (duoi == ".jpeg" ? ".jpg" : duoi);
         await File.WriteAllBytesAsync(Path.Combine(thuMuc, tenLuu), luong.ToArray());
         return (tenLuu, tep.Length);
     }
 
-    public static void XoaTep(string thuMucGoc, string tenLuu)
+    public static void XoaTep(string thuMucGoc, string tenLuu, string thuMucCon = "mua-hang")
     {
         try
         {
-            var duongDan = Path.Combine(ThuMucTep(thuMucGoc), Path.GetFileName(tenLuu));
+            var duongDan = Path.Combine(ThuMucTep(thuMucGoc, thuMucCon), Path.GetFileName(tenLuu));
             if (File.Exists(duongDan)) File.Delete(duongDan);
         }
         catch (IOException) { }

@@ -8,16 +8,17 @@ using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Util;
 using QuanLyNhaHangMVC.Util.DiaChi;
 using QuanLyNhaHangMVC.Util.HeThong;
+using QuanLyNhaHangMVC.Util.KhoHang;
 using QuanLyNhaHangMVC.Util.ThuDienTu;
 
 namespace QuanLyNhaHangMVC.Controllers;
 
-// Thiết lập hệ thống › Thiết lập chung (giống CUKCUK): Thông tin chung | Mua hàng/Bán hàng | Quy tắc đánh số chứng từ | Mục thu/chi.
+// Thiết lập hệ thống › Thiết lập chung (giống CUKCUK): Thông tin chung | Mua hàng/Bán hàng | Kho | Quy tắc đánh số chứng từ | Mục thu/chi.
 // Chỉ Quản lý. Mọi thao tác lưu đều qua popup xác nhận và ghi nhật ký.
 [Authorize(Policy = "ChiQuanLy")]
 public class ThietLapHeThongController(NhaHangDbContext db, IHttpClientFactory httpFactory, IConfiguration cauHinh, IDataProtectionProvider baoVe) : CoSoController
 {
-    public static readonly string[] CacTab = ["thong-tin-chung", "mua-ban-hang", "danh-so", "muc-thu-chi"];
+    public static readonly string[] CacTab = ["thong-tin-chung", "mua-ban-hang", "kho", "danh-so", "muc-thu-chi"];
 
     private IActionResult VeTrang(string tab, int? chon = null) =>
         RedirectToAction(nameof(Index), chon is int c ? (object)new { tab, chon = c } : new { tab });
@@ -41,6 +42,15 @@ public class ThietLapHeThongController(NhaHangDbContext db, IHttpClientFactory h
                 m.SoDaDung[q.LoaiChungTu] = dsSo.Where(x => x.StartsWith(q.TienTo)).Select(x => int.TryParse(x[q.TienTo.Length..], out var n) ? n : 0).DefaultIfEmpty(0).Max();
         }
         m.ThietLap = await ThietLapUtil.LayAsync(db);
+        if (m.Tab == "kho")
+        {
+            // Cùng lưới với Danh mục › Kho; lưu/xóa xong quay về thẻ này.
+            m.DsKho = await DanhMucKhoUtil.LayDsKhoAsync(db);
+            m.KhoMacDinhId = await KhoUtil.LayKhoMacDinhAsync(db);
+            ViewBag.CauHinh = DanhMucKhoController.CacLoai["kho"];
+            ViewBag.MaGoiY = await DanhMucKhoUtil.MaKhoGoiYAsync(db);
+            ViewBag.VeTrang = DanhMucKhoController.VeThietLap;
+        }
         if (m.Tab == "thong-tin-chung")
         {
             m.CauHinh = await db.CauHinhNhaHangs.AsNoTracking().FirstOrDefaultAsync(x => x.Id == 1) ?? new CauHinhNhaHang();
@@ -218,12 +228,47 @@ public class ThietLapHeThongController(NhaHangDbContext db, IHttpClientFactory h
             "mhtk" => ("thong-tin-chung", new[] { "mhtk" }, "Mô hình triển khai"),
             "mh" => ("mua-ban-hang", new[] { "mh" }, "Mua hàng"),
             "bh" => ("mua-ban-hang", new[] { "bh-chung", "bh-order", "bh-tien", "bh-tien-ht" }, "Bán hàng"),
+            "kho" => ("kho", new[] { "kho" }, "Kho"),
             _ => ("", Array.Empty<string>(), "")
         };
         if (cacKhoi.Length == 0) { this.BaoLoi("Khối thiết lập không hợp lệ."); return VeTrang("thong-tin-chung"); }
         var (giaTri, loi) = ThietLapUtil.DocForm(Request.Form, cacKhoi);
         if (loi != null) { this.BaoLoi(loi); return VeTrang(tab); }
+        Kho? khoMoi = null;
+        if (khoi == "kho")
+        {
+            // Xuất kho tự động: theo mốc giờ cần ít nhất một mốc; bật lại hoặc đổi cách xuất thì chỉ áp dụng cho hóa đơn thu tiền từ lúc này.
+            // Kho mặc định: phải là kho đang theo dõi.
+            if (int.TryParse(giaTri[KhoUtil.KhoaKhoMacDinh], out var khoMacDinhId))
+            {
+                khoMoi = await db.Khos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == khoMacDinhId);
+                if (khoMoi == null || khoMoi.NgungTheoDoi) { this.BaoLoi("Kho mặc định: chọn một kho đang theo dõi."); return VeTrang(tab); }
+            }
+            var batMoi = giaTri[XuatKhoBanHangUtil.TuDongXuat] == "true";
+            if (batMoi && giaTri[XuatKhoBanHangUtil.CachXuat] == XuatKhoBanHangUtil.CachTheoMoc && giaTri[XuatKhoBanHangUtil.MocGio].Length == 0)
+            { this.BaoLoi("Xuất kho tại thời điểm cụ thể trong ngày: chọn ít nhất một mốc giờ."); return VeTrang(tab); }
+            var cu = await ThietLapUtil.LayAsync(db);
+            if (batMoi && (!ThietLapUtil.Bat(cu, XuatKhoBanHangUtil.TuDongXuat) || cu.GetValueOrDefault(XuatKhoBanHangUtil.CachXuat) != giaTri[XuatKhoBanHangUtil.CachXuat]))
+            {
+                await ThietLapUtil.GhiAsync(db, new Dictionary<string, string>
+                {
+                    [XuatKhoBanHangUtil.BatTuLuc] = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    [XuatKhoBanHangUtil.MocDaChay] = ""
+                }, NhanVienId);
+            }
+        }
+        var khoCuId = khoi == "kho" ? await KhoUtil.LayKhoMacDinhAsync(db) : null;
         var doi = await ThietLapUtil.GhiAsync(db, giaTri, NhanVienId);
+        if (khoi == "kho")
+        {
+            // Nhật ký ghi tên kho thay cho Id; chọn lại đúng kho đang mặc định thì không tính là thay đổi.
+            doi.RemoveAll(x => x.StartsWith("Kho mặc định:"));
+            if (khoMoi != null && khoMoi.Id != khoCuId)
+            {
+                var tenCu = khoCuId is int kc ? await db.Khos.AsNoTracking().Where(x => x.Id == kc).Select(x => x.Ma + " - " + x.Ten).FirstOrDefaultAsync() : null;
+                doi.Add($"Kho mặc định: {tenCu ?? "(chưa có)"} → {khoMoi.Ma} - {khoMoi.Ten}");
+            }
+        }
         if (doi.Count == 0) { this.ThanhCong($"{ten}: không có thay đổi."); return VeTrang(tab); }
         KhoUtil.GhiNhatKy(db, NhanVienId, "ThietLap", KiemTraUtil.ChuanHoa($"Sửa thiết lập {ten}: " + string.Join("; ", doi), 300));
         await db.SaveChangesAsync();

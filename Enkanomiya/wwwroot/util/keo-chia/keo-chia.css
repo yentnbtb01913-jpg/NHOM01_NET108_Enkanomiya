@@ -1,0 +1,9 @@
+/* ===========================================================================
+   ENKANOMIYA - THANH KÉO CHIA LƯỚI TRÊN / CHI TIẾT DƯỚI (Yên chốt 06/12, giống khung Output của Visual Studio)
+   Gắn data-keo-chia vào khung Chi tiết; thanh kéo tự chèn ngay phía trên khung đó.
+   ======================================================================== */
+.enka-keo-chia { position: relative; flex: 0 0 auto; height: 6px; margin: 2px 5px 0; cursor: row-resize; background: #eef2f4; border-top: 1px solid #d6dee3; border-bottom: 1px solid #d6dee3; touch-action: none; }
+.enka-keo-chia::after { content: ""; position: absolute; left: 50%; top: 1px; width: 36px; height: 2px; margin-left: -18px; border-top: 1px solid #9fb0ba; border-bottom: 1px solid #9fb0ba; }
+.enka-keo-chia:hover, .enka-keo-chia:focus-visible, .enka-keo-chia.dang-keo { background: #cfe5f3; outline: none; }
+body.enka-dang-keo-chia, body.enka-dang-keo-chia * { cursor: row-resize !important; user-select: none !important; }
+.enka-keo-chia + .qt-chi-tiet { margin-top: 2px; }

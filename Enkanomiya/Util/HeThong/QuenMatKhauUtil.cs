@@ -15,7 +15,6 @@ public static class QuenMatKhauUtil
     public const int SoLanSaiToiDa = 5;       // nhập sai 5 lần thì khóa mã, phải xin mã mới
     public const int SoGiayChoGuiLai = 60;    // mỗi tài khoản chỉ xin mã mới sau 60 giây
     public const int SoLanGuiToiDaMoiGio = 5; // chống spam hộp thư
-    public const string ClaimPhaiDoiMatKhau = "PhaiDoiMatKhau";
 
     // OTP 6 chữ số, sinh bằng bộ sinh số ngẫu nhiên an toàn (không dùng Random).
     public static string TaoOtp() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");

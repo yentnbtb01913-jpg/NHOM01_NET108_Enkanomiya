@@ -1,0 +1,39 @@
+/* ===========================================================================
+   ENKANOMIYA - QUẢN LÝ BÁN HÀNG › KHUYẾN MẠI (dùng chung khung lưới danh mục: nguyen-vat-lieu.css, doi-tac.css)
+   ======================================================================== */
+.km-bang { min-width: 1100px; width: 100%; }
+.km-bang .cot-ma { width: 118px; }
+.km-bang td.cot-ten { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-bang .cot-ty-le { width: 104px; text-align: right; }
+.km-bang .cot-ngay { width: 118px; text-align: center; }
+.km-bang .cot-tt { width: 128px; }
+.km-bang .cot-so-hd { width: 96px; text-align: right; }
+.km-bang th.cot-so-hd, .km-bang th.cot-ty-le { white-space: normal; }
+.km-bang td.cot-ghi-chu { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-bang .cot-thao-tac { width: 178px; min-width: 178px; white-space: nowrap; }
+.km-bang thead tr:first-child th { white-space: nowrap; }
+.km-bang .enka-hang-loc input, .km-bang .enka-hang-loc select { width: 100%; min-width: 0; }
+
+/* Nhãn trạng thái */
+.km-tt { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12.5px; line-height: 20px; white-space: nowrap; }
+.km-tt-dang { background: #e3f4e8; color: #1e7b34; }
+.km-tt-dung { background: #eceff1; color: #5f6b72; }
+.km-tt-ngoai { background: #fff3e0; color: #b25a00; }
+
+/* Nút trong cột Thao tác (như nút Sửa của Thực đơn) */
+.km-bang .km-nut-dong { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 21px; min-height: 0; padding: 0 8px; margin: 0 4px 0 0; vertical-align: middle; line-height: 1;
+    border: 1px solid #b9c4cb; border-radius: 2px; background: #fff; color: #0b78b5; font: inherit; font-size: 12.5px; cursor: pointer; }
+.km-bang .km-nut-dong:hover { border-color: #0b78b5; background: #eef6fb; }
+.km-bang .km-nut-dong .bt { width: 13px; height: 13px; }
+
+/* Popup Thêm / Sửa */
+.enka-popup-cua-so.km-cua-so { width: min(760px, 100%); }
+.km-cua-so .km-o-ty-le { display: flex; align-items: center; gap: 6px; }
+.km-cua-so .km-o-ty-le input { width: 110px; text-align: right; }
+.km-cua-so .km-don-vi { color: #5f6b72; }
+.km-cua-so .km-o-ap-dung { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.km-cua-so label.km-chon-ap-dung { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-weight: 400; cursor: pointer; }
+.km-cua-so label.km-chon-ap-dung input { width: auto; margin: 0; }
+.km-cua-so .km-goi-y-tt { color: #1e7b34; font-size: 12.5px; font-style: italic; }
+.km-cua-so .km-goi-y-tt.km-goi-y-tat { color: #b25a00; }
+.km-cua-so .km-canh-bao-hd { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid #f0a020; background: #fff8e6; color: #6b4a00; font-size: 13px; }

@@ -5,6 +5,8 @@
 .nvl-vung-bang { flex: 1 1 auto; min-height: 300px; }
 .nvl-bang { min-width: 980px; }
 .dmk-bang { min-width: 720px; }
+/* Khung bọc lưới danh mục (partial _LuoiDanhMuc): không tạo hộp riêng để thanh công cụ, lưới, phân trang vẫn là con trực tiếp của bố cục. */
+.dmk-khung { display: contents; }
 .nvl-bang th, .nvl-bang td { white-space: nowrap; }
 .nvl-bang .cot-ma { width: 140px; }
 .nvl-bang .cot-ten { min-width: 220px; }

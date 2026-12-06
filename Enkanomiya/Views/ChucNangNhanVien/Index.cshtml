@@ -33,6 +33,24 @@
                 <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
                 <strong>@Model.TenVaiTro</strong>
             </nav>
+            @* Mỗi vai trò là một thẻ ngang (khai báo ở Util/HeThong/CayMucUtil.ChucNangNhanVien). *@
+            <partial name="~/Views/Shared/Util/MucCon/_TheMucCon.cshtml" model='(QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.ChucNangNhanVien, Model.VaiTro)' />
+            @* Màn hình làm việc của vai trò: Quản lý mở được hết; mở ở thẻ trình duyệt mới để giữ trang quản lý. *@
+            @if (QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.ManHinhTheoVaiTro.TryGetValue(Model.VaiTro, out var dsManHinh))
+            {
+                <section class="cnnv-man-hinh" aria-label="Màn hình làm việc của @Model.TenVaiTro">
+                    <h2>@BieuTuongUtil.Ve("layout-grid") Màn hình làm việc
+                        <span class="enka-goi-y" tabindex="0" role="button" aria-label="Giải thích màn hình làm việc"
+                              data-goi-y="Các màn hình nhân viên @Model.TenVaiTro dùng hằng ngày. Quản lý bấm để mở ở thẻ mới và làm thay hoặc kiểm tra; nhân viên chỉ vào được màn hình của vai trò mình.">?</span>
+                    </h2>
+                    <div class="cnnv-ds-man-hinh">
+                        @foreach (var mh in dsManHinh)
+                        {
+                            <a asp-controller="@mh.Controller" asp-action="@mh.Action" target="_blank" rel="noopener">@mh.Ten @BieuTuongUtil.Ve("external-link", "nho")</a>
+                        }
+                    </div>
+                </section>
+            }
 
             @if (laLeTan)
             {
@@ -106,7 +124,7 @@
                                         <td class="cot-so">@q.PhutChoBao</td>
                                         <td class="cot-so">@q.PhutGiuToiDa</td>
                                         <td class="cot-trang-thai"><span class="cnnv-trang-thai @(q.DangApDung ? "bat" : "tat")">@(q.DangApDung ? "Đang áp dụng" : "Ngừng áp dụng")</span></td>
-                                        <td class="cnnv-ghi-chu">@q.GhiChu</td>
+                                        <td class="cnnv-ghi-chu enka-o-gon">@q.GhiChu</td>
                                     </tr>
                                 }
                                 <tr class="cnnv-khong-ket-qua" hidden><td colspan="7">Không có quy định phù hợp bộ lọc.</td></tr>
@@ -136,7 +154,7 @@
                 <div class="cnnv-chua-co">
                     @BieuTuongUtil.Ve("list-checks", "lon")
                     <h2>Vai trò @Model.TenVaiTro chưa có thiết lập riêng</h2>
-                    <p>Khi nhà hàng có quy định dành cho vai trò này, Quản lý sẽ chỉnh tại đây. Hiện tại bạn có thể thiết lập quy định cho <a asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a>.</p>
+                    <p>Khi nhà hàng có quy định dành cho vai trò này, Quản lý sẽ chỉnh tại đây. Hiện tại có thiết lập cho <a asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a> và <a asp-action="Index" asp-route-vaiTro="ThuNgan">Thu ngân</a>.</p>
                 </div>
             }
         </div>

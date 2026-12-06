@@ -1,0 +1,153 @@
+@model List<KhuyenMai>
+@using System.Globalization
+@using System.Text.Json
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.BanHang
+@using QuanLyNhaHangMVC.Util.PopUp
+@{
+    ViewData["Title"] = "Khuyến mại";
+    var soHoaDon = (Dictionary<int, int>)ViewBag.SoHoaDon;
+    var vn = CultureInfo.GetCultureInfo("vi-VN");
+    string Pt(decimal x) => x.ToString("0.##", vn);
+    string LopTrangThai(string t) => t switch
+    {
+        KhuyenMaiUtil.DangApDung => "km-tt-dang",
+        KhuyenMaiUtil.TamDung => "km-tt-dung",
+        _ => "km-tt-ngoai"
+    };
+    var duLieu = Model.Select(k => new
+    {
+        id = k.Id, ma = k.Ma ?? "", ten = k.Ten, tyLe = Pt(k.TyLe), tuNgay = k.TuNgay?.ToString("yyyy-MM-dd") ?? "", denNgay = k.DenNgay?.ToString("yyyy-MM-dd") ?? "",
+        dangApDung = k.DangApDung, trangThai = KhuyenMaiUtil.TrangThai(k), ghiChu = k.GhiChu ?? "", soHoaDon = soHoaDon.GetValueOrDefault(k.Id)
+    });
+}
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/doi-tac.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/khuyen-mai.css" asp-append-version="true" />
+
+@* Quản lý bán hàng › Khuyến mại – giao diện như Danh mục › Thực đơn: thanh nghiệp vụ, hàng lọc theo cột, phân trang, cột Thao tác;
+   popup Thêm / Nhân bản / Sửa, Xóa, Tạm dừng / Áp dụng, nhập khẩu 3 bước / xuất khẩu Excel. Mọi thao tác đều hỏi xác nhận. *@
+<div class="enka-quan-ly enka-thuc-don nvl km-trang" data-km-ma-goi-y="@ViewBag.MaGoiY">
+    <div class="manager-layout">
+        <div class="manager-content">
+            <nav class="enka-duong-dan" aria-label="Vị trí hiện tại">
+                <span>Quản lý bán hàng</span>
+                <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+                <strong>Khuyến mại</strong>
+            </nav>
+            <partial name="~/Views/Shared/Util/MucCon/_TheMucCon.cshtml" model='(QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.BanHang, "khuyen-mai")' />
+            <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ khuyến mại">
+                <button class="enka-nut-chinh" type="button" data-km-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+                <button type="button" data-km-nhan-ban disabled>
+                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="9" height="11" rx="1" /><path d="M6 5h6M6 8h6M2 5v9h8" /></svg>Nhân bản
+                </button>
+                <button type="button" data-km-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+                <button type="button" data-km-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+                <button type="button" data-km-doi disabled title="Tạm dừng hoặc áp dụng lại chương trình đang chọn"><svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.5 5.5v5M9.5 5.5v5" /></svg><span>Tạm dừng</span></button>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-nk-mo="hop-nhap-km">@BieuTuongUtil.Ve("upload") Nhập khẩu</button>
+                <a class="enka-nut-lien-ket" asp-action="XuatKhau" title="Xuất toàn bộ chương trình khuyến mại ra Excel đúng mẫu nhập khẩu">@BieuTuongUtil.Ve("file-down") Xuất khẩu</a>
+                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+                <button type="button" data-km-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+                <button type="button" data-mo-popup="hop-giup-km">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            </div>
+            <div class="panel enka-du-lieu enka-vung-bang-thuc-don nvl-vung-bang">
+                <div class="enka-bang-cuon-thuc-don">
+                    <table class="enka-bang nvl-bang km-bang" id="bang-km">
+                        <thead>
+                            <tr>
+                                <th class="cot-ma">Mã khuyến mại</th><th class="cot-ten">Tên chương trình</th><th class="cot-ty-le">Tỷ lệ giảm (%)</th>
+                                <th class="cot-ngay">Áp dụng từ ngày</th><th class="cot-ngay">Đến ngày</th><th class="cot-tt">Trạng thái</th>
+                                <th class="cot-so-hd">Số hóa đơn đã dùng</th><th class="cot-ghi-chu">Ghi chú</th><th class="cot-thao-tac">Thao tác</th>
+                            </tr>
+                            <tr class="enka-hang-loc">
+                                <th><input type="search" aria-label="Lọc mã khuyến mại" data-loc-cot="0" /></th>
+                                <th><input type="search" aria-label="Lọc tên chương trình" data-loc-cot="1" /></th>
+                                <th><input type="search" aria-label="Lọc tỷ lệ giảm" data-loc-cot="2" /></th>
+                                <th><input type="date" aria-label="Lọc áp dụng từ ngày" data-loc-cot="3" /></th>
+                                <th><input type="date" aria-label="Lọc đến ngày" data-loc-cot="4" /></th>
+                                <th><select aria-label="Lọc trạng thái" data-loc-cot="5"><option value="">Tất cả</option>@foreach (var t in KhuyenMaiUtil.CacTrangThai) { <option>@t</option> }</select></th>
+                                <th><input type="search" aria-label="Lọc số hóa đơn đã dùng" data-loc-cot="6" /></th>
+                                <th><input type="search" aria-label="Lọc ghi chú" data-loc-cot="7" /></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var k in Model)
+                            {
+                                var tt = KhuyenMaiUtil.TrangThai(k);
+                                <tr data-id="@k.Id" tabindex="0">
+                                    <td class="cot-ma">@k.Ma</td>
+                                    <td class="cot-ten" title="@k.Ten">@k.Ten</td>
+                                    <td class="cot-ty-le">@Pt(k.TyLe)</td>
+                                    <td class="cot-ngay" data-loc-gia-tri="@(k.TuNgay?.ToString("yyyy-MM-dd"))">@(k.TuNgay?.ToString("dd/MM/yyyy"))</td>
+                                    <td class="cot-ngay" data-loc-gia-tri="@(k.DenNgay?.ToString("yyyy-MM-dd"))">@(k.DenNgay?.ToString("dd/MM/yyyy"))</td>
+                                    <td class="cot-tt" data-loc-gia-tri="@tt"><span class="km-tt @LopTrangThai(tt)">@tt</span></td>
+                                    <td class="cot-so-hd">@soHoaDon.GetValueOrDefault(k.Id)</td>
+                                    <td class="cot-ghi-chu" title="@k.GhiChu">@k.GhiChu</td>
+                                    <td class="cot-thao-tac">
+                                        <button type="button" class="km-nut-dong" data-km-sua-dong>@BieuTuongUtil.Ve("pencil") Sửa</button>
+                                        <button type="button" class="km-nut-dong" data-km-doi-dong>@(k.DangApDung ? "Tạm dừng" : "Áp dụng")</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="nvl-khong-ket-qua" hidden>@(Model.Count == 0 ? "Chưa có chương trình khuyến mại nào. Bấm Thêm hoặc Nhập khẩu để bắt đầu." : "Không có dòng phù hợp bộ lọc.")</p>
+                </div>
+            </div>
+            <footer data-km-phan-trang aria-label="Phân trang khuyến mại"></footer>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="du-lieu-km">@Html.Raw(JsonSerializer.Serialize(duLieu))</script>
+@if (TempData["MoLaiKhuyenMai"] is string moLai) { <script type="application/json" id="mo-lai-km">@Html.Raw(moLai)</script> }
+@if (TempData["MoLaiThemKhuyenMai"] != null) { <span hidden data-km-mo-lai-them></span> }
+
+<form id="form-xoa-km" asp-action="Xoa" method="post" hidden data-confirm="" data-tai-du-lieu>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+</form>
+<form id="form-doi-km" asp-action="DoiTrangThai" method="post" hidden data-confirm="" data-tai-du-lieu>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id" value="0" />
+</form>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+@{
+    ViewData["NhapKhau"] = new NhapKhauCauHinh
+    {
+        IdPopup = "hop-nhap-km", Controller = "KhuyenMai", TenDoiTuong = "chương trình khuyến mại", TenMa = "mã khuyến mại",
+        GiaiThichCapNhat = "Ô có dữ liệu trong tệp thay giá trị cũ, ô để trống giữ nguyên thông tin đang có của chương trình.",
+        GiaiThichGhiDe = "Thay thông tin chương trình bằng dữ liệu trong tệp: ô để trống sẽ xóa thời gian áp dụng và ghi chú cũ (trừ Tên, Tỷ lệ giảm).",
+        GiaiThichBoQua = "Không thay đổi chương trình đã có, chỉ thêm chương trình mới."
+    };
+    var cauHinhKm = new PopUpCauHinh
+    {
+        Id = "hop-km", TieuDe = "Thêm khuyến mại", DuongDanNoiDung = "~/Views/KhuyenMai/Util/PopUp/_NoiDungKhuyenMai.cshtml",
+        LopCuaSo = "nvl-cua-so km-cua-so", HoiCatKhiDong = true
+    };
+    var cauHinhNhap = new PopUpCauHinh
+    {
+        Id = "hop-nhap-km", TieuDe = "Nhập khẩu khuyến mại", DuongDanNoiDung = "~/Views/Shared/Util/NhapKhau/_NoiDungNhapKhau.cshtml", LopCuaSo = "ntd-cua-so"
+    };
+    var cauHinhGiup = new PopUpCauHinh
+    {
+        Id = "hop-giup-km", TieuDe = "Hướng dẫn khuyến mại", DuongDanNoiDung = "~/Views/KhuyenMai/Util/PopUp/_NoiDungGiupKhuyenMai.cshtml", LopCuaSo = "nho"
+    };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhKm" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhap" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+    <script src="~/util/nhap-khau/nhap-khau.js" asp-append-version="true"></script>
+    <script src="~/js/khuyen-mai.js" asp-append-version="true"></script>
+}

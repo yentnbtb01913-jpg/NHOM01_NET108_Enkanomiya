@@ -177,6 +177,10 @@
         if (truong('ngaySinh').value && truong('ngaySinh').value > truong('ngaySinh').max) return baoLoi('Ngày sinh không hợp lệ: nhân viên phải từ đủ 15 tuổi.', truong('ngaySinh'));
         if (dt && !/^\+?[0-9 .-]{9,20}$/.test(dt)) return baoLoi('Số điện thoại không hợp lệ.', truong('dienThoai'));
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return baoLoi('Email không hợp lệ.', truong('email'));
+        // Email nhận mã khi quên mật khẩu nên không được trùng: báo ngay ai đang dùng, trước khi gửi lên máy chủ
+        // (nếu để máy chủ chặn thì cả lần lưu bị hủy – kể cả mật khẩu mới – dễ tưởng là đã lưu).
+        const trungEmail = email && dsNv.find(n => n.id !== id && (n.email || '').trim().toLowerCase() === email.toLowerCase());
+        if (trungEmail) return baoLoi(`Email ${email} đang dùng cho ${trungEmail.maNhanVien} - ${trungEmail.hoTen}. Mỗi nhân viên một email riêng (dùng nhận mã khi quên mật khẩu). Chưa lưu gì${mk ? ', kể cả mật khẩu mới' : ''}.`, truong('email'));
         const loiDc = window.EnkaDiaChi?.kiemTra(khungDiaChi, false);
         if (loiDc) return baoLoi(loiDc, khungDiaChi.querySelector('.co-loi') || khungDiaChi.querySelector('[data-dc-xa-chu]'));
         if (cccd && !/^(\d{9}|\d{12})$/.test(cccd)) return baoLoi('Số CCCD gồm 12 chữ số (CMND cũ 9 chữ số).', truong('soCccd'));

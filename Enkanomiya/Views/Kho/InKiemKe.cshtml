@@ -1,0 +1,118 @@
+@model KiemKeKho
+@{
+    // Mẫu in A4: Biên bản kiểm kê kho (Kho › Kiểm kê kho › In), mở ở tab mới; chỉ in khi bấm nút In.
+    Layout = null;
+    var nhaHang = ViewBag.NhaHang as CauHinhNhaHang;
+    var nvl = (Dictionary<int, NguyenVatLieu>)ViewBag.Nvl;
+    var nhom = (Dictionary<int, string>)ViewBag.Nhom;
+    var kho = ViewBag.Kho as Kho;
+    var phieuXuLy = (List<PhieuKho>)ViewBag.PhieuXuLy;
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string So(decimal x, string dinhDang) => x.ToString(dinhDang, vn);
+    var dong = Model.ChiTiets.OrderBy(x => x.ThuTu).ThenBy(x => x.Id).ToList();
+    decimal Gt(decimal sl, decimal dg) => Math.Round(sl * dg, 0);
+    var tongTs = dong.Sum(c => Gt(c.TheoSo, c.DonGia));
+    var tongKk = dong.Sum(c => Gt(c.KiemKe, c.DonGia));
+    var stt = 0;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Biên bản kiểm kê kho @Model.SoPhieu - @(nhaHang?.Ten ?? "Enkanomiya")</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e9eef1; color: #222; font: 13px/1.5 "Times New Roman", serif; }
+        .thanh { position: sticky; top: 0; display: flex; justify-content: center; gap: 10px; padding: 10px; background: #0b78b5; font-family: Tahoma, Arial, sans-serif; }
+        .thanh button { min-width: 110px; min-height: 36px; border: 1px solid #fff; background: #fff; color: #0b78b5; font-weight: 700; cursor: pointer; }
+        .thanh button.phu { background: transparent; color: #fff; }
+        .giay { width: 297mm; max-width: calc(100% - 20px); margin: 18px auto; padding: 14mm 12mm; background: #fff; box-shadow: 0 4px 18px #0002; }
+        .dau { display: flex; justify-content: space-between; gap: 20px; }
+        .dau b { font-size: 14px; }
+        .mau { text-align: center; font-size: 12px; }
+        h1 { margin: 14px 0 0; font-size: 22px; text-align: center; letter-spacing: 1px; }
+        .ngay { text-align: center; font-style: italic; margin: 0; }
+        .so { text-align: center; margin: 0 0 8px; }
+        dl { display: grid; grid-template-columns: 170px 1fr; gap: 2px 8px; margin: 10px 0 8px; }
+        dt { color: #333; } dd { margin: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        th, td { padding: 4px 6px; border: 1px solid #555; vertical-align: top; }
+        th { background: #f1f1f1; font-size: 12px; }
+        td.s { text-align: right; white-space: nowrap; }
+        td.g { text-align: center; }
+        td.am { color: #c00000; }
+        tfoot td { font-weight: 700; }
+        h2 { margin: 14px 0 4px; font-size: 14px; }
+        .ky { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; text-align: center; }
+        .ky b { display: block; } .ky i { font-size: 12px; }
+        @@media print {
+            body { background: #fff; }
+            .thanh { display: none; }
+            .giay { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+            @@page { size: A4 landscape; margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="thanh"><button type="button" onclick="window.print()">In biên bản</button><button type="button" class="phu" onclick="window.close()">Đóng</button></div>
+    <div class="giay">
+        <div class="dau">
+            <div><b>@(nhaHang?.Ten ?? "Enkanomiya")</b><br />@nhaHang?.DiaChi</div>
+            <div class="mau"><b>Mẫu số 05 - VT</b><br />(Biên bản kiểm kê vật tư)</div>
+        </div>
+        <h1>BIÊN BẢN KIỂM KÊ KHO</h1>
+        <p class="ngay">Thời điểm kiểm kê: @Model.Ngay.ToString("HH:mm") ngày @Model.Ngay.Day tháng @Model.Ngay.Month năm @Model.Ngay.Year</p>
+        <p class="so">Số: <b>@Model.SoPhieu</b></p>
+        <dl>
+            <dt>Kiểm kê kho:</dt><dd>@kho?.Ten (@kho?.Ma)</dd>
+            <dt>Kiểm kê đến ngày:</dt><dd>@Model.DenNgay.ToString("dd/MM/yyyy")</dd>
+            <dt>Mục đích:</dt><dd>@Model.MucDich</dd>
+            <dt>Trạng thái:</dt><dd>@(phieuXuLy.Count > 0 ? "Đã xử lý – " + string.Join(", ", phieuXuLy.Select(p => p.SoPhieu)) : dong.Any(c => c.KiemKe != c.TheoSo) ? "Chưa xử lý" : "Không có chênh lệch")</dd>
+        </dl>
+        @if (Model.ThanhViens.Count > 0)
+        {
+            <h2>Ban kiểm kê gồm:</h2>
+            <table>
+                <thead><tr><th>STT</th><th>Họ và tên</th><th>Chức danh</th><th>Đại diện</th></tr></thead>
+                <tbody>
+                    @{ var sttTv = 0; }
+                    @foreach (var t in Model.ThanhViens.OrderBy(x => x.ThuTu).ThenBy(x => x.Id))
+                    {
+                        sttTv++;
+                        <tr><td class="g">@sttTv</td><td>@t.HoTen</td><td>@t.ChucDanh</td><td>@t.DaiDien</td></tr>
+                    }
+                </tbody>
+            </table>
+        }
+        <h2>Kết quả kiểm kê:</h2>
+        <table>
+            <thead>
+                <tr><th rowspan="2">STT</th><th rowspan="2">Mã NVL</th><th rowspan="2">Tên nguyên vật liệu</th><th rowspan="2">Nhóm NVL</th><th rowspan="2">ĐVT</th>
+                    <th colspan="3">Số lượng</th><th colspan="3">Giá trị</th><th rowspan="2">Nguyên nhân</th><th rowspan="2">Xử lý</th></tr>
+                <tr><th>Theo sổ</th><th>Kiểm kê</th><th>Chênh lệch</th><th>Theo sổ</th><th>Kiểm kê</th><th>Chênh lệch</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in dong)
+                {
+                    stt++;
+                    var n = nvl.GetValueOrDefault(c.NguyenVatLieuId);
+                    var lech = c.KiemKe - c.TheoSo;
+                    var gtLech = Gt(c.KiemKe, c.DonGia) - Gt(c.TheoSo, c.DonGia);
+                    <tr><td class="g">@stt</td><td>@n?.Ma</td><td>@n?.Ten</td><td>@(n?.NhomNguyenVatLieuId is int g ? nhom.GetValueOrDefault(g) : "")</td><td class="g">@n?.DonVi</td>
+                        <td class="s @(c.TheoSo < 0 ? "am" : "")">@So(c.TheoSo, "#,##0.###")</td><td class="s">@So(c.KiemKe, "#,##0.###")</td><td class="s @(lech < 0 ? "am" : "")">@So(lech, "#,##0.###")</td>
+                        <td class="s">@So(Gt(c.TheoSo, c.DonGia), "#,##0")</td><td class="s">@So(Gt(c.KiemKe, c.DonGia), "#,##0")</td><td class="s @(gtLech < 0 ? "am" : "")">@So(gtLech, "#,##0")</td>
+                        <td>@c.NguyenNhan</td><td class="g">@QuanLyNhaHangMVC.Util.KhoHang.KiemKeKhoUtil.HuongXuLy(c.TheoSo, c.KiemKe)</td></tr>
+                }
+            </tbody>
+            <tfoot><tr><td colspan="8">Cộng</td><td class="s">@So(tongTs, "#,##0")</td><td class="s">@So(tongKk, "#,##0")</td><td class="s">@So(tongKk - tongTs, "#,##0")</td><td colspan="2"></td></tr></tfoot>
+        </table>
+        @if (!string.IsNullOrWhiteSpace(Model.KetLuan)) { <p><b>Kết luận:</b> @Model.KetLuan</p> }
+        <div class="ky">
+            <div><b>Người lập</b><i>(Ký, họ tên)</i><br /><br /><br />@ViewBag.NguoiLap</div>
+            <div><b>Thủ kho</b><i>(Ký, họ tên)</i></div>
+            <div><b>Trưởng ban kiểm kê</b><i>(Ký, họ tên)</i></div>
+        </div>
+    </div>
+</body>
+</html>

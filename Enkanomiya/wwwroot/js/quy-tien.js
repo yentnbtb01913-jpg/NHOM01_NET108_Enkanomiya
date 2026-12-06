@@ -115,7 +115,7 @@
         than.innerHTML = dsDong.map(r => `<tr data-khoa="${r.khoa}" tabindex="0" class="${r.tuDong ? 'qt-tu-dong' : ''}">
             <td class="cot-ngay">${ngayGio(r.ngay)}</td><td class="cot-so-ct">${maHoa(r.soChungTu)}</td><td>${maHoa(r.loaiChungTu)}</td>
             <td class="cot-tien ${r.loai === 'Chi' ? 'qt-chi' : ''}">${r.loai === 'Chi' ? '-' : ''}${tien(r.soTien)}</td><td>${maHoa(r.doiTuong)}</td>
-            <td class="cot-ly-do">${maHoa(r.lyDo)}</td><td>${maHoa(r.nguoiLap)}</td>${coTk ? `<td>${maHoa(r.taiKhoan)}</td>` : ''}</tr>`).join('');
+            <td class="cot-ly-do enka-o-gon">${maHoa(r.lyDo)}</td><td>${maHoa(r.nguoiLap)}</td>${coTk ? `<td>${maHoa(r.taiKhoan)}</td>` : ''}</tr>`).join('');
         const tatCa = [...than.rows];
         dongKhop = tatCa.filter(tr => khop(dsDong.find(r => r.khoa === tr.dataset.khoa)));
         tatCa.forEach(tr => { if (!dongKhop.includes(tr)) tr.hidden = true; });

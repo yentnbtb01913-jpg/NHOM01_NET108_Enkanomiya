@@ -5,17 +5,19 @@ using Microsoft.EntityFrameworkCore;
 using QuanLyNhaHangMVC.Data;
 using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Util;
+using QuanLyNhaHangMVC.Util.HeThong;
 
 namespace QuanLyNhaHangMVC.Controllers;
 
-// Danh mục › Chức năng nhân viên: nơi Quản lý đặt quy định riêng cho từng vai trò.
-// Hiện có Lễ tân › Quy định giữ bàn; các vai trò khác chưa có thiết lập riêng.
+// Danh mục › Chức năng nhân viên: một trang, mỗi vai trò là một thẻ ngang (CayMucUtil.ChucNangNhanVien).
+// Mỗi thẻ có các màn hình làm việc của vai trò (Quản lý mở được hết) và quy định riêng Quản lý đặt cho vai trò:
+// Lễ tân › Quy định giữ bàn; Thu ngân › Hình thức thanh toán, Thiết lập thu tiền; vai trò khác chưa có thiết lập riêng.
 [Authorize(Roles = "QuanLy")]
 public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
 {
-    // Mã vai trò và tên hiển thị, theo đúng thứ tự trong menu sổ xuống.
+    // Mã vai trò và tên hiển thị, đọc từ cây mục (một chỗ khai báo) theo đúng thứ tự thẻ.
     public static readonly (string Ma, string Ten)[] DsVaiTro =
-        [("LeTan", "Lễ tân"), ("PhucVu", "Phục vụ"), ("Bep", "Bếp / Bar"), ("ChayBan", "Chạy bàn"), ("ThuNgan", "Thu ngân")];
+        CayMucUtil.ChucNangNhanVien.Con.Select(c => (c.The!, c.Ten)).ToArray();
 
     public async Task<IActionResult> Index(string? vaiTro)
     {

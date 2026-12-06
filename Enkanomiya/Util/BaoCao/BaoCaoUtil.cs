@@ -12,6 +12,7 @@ public static class BaoCaoUtil
     [
         new("DoanhThuThoiGian", "Doanh thu theo thời gian", NhomBanHang),
         new("DoanhThuMatHang", "Doanh thu theo món ăn", NhomBanHang),
+        new("ThucUongBanChay", "Thức uống bán chạy", NhomBanHang),
         new("DoanhThuKhuVuc", "Doanh thu theo khu vực / bàn", NhomBanHang),
         new("SoLuongKhach", "Lượt khách theo thời gian", NhomBanHang),
         new("ThuTheoPhuongThuc", "Thu tiền theo phương thức thanh toán", NhomBanHang),

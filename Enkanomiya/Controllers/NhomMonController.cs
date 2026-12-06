@@ -9,10 +9,9 @@ using QuanLyNhaHangMVC.Util;
 namespace QuanLyNhaHangMVC.Controllers;
 
 // Danh mục › Nhóm món (loại sản phẩm của nhà hàng) – CRUD theo Lab 4.
-// Phân quyền bằng policy khai báo ở ChuongTrinh.cs:
-//  - Xem danh sách, xem chi tiết: NhanVienHoacQuanLy (mọi nhân viên nội bộ).
-//  - Thêm, sửa, xóa: ChiQuanLy.
-[Authorize(Policy = "NhanVienHoacQuanLy")]
+// Phân quyền bằng policy khai báo ở ChuongTrinh.cs: cả trang là màn hình Quản lý (ChiQuanLy) –
+// nhân viên không vào được màn hình quản lý (Yên chốt 04/12). Thêm, sửa, xóa vẫn ghi rõ ChiQuanLy.
+[Authorize(Policy = "ChiQuanLy")]
 public class NhomMonController(NhaHangDbContext db, IWebHostEnvironment moiTruong) : CoSoController
 {
     // Danh sách nhóm món (Index). Lần mở đầu tiên tự lấy các nhóm đang có trong thực đơn.

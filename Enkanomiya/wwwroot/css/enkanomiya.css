@@ -286,7 +286,9 @@
 .enka-ket-qua-thuc-don { margin-left: 8px; color: #000; font-size: 12px; white-space: nowrap; }
 
 /* Báo cáo dùng cùng nhịp lưới thực đơn nhưng luôn phủ trọn vùng làm việc bên phải menu. */
-.enka-khung-noi-bo:has(.enka-bao-cao), .enka-khung-noi-bo:has(.enka-bao-cao) > .enka-vung-noi-bo { overflow: hidden; }
+/* Khung ngoài dùng clip (không tạo vùng cuộn) để menu trái sticky vẫn bám ngay dưới thanh tiêu đề; overflow: hidden ở đây làm menu bị đẩy xuống 48px. */
+.enka-khung-noi-bo:has(.enka-bao-cao) { overflow-x: clip; }
+.enka-khung-noi-bo:has(.enka-bao-cao) > .enka-vung-noi-bo { overflow: hidden; }
 /* Vùng làm việc của báo cáo giãn hết phần bên phải menu, bỏ giới hạn 1600px dùng chung để màn hình rộng không bị chừa hai bên. */
 .enka-khung-noi-bo:has(.enka-bao-cao) > .enka-vung-noi-bo { width: 100%; max-width: none; margin: 0; justify-self: stretch; }
 /* Khung trắng báo cáo dùng lề âm để sát mép; max-width: none để lề âm bên phải cũng có tác dụng, hai bên đều nhau. */
@@ -997,3 +999,84 @@
 .enka-goi-y-thu-tu.enka-goi-y-thu-tu-dong { grid-column: 1 / -1; margin: -3px 0 0; padding: 5px 9px; border-left: 3px solid #e8a33d; background: #fff8e6; color: #6b4a10; }
 /* Popup món (Danh mục › Thực đơn): gợi ý nằm dưới ô Thứ tự món, cùng cột với ô nhập. */
 .enka-form-mon-chinh > label > .enka-goi-y-thu-tu { grid-column: 2 / -1; grid-row: 2; margin-top: 0; }
+
+/* Thanh thẻ mục con (Util/HeThong/CayMucUtil + Views/Shared/Util/MucCon/_TheMucCon): dùng chung cho mọi trang mục cha. */
+.enka-the-muc-con { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid #d6dee3; background: #f4f6f7; overflow-x: auto; }
+.enka-the-muc-con a, .enka-the-muc-con .the-chua-ap-dung { flex: 0 0 auto; padding: 9px 14px; border: 1px solid transparent; border-bottom: 0; color: #34444e; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.enka-the-muc-con a:hover { color: #0972b8; }
+.enka-the-muc-con a.dang-chon { margin-bottom: -1px; border-color: #d6dee3; background: #fff; color: #0972b8; font-weight: 600; }
+.enka-the-muc-con .the-chua-ap-dung { color: #9aa7ae; cursor: not-allowed; }
+.enka-the-muc-con .the-chua-ap-dung i { font-size: 12px; }
+
+/* ===== Fill full cho trang Quản lý (Yên chốt 04/12) =====
+   .main (giao-dien.css) có margin: 0 auto + max-width nên trong lưới bố cục nó co theo nội dung và nằm giữa,
+   để trống hai bên. Trang Quản lý (main.enka-vung-quan-ly, gắn ở _BoCuc) luôn trải hết cột nội dung.
+   Khung trắng của trang dùng lề âm để sát mép; max-width: none để lề âm hai bên bằng nhau (giống Báo cáo / Kho).
+   Màn hình nhân viên và website khách không có lớp này nên giữ nguyên. */
+.enka-khung-noi-bo > .enka-vung-quan-ly { width: 100%; max-width: none; margin: 0; justify-self: stretch; }
+.enka-vung-quan-ly > .enka-quan-ly.enka-thuc-don { max-width: none; }
+
+/* Khung tài khoản (Đổi mật khẩu) là hộp nền trắng nằm trong thanh đầu xanh: quy tắc "chữ trắng cho link trên thanh đầu"
+   (.enka-thanh-dau a) làm link Đổi mật khẩu thành chữ trắng trên nền sáng → trả lại chữ xanh đậm, rõ khi rê chuột / Tab tới. */
+.enka-thanh-dau .account-panel .account-doi-mat-khau { color: #0b5c99; background: #fff; text-decoration: none; }
+.enka-thanh-dau .account-panel .account-doi-mat-khau:hover,
+.enka-thanh-dau .account-panel .account-doi-mat-khau:focus-visible { color: #084a7d; background: #eef6fc; border-color: #9cc3e0; text-decoration: none; }
+
+/* ===== LUẬT CỨNG: LƯỚI DỮ LIỆU TRANG QUẢN LÝ (Yên chốt 05/12, đối chiếu lưới CukCuk) =====
+   Mỗi dòng dữ liệu cao đúng 25px (--enka-cao-dong) như CukCuk: thon gọn, hiện được nhiều dòng nhất.
+   KHÔNG trang nào được ghi đè chiều cao hay đệm trên/dưới của ô dữ liệu. Mọi thứ đặt trong ô
+   (ô tick, nút, nhãn, ô nhập) phải thấp hơn dòng, không được kéo dòng to ra.
+   Chữ không xuống dòng trong ô; dữ liệu dư thì lưới tự hiện thanh cuộn ngang/dọc. Chỉ áp cho vùng Quản lý (.enka-vung-quan-ly),
+   màn hình nhân viên (Lễ tân, Thu ngân, Phục vụ, Bếp) giữ nguyên. */
+.enka-vung-quan-ly .enka-bang tbody td { box-sizing: border-box; height: var(--enka-cao-dong); padding-top: 0; padding-bottom: 0; line-height: 23px; vertical-align: middle; white-space: nowrap; }
+/* Luật input chung của form (giao-dien.css: min-height 39px, đệm 10px) không được lọt vào ô lưới. */
+.enka-vung-quan-ly .enka-bang tbody td input:is([type="checkbox"], [type="radio"]) { width: 13px; height: 13px; min-height: 0; margin: 0; padding: 0; vertical-align: middle; }
+.enka-vung-quan-ly .enka-bang tbody td :is(input:not([type="checkbox"]):not([type="radio"]), select) { box-sizing: border-box; height: 21px; min-height: 0; padding-top: 0; padding-bottom: 0; line-height: 19px; vertical-align: middle; }
+/* Nhãn / chữ bọc trong ô (nhãn trạng thái, chữ thu gọn...): cao tối đa 21px, không đội dòng lên. */
+.enka-vung-quan-ly .enka-bang tbody td > :is(span, strong, b, em, small, a) { line-height: 19px; vertical-align: middle; }
+/* Nút trong ô: cao 21px, chỉ bỏ đệm dọc (đệm ngang giữ theo từng nút). */
+.enka-vung-quan-ly .enka-bang tbody td :is(button, .enka-nut) { box-sizing: border-box; height: 21px; min-height: 0; padding-top: 0; padding-bottom: 0; line-height: 19px; vertical-align: middle; }
+
+/* ===== BỐ CỤC TRANG QUẢN LÝ THEO SỐ ĐO CUKCUK (Yên chốt 06/12, đo trên ảnh CukCuk cùng tỉ lệ) =====
+   Header 48px · menu trái sát header · vùng giữa nền trắng liền, không khung · thanh thẻ 28px · thanh nút 27px
+   · ô lọc 24px · tiêu đề lưới 44px (2 tầng: 23 + 23) · dòng lọc 24px · dòng tổng 25px · lưới kéo tới đáy.
+   Chỉ áp cho trang Quản lý (main.enka-vung-quan-ly); màn hình nhân viên giữ nguyên. */
+body:has(main.enka-vung-quan-ly) { --enka-cao-tieu-de: 48px; }
+body:has(main.enka-vung-quan-ly) .enka-thanh-dau { border-top: 0; height: 48px; min-height: 48px; }
+body:has(main.enka-vung-quan-ly) .enka-nut-bieu-tuong { height: 47px; }
+body:has(main.enka-vung-quan-ly) .account-dropdown summary { min-height: 47px; }
+body:has(main.enka-vung-quan-ly) .account-panel { top: 48px; }
+body:has(main.enka-vung-quan-ly) .enka-thanh-trai { padding-top: 0; }
+
+/* Vùng giữa: nền trắng, lề 10px trái / 7px phải như CukCuk; khung trang không viền, không âm lề. */
+main.enka-vung-noi-bo.enka-vung-quan-ly { padding: 0 7px 0 10px; background: #fff; }
+main.enka-vung-noi-bo.enka-vung-quan-ly > :is(.enka-quan-ly, .qt, .tg) { margin: 0; border: 0; min-height: calc(100vh - var(--enka-cao-tieu-de)); }
+
+/* Dòng tiêu đề trang ("Kho", "Quỹ tiền"...): cao 58px, chữ 24px. */
+.enka-vung-quan-ly .qt-dau { min-height: 58px; padding: 0; box-sizing: border-box; }
+.enka-vung-quan-ly .qt-dau h1 { font-size: 24px; }
+
+/* Thanh thẻ: cao 28px, nền xám nhạt; thẻ đang chọn nền trắng, viền xanh trên. */
+.enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) { min-height: 28px; padding: 0; background: #f3f3f3; box-sizing: border-box; }
+.enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) > :is(a, span) { padding: 4px 8px; font-size: 13px; line-height: 17px; }
+.enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) a.dang-chon { font-weight: 400; border-top: 2px solid #0972b8; padding-top: 2px; }
+
+/* Thanh nút (Thêm, Sửa, Xóa, In...): cao 27px. */
+.enka-vung-quan-ly .qt-cong-cu { min-height: 27px; padding: 1px 8px; box-sizing: border-box; }
+.enka-vung-quan-ly .qt-cong-cu .qt-nut { height: 24px; padding: 0 8px; font-size: 13px; }
+.enka-vung-quan-ly .enka-thanh-cong-cu.enka-thanh-cong-cu-thuc-don { min-height: 27px; padding: 1px 8px; }
+.enka-vung-quan-ly .enka-thanh-cong-cu.enka-thanh-cong-cu-thuc-don :is(button, a) { min-height: 0; height: 24px; font-size: 13px; }
+
+/* Vùng lọc: ô nhập / ô chọn / nút cao 24px (ô trong lưới và trong popup giữ luật riêng). */
+.enka-vung-quan-ly .qt-loc { padding: 6px 0; gap: 6px 10px; font-size: 13px; }
+.enka-vung-quan-ly :is(.qt-loc, .enka-thanh-cong-cu) :is(input:not([type=checkbox]):not([type=radio]), select) { height: 24px; min-height: 0; padding: 0 6px; font-size: 13px; box-sizing: border-box; }
+.enka-vung-quan-ly .qt-loc .qt-nut { height: 24px; padding: 0 8px; font-size: 13px; }
+
+/* Lưới: tiêu đề 44px (lưới tiêu đề 2 tầng: mỗi tầng 23px), dòng lọc 24px, dòng tổng 25px. */
+.enka-vung-quan-ly .qt-luoi { margin: 0; }
+.enka-vung-quan-ly .enka-bang thead tr:not(.enka-hang-loc) th { height: 44px; padding-top: 0; padding-bottom: 0; line-height: 15px; vertical-align: middle; }
+.enka-vung-quan-ly .enka-bang thead:has(th[rowspan]) tr:not(.enka-hang-loc) th { height: 23px; }
+.enka-vung-quan-ly .enka-bang thead:has(th[rowspan]) tr:not(.enka-hang-loc) th[rowspan] { height: 46px; }
+.enka-vung-quan-ly .enka-bang .enka-hang-loc th { height: 24px; }
+.enka-vung-quan-ly .enka-bang .enka-hang-loc :is(input, select) { height: 20px; min-height: 0; }
+.enka-vung-quan-ly .enka-bang tfoot td { height: 25px; padding-top: 0; padding-bottom: 0; }

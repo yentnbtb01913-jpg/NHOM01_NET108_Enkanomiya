@@ -15,8 +15,9 @@
 .dlm-luoi .dlm-so, .dlm-luoi input.dlm-so { text-align: right; font-variant-numeric: tabular-nums; }
 .dlm-luoi tfoot td { padding: 6px 8px; border-top: 1px solid #d6dee3; background: #f7f9fa; font-weight: 600; }
 .dlm-luoi .dlm-tong-chu { text-align: right; }
-#bang-thuc-don .dl-da-thiet-lap { color: #1e7b34; }
-#bang-thuc-don .dl-chua-thiet-lap { color: #8a5a00; }
+/* Cột Định lượng NVL hiện chữ thường như CukCuk ("Đã thiết lập" / "Chưa thiết lập"), không khung nút; bấm vẫn mở thẻ Định lượng. */
+#bang-thuc-don td .dl-chu { height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; vertical-align: baseline; cursor: pointer; text-align: left; }
+#bang-thuc-don td .dl-chu:hover, #bang-thuc-don td .dl-chu:focus-visible { text-decoration: underline; background: none; }
 @media (max-width: 760px) {
     .dlm-luoi .enka-luoi-popup { overflow-x: auto; }
     .dlm-luoi .enka-luoi-popup table { min-width: 640px; }

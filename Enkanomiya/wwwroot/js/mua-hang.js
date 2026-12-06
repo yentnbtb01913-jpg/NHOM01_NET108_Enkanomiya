@@ -100,7 +100,7 @@
         than.innerHTML = dsPhieu.map(r => `<tr data-id="${r.id}" tabindex="0">
             <td class="cot-ngay">${ngayVn(r.ngay)}</td><td class="cot-so-ct">${maHoa(r.so)}</td><td>${maHoa(r.ncc)}</td>
             <td class="mh-cot-ht"><span class="mh-nhan-ht ${r.hinhThuc === 'Ghi nợ' ? 'mh-no' : ''}">${maHoa(r.hinhThuc)}</span></td>
-            <td class="cot-tien">${tien(r.tongTien)}</td><td class="cot-ly-do">${maHoa(r.dienGiai)}</td></tr>`).join('');
+            <td class="cot-tien">${tien(r.tongTien)}</td><td class="cot-ly-do enka-o-gon">${maHoa(r.dienGiai)}</td></tr>`).join('');
         const tatCa = [...than.rows];
         dongKhop = tatCa.filter(tr => khop(dsPhieu.find(r => r.id === Number(tr.dataset.id))));
         tatCa.forEach(tr => { if (!dongKhop.includes(tr)) tr.hidden = true; });

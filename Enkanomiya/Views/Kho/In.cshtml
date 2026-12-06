@@ -1,0 +1,106 @@
+@model PhieuKho
+@{
+    // Mẫu in phiếu kho (A4): phiếu nhập kho / phiếu xuất kho / phiếu chuyển kho, mở ở tab mới; chỉ in khi bấm nút In.
+    Layout = null;
+    var nhaHang = ViewBag.NhaHang as CauHinhNhaHang;
+    var ncc = ViewBag.NhaCungCap as NhaCungCap;
+    var kho = (Dictionary<int, string>)ViewBag.Kho;
+    var nhanVien = (Dictionary<int, string>)ViewBag.NhanVien;
+    var loaiCt = (string)ViewBag.LoaiChungTu;
+    var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string So(decimal x, string dinhDang) => x.ToString(dinhDang, vn);
+    var laChuyen = Model.Loai == "Chuyển";
+    var tenPhieu = Model.Loai == "Nhập" ? "Phiếu nhập kho" : laChuyen ? "Phiếu chuyển kho" : "Phiếu xuất kho";
+    var mauSo = Model.Loai == "Nhập" ? "Mẫu số 01 - VT" : laChuyen ? "Mẫu số 03 - VT" : "Mẫu số 02 - VT";
+    var tong = Model.ChiTiets.Sum(x => Math.Round(x.SoLuong * x.DonGia, 0));
+    var stt = 0;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@tenPhieu @Model.SoPhieu - @(nhaHang?.Ten ?? "Enkanomiya")</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e9eef1; color: #222; font: 13px/1.5 "Times New Roman", serif; }
+        .thanh { position: sticky; top: 0; display: flex; justify-content: center; gap: 10px; padding: 10px; background: #0b78b5; font-family: Tahoma, Arial, sans-serif; }
+        .thanh button { min-width: 110px; min-height: 36px; border: 1px solid #fff; background: #fff; color: #0b78b5; font-weight: 700; cursor: pointer; }
+        .thanh button.phu { background: transparent; color: #fff; }
+        .giay { width: 210mm; max-width: calc(100% - 20px); margin: 18px auto; padding: 16mm 14mm; background: #fff; box-shadow: 0 4px 18px #0002; }
+        .dau { display: flex; justify-content: space-between; gap: 20px; }
+        .dau b { font-size: 14px; }
+        .mau { text-align: center; font-size: 12px; }
+        h1 { margin: 14px 0 0; font-size: 22px; text-align: center; letter-spacing: 1px; }
+        .ngay { text-align: center; font-style: italic; }
+        .so { text-align: center; }
+        dl { display: grid; grid-template-columns: 190px 1fr; gap: 2px 8px; margin: 14px 0 8px; }
+        dt { color: #333; } dd { margin: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+        th, td { padding: 4px 6px; border: 1px solid #555; vertical-align: top; }
+        th { background: #f1f1f1; font-size: 12px; }
+        td.s { text-align: right; white-space: nowrap; }
+        td.g { text-align: center; }
+        tfoot td { font-weight: 700; }
+        .ky { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 26px; text-align: center; }
+        .ky b { display: block; } .ky i { font-size: 12px; }
+        @@media print {
+            body { background: #fff; }
+            .thanh { display: none; }
+            .giay { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+            @@page { size: A4; margin: 14mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="thanh"><button type="button" onclick="window.print()">In phiếu</button><button type="button" class="phu" onclick="window.close()">Đóng</button></div>
+    <div class="giay">
+        <div class="dau">
+            <div><b>@(nhaHang?.Ten ?? "Enkanomiya")</b><br />@nhaHang?.DiaChi</div>
+            <div class="mau"><b>@mauSo</b><br />(@tenPhieu)</div>
+        </div>
+        <h1>@tenPhieu.ToUpper()</h1>
+        <p class="ngay">Ngày @Model.Ngay.Day tháng @Model.Ngay.Month năm @Model.Ngay.Year</p>
+        <p class="so">Số: <b>@Model.SoPhieu</b></p>
+        <dl>
+            <dt>Loại chứng từ:</dt><dd>@loaiCt@(Model.LyDo != null && Model.LoaiChungTu == "Hủy nguyên vật liệu" ? " – " + Model.LyDo : "")</dd>
+            @if (laChuyen)
+            {
+                <dt>Người vận chuyển:</dt><dd>@(Model.NguoiVanChuyenId is int vc ? nhanVien.GetValueOrDefault(vc) : "")</dd>
+            }
+            else
+            {
+                <dt>@(Model.Loai == "Nhập" ? "Đối tượng:" : "Họ và tên người nhận:")</dt><dd>@(Model.DoiTuong ?? (ncc != null ? $"{ncc.Ma} - {ncc.Ten}" : ""))</dd>
+                <dt>Địa chỉ:</dt><dd>@(Model.DiaChi ?? ncc?.DiaChi)</dd>
+            }
+            <dt>Diễn giải:</dt><dd>@Model.GhiChu</dd>
+            @if (!string.IsNullOrEmpty(Model.ThamChieu)) { <dt>Tham chiếu:</dt><dd>@Model.ThamChieu</dd> }
+        </dl>
+        <table>
+            <thead><tr><th>STT</th><th>Mã NVL</th><th>Tên nguyên vật liệu</th>@if (laChuyen) { <th>Xuất tại kho</th><th>Nhập tại kho</th> } else { <th>Kho</th> }<th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th>@if (laChuyen || Model.Loai == "Nhập") { <th>Hạn sử dụng</th> }</tr></thead>
+            <tbody>
+                @foreach (var c in Model.ChiTiets.OrderBy(x => x.ThuTu).ThenBy(x => x.Id))
+                {
+                    stt++;
+                    var sl = c.SoLuongNhap ?? c.SoLuong;
+                    var dg = c.SoLuongNhap is decimal sln && sln > 0 ? c.DonGia * c.SoLuong / sln : c.DonGia;
+                    <tr><td class="g">@stt</td><td>@c.NguyenVatLieu.Ma</td><td>@c.NguyenVatLieu.Ten</td>
+                        @if (laChuyen) { <td>@(c.KhoId is int k1 ? kho.GetValueOrDefault(k1) : "")</td><td>@(c.KhoNhapId is int k2 ? kho.GetValueOrDefault(k2) : "")</td> }
+                        else { <td>@(c.KhoId is int k ? kho.GetValueOrDefault(k) : "")</td> }
+                        <td class="g">@(c.DonViNhap ?? c.NguyenVatLieu.DonVi)</td><td class="s">@So(sl, "#,##0.###")</td><td class="s">@So(dg, "#,##0.##")</td>
+                        <td class="s">@So(Math.Round(c.SoLuong * c.DonGia, 0), "#,##0")</td>
+                        @if (laChuyen || Model.Loai == "Nhập") { <td class="g">@c.HanSuDung?.ToString("dd/MM/yyyy")</td> }</tr>
+                }
+            </tbody>
+            <tfoot><tr><td colspan="@(laChuyen ? 8 : 7)">Cộng</td><td class="s">@So(tong, "#,##0")</td>@if (laChuyen || Model.Loai == "Nhập") { <td></td> }</tr></tfoot>
+        </table>
+        <p>Tổng số tiền (viết bằng số): <b>@So(tong, "#,##0") đồng</b></p>
+        <div class="ky">
+            <div><b>Người lập phiếu</b><i>(Ký, họ tên)</i><br /><br /><br />@nhanVien.GetValueOrDefault(Model.NhanVienId)</div>
+            <div><b>@(laChuyen ? "Người vận chuyển" : Model.Loai == "Nhập" ? "Người giao hàng" : "Người nhận hàng")</b><i>(Ký, họ tên)</i></div>
+            <div><b>Thủ kho</b><i>(Ký, họ tên)</i></div>
+            <div><b>Kế toán trưởng</b><i>(Ký, họ tên)</i></div>
+        </div>
+    </div>
+</body>
+</html>

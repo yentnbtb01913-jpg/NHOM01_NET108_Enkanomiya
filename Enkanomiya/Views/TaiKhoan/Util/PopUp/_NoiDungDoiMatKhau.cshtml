@@ -1,0 +1,20 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Đổi mật khẩu của nhân viên (Yên chốt 05/12): mở từ menu tài khoản, không có trang riêng.
+   Quản lý đổi mật khẩu ở Danh mục › Nhân viên nên không có popup này. *@
+<form asp-controller="TaiKhoan" asp-action="DoiMatKhau" method="post" id="form-doi-mat-khau" novalidate autocomplete="off">
+    @Html.AntiForgeryToken()
+    <div class="enka-popup-than tk-than">
+        <label for="tk-mk-cu">Mật khẩu hiện tại <b class="enka-bat-buoc">(*)</b></label>
+        <input id="tk-mk-cu" name="matKhauHienTai" type="password" required autocomplete="current-password" maxlength="100" />
+        <label for="tk-mk-moi">Mật khẩu mới <b class="enka-bat-buoc">(*)</b></label>
+        <input id="tk-mk-moi" name="matKhauMoi" type="password" required autocomplete="new-password" maxlength="100" />
+        <p class="tk-goi-y">Tối thiểu 8 ký tự, có cả chữ cái và chữ số, không chứa khoảng trắng.</p>
+        <label for="tk-mk-nhap-lai">Nhập lại mật khẩu mới <b class="enka-bat-buoc">(*)</b></label>
+        <input id="tk-mk-nhap-lai" name="nhapLaiMatKhau" type="password" required autocomplete="new-password" maxlength="100" />
+        <label class="tk-hien"><input type="checkbox" data-tk-hien-mat-khau /> Hiện mật khẩu</label>
+    </div>
+    <div class="enka-popup-chan">
+        <button type="button" class="enka-nut" data-dong-popup="hop-doi-mat-khau">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+        <button type="submit" class="enka-nut enka-nut-chinh">@BieuTuongUtil.Ve("save") Lưu mật khẩu mới</button>
+    </div>
+</form>

@@ -1,0 +1,114 @@
+@using QuanLyNhaHangMVC.Util
+@* Biên bản kiểm kê kho kiểu CUKCUK: thanh công cụ Trước/Sau · Thêm · Sửa · Cất · Xóa · Hoãn · Xuất khẩu · In · Giúp · Đóng;
+   Thông tin chung (Mục đích, Kiểm kê kho, Kiểm kê đến ngày, Tham chiếu = phiếu xử lý đã sinh), Chứng từ (Số phiếu KK, Ngày, Giờ);
+   thẻ Nguyên vật liệu (Theo sổ tự lấy, Kiểm kê nhập, Chênh lệch + Giá trị + hướng Xử lý tự tính) / Thành viên tham gia;
+   Kết luận; nút Xử lý sinh phiếu xuất / nhập kho chênh lệch, xong hiện mộc "ĐÃ XỬ LÝ". *@
+<form data-kk-form novalidate data-canh-bao-thay-doi>
+    <div class="mh-thanh-cong-cu" role="toolbar" aria-label="Thao tác biên bản kiểm kê">
+        <button type="button" class="qt-nut" data-kkp-truoc title="Biên bản trước">@BieuTuongUtil.Ve("chevron-left") Trước</button>
+        <button type="button" class="qt-nut" data-kkp-sau title="Biên bản sau">Sau @BieuTuongUtil.Ve("chevron-right")</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-kkp-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+        <button type="button" class="qt-nut" data-kkp-sua>@BieuTuongUtil.Ve("pencil") Sửa</button>
+        <button type="submit" class="qt-nut qt-nut-chinh" data-kkp-cat>@BieuTuongUtil.Ve("save") Cất</button>
+        <button type="button" class="qt-nut" data-kkp-xoa>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+        <button type="button" class="qt-nut" data-kkp-hoan title="Bỏ các thay đổi chưa cất">@BieuTuongUtil.Ve("undo-2") Hoãn</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-kkp-xuat-khau title="Tải biên bản ra Excel">@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+        <button type="button" class="qt-nut" data-kkp-in>@BieuTuongUtil.Ve("printer") In</button>
+        <button type="button" class="qt-nut" data-mo-popup="hop-giup-kho">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <button type="button" class="qt-nut" data-dong-popup="hop-kiem-ke">@BieuTuongUtil.Ve("circle-x") Đóng</button>
+    </div>
+    <div class="enka-popup-than qtp-than mh-than">
+        <div class="khp-dau kk-dau">
+            <h3>Kiểm kê kho</h3>
+            <span class="kk-moc" data-kkp-moc hidden>ĐÃ XỬ LÝ</span>
+        </div>
+        <div class="qtp-khung mh-khung">
+            <fieldset class="qtp-nhom">
+                <legend>Thông tin chung</legend>
+                <div class="qtp-luoi-truong">
+                    <label class="qtp-nhan" for="kkp-muc-dich">Mục đích</label>
+                    <div class="qtp-o"><input id="kkp-muc-dich" name="mucDich" maxlength="255" placeholder="VD kiểm kê định kỳ tháng 8" /></div>
+                    <label class="qtp-nhan">Kiểm kê kho</label>
+                    <div class="qtp-o kk-hai-o">
+                        <input data-kkp-kho readonly tabindex="-1" aria-label="Kiểm kê kho" />
+                        <span class="kk-nhan-phu">Kiểm kê đến ngày</span>
+                        <input data-kkp-den-ngay readonly tabindex="-1" aria-label="Kiểm kê đến ngày" />
+                    </div>
+                    <label class="qtp-nhan">Tham chiếu
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Phiếu xuất / nhập kho tự sinh khi bấm Xử lý. Bấm số phiếu để xem.">?</span></label>
+                    <div class="qtp-o kk-tham-chieu" data-kkp-tham-chieu></div>
+                </div>
+            </fieldset>
+            <fieldset class="qtp-nhom">
+                <legend>Chứng từ</legend>
+                <div class="qtp-luoi-truong qtp-luoi-hep">
+                    <label class="qtp-nhan" for="kkp-so">Số phiếu KK <b class="enka-bat-buoc">(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Số theo Thiết lập hệ thống › Quy tắc đánh số (Phiếu kiểm kê kho KKK...).">?</span></label>
+                    <div class="qtp-o"><input id="kkp-so" name="soPhieu" maxlength="20" required /></div>
+                    <label class="qtp-nhan" for="kkp-ngay">Ngày kiểm kê <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o khp-ngay-gio"><input id="kkp-ngay" name="ngay" type="date" required /><input name="gio" type="time" aria-label="Giờ" required /></div>
+                </div>
+                <p class="qtp-nguoi-lap" data-kkp-nguoi-lap hidden></p>
+            </fieldset>
+        </div>
+        <label class="kk-theo-gia-tri" title="Chưa áp dụng: giá trị tồn tính theo bình quân gia quyền, chưa có phiếu chỉ điều chỉnh giá trị.">
+            <input type="checkbox" disabled /> Kiểm kê theo giá trị <i>(chưa áp dụng)</i></label>
+
+        <fieldset class="qtp-nhom mh-tep">
+            <legend>Tài liệu đính kèm</legend>
+            <ul class="mh-ds-tep" data-kkp-ds-tep></ul>
+            <label class="enka-nut mh-chon-tep" data-kkp-chon-tep>@BieuTuongUtil.Ve("upload") Tải tệp...
+                <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-kkp-tep hidden /></label>
+            <span class="mh-goi-y-nho" data-kkp-goi-y-sua>Ảnh JPG, PNG, WEBP hoặc PDF; tối đa 5 tệp, mỗi tệp dưới 5 MB.</span>
+        </fieldset>
+
+        <div class="qtp-the kk-the" role="tablist">
+            <button type="button" class="dang-chon" data-kkp-the="nvl" role="tab">Nguyên vật liệu</button>
+            <button type="button" data-kkp-the="tv" role="tab">Thành viên tham gia</button>
+            <span class="kk-the-nut">
+                <button type="button" class="enka-nut" data-kkp-xuat-nvl title="Tải danh sách NVL của kho kèm cột Theo sổ để đi đếm">@BieuTuongUtil.Ve("file-down") Xuất khẩu NVL kiểm kê</button>
+                <label class="enka-nut kk-nut-nhap-khau" data-kkp-nhap-khau title="Nạp file đã điền cột Kiểm kê">@BieuTuongUtil.Ve("upload") Nhập khẩu
+                    <input type="file" accept=".xlsx,.xls,.csv" data-kkp-tep-excel hidden /></label>
+            </span>
+        </div>
+        <div data-kkp-trang="nvl">
+            <div class="qtp-luoi mh-luoi khp-luoi kk-luoi">
+                <table>
+                    <thead>
+                        <tr><th rowspan="2" class="kk-c-ma">Mã NVL</th><th rowspan="2" class="kk-c-ten">Nguyên vật liệu</th><th rowspan="2" class="kk-c-nhom">Nhóm nguyên vật liệu</th><th rowspan="2" class="kk-c-dvt">Đơn vị tính</th>
+                            <th colspan="3">Số lượng</th><th colspan="3">Giá trị</th><th rowspan="2" class="kk-c-nn">Nguyên nhân</th><th rowspan="2" class="kk-c-xl">Xử lý</th><th rowspan="2" class="kk-c-x" aria-label="Xóa dòng"></th></tr>
+                        <tr><th class="kk-c-so">Theo sổ</th><th class="kk-c-so">Kiểm kê</th><th class="kk-c-so">Chênh lệch</th><th class="kk-c-tien">Theo sổ</th><th class="kk-c-tien">Kiểm kê</th><th class="kk-c-tien">Chênh lệch</th></tr>
+                    </thead>
+                    <tbody data-kkp-dong></tbody>
+                    <tfoot><tr data-kkp-chan></tr></tfoot>
+                </table>
+            </div>
+            <div class="qtp-nut-dong">
+                <button type="button" class="enka-nut" data-kkp-them-dong>@BieuTuongUtil.Ve("plus") Thêm dòng</button>
+                <button type="button" class="enka-nut" data-kkp-xoa-dong disabled>@BieuTuongUtil.Ve("x") Xóa dòng</button>
+                <span class="mh-goi-y-nho" data-kkp-goi-y-sua>Chọn NVL thì Theo sổ tự điền, Kiểm kê mặc định bằng Theo sổ – sửa lại theo số đếm thực tế. Enter ở ô cuối dòng cuối để thêm dòng.</span>
+            </div>
+        </div>
+        <div data-kkp-trang="tv" hidden>
+            <div class="qtp-luoi mh-luoi khp-luoi kk-luoi-tv">
+                <table>
+                    <thead><tr><th class="kk-c-stt">STT</th><th>Họ và tên</th><th>Chức danh</th><th>Đại diện</th><th class="kk-c-x" aria-label="Xóa dòng"></th></tr></thead>
+                    <tbody data-kkp-tv></tbody>
+                </table>
+            </div>
+            <div class="qtp-nut-dong">
+                <button type="button" class="enka-nut" data-kkp-them-tv>@BieuTuongUtil.Ve("plus") Thêm thành viên</button>
+                <span class="mh-goi-y-nho" data-kkp-goi-y-sua>Gõ mã hoặc tên nhân viên để chọn, hoặc gõ họ tên người ngoài.</span>
+            </div>
+        </div>
+
+        <label class="kk-ket-luan">Kết luận
+            <textarea name="ketLuan" maxlength="1000" rows="2"></textarea></label>
+        <div class="kk-xu-ly">
+            <p>@BieuTuongUtil.Ve("info") Bấm <b>"Xử lý"</b> phần mềm sẽ tự động sinh phiếu nhập kho / xuất kho tương ứng với số lượng, giá trị nguyên vật liệu chênh lệch thừa / thiếu sau kiểm kê.</p>
+            <button type="button" class="qt-nut" data-kkp-xu-ly disabled>@BieuTuongUtil.Ve("settings") Xử lý</button>
+        </div>
+    </div>
+</form>

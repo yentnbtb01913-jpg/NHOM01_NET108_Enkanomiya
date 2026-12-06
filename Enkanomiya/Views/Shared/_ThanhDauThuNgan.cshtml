@@ -51,6 +51,10 @@
             <div class="tn-menu-than">
                 <p><strong>@tenNguoiDung</strong><br /><small>Thu ngân</small></p>
                 <hr />
+                @if (!User.IsInRole("QuanLy"))
+                {
+                    <button type="button" data-mo-doi-mat-khau>@BieuTuongUtil.Ve("pencil") Đổi mật khẩu</button>
+                }
                 <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
                     <button type="submit">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
                 </form>

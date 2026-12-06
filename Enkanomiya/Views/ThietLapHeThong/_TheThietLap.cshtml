@@ -1,7 +1,7 @@
 @model string
 @* Thẻ ngang của Thiết lập chung (dùng chung cho ThietLapHeThong/Index và WebsiteKhach/Index). *@
 @{
-    var cacTab = new[] { ("thong-tin-chung", "Thông tin chung"), ("mua-ban-hang", "Mua hàng/Bán hàng"), ("danh-so", "Quy tắc đánh số chứng từ"), ("muc-thu-chi", "Mục thu/chi") };
+    var cacTab = new[] { ("thong-tin-chung", "Thông tin chung"), ("mua-ban-hang", "Mua hàng/Bán hàng"), ("kho", "Kho"), ("danh-so", "Quy tắc đánh số chứng từ"), ("muc-thu-chi", "Mục thu/chi") };
 }
 <nav class="tlh-the" aria-label="Các thẻ thiết lập">
     @foreach (var (ma, ten) in cacTab)

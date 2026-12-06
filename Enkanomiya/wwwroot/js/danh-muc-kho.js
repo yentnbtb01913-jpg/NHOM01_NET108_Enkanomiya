@@ -4,7 +4,7 @@
    ======================================================================== */
 (() => {
     'use strict';
-    const trang = document.querySelector('.dmk');
+    const trang = document.querySelector('[data-dmk-loai]');
     const bang = document.getElementById('bang-dmk');
     const form = document.getElementById('form-dmk');
     if (!trang || !bang || !form) return;
@@ -21,7 +21,12 @@
         khiMo: tr => moPopup(banGhi(tr)),
         khiNap: napLai
     });
-    function napLai() { window.EnkaUtil?.hienThiDangTai('Đang lấy dữ liệu...'); location.href = location.pathname; }
+    // Nạp lại giữ thẻ đang xem (Thiết lập hệ thống › Kho dùng ?tab=kho).
+    function napLai() {
+        window.EnkaUtil?.hienThiDangTai('Đang lấy dữ liệu...');
+        const tab = new URLSearchParams(location.search).get('tab');
+        location.href = location.pathname + (tab ? '?tab=' + encodeURIComponent(tab) : '');
+    }
     document.querySelector('[data-dmk-nap]').addEventListener('click', napLai);
     document.querySelector('[data-dmk-them]').addEventListener('click', () => moPopup(null));
     nutSua.addEventListener('click', () => { const b = banGhi(luoi.dongChon()); if (b) moPopup(b); });
@@ -29,6 +34,7 @@
         const b = banGhi(luoi.dongChon());
         if (!b) return;
         if (trang.dataset.dmkLoai === 'nhom-kh' && b.ma.toUpperCase() === 'VIP') { thongBao('Nhóm Khách VIP là nhóm hệ thống, không xóa được. Có thể chọn Ngừng theo dõi.', 'loi'); return; }
+        if (b.macDinh) { thongBao(`Kho ${b.ten} đang là kho mặc định, không xóa được. Chọn kho mặc định khác ở Thiết lập hệ thống › Kho trước.`, 'loi'); return; }
         if (b.soNvl > 0) { thongBao(`${b.ten} đang được ${b.soNvl} ${trang.dataset.dmkDoiTuong} sử dụng nên không xóa được. Có thể chọn Ngừng theo dõi.`, 'loi'); return; }
         const f = document.getElementById('form-xoa-dmk');
         f.elements.id.value = b.id;

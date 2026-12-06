@@ -134,16 +134,10 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         return RedirectToAction(nameof(NguyenLieu));
     }
 
-    // Danh sách phiếu kho và lịch sử không xóa nhằm tránh sai lệch tồn kho.
+    // Trang phiếu kho cũ: chuyển sang trang Kho mới (Mục 3) đúng thẻ Nhập kho / Xuất kho / Tổng hợp tồn kho.
     [HttpGet]
-    public async Task<IActionResult> PhieuKho(string? tim, string? loai)
-    {
-        ViewBag.NguyenVatLieu = await db.NguyenVatLieux.OrderBy(x => x.Ten).ToListAsync();
-        ViewBag.TonKho = await KhoUtil.LayTonAsync(db);
-        ViewBag.Tim = TimKiemUtil.ChuanHoaTuKhoa(tim);
-        ViewBag.Loai = loai is "Nhập" or "Xuất" ? loai : string.Empty;
-        return View(new List<PhieuKho>());
-    }
+    public IActionResult PhieuKho(string? tim, string? loai) =>
+        RedirectToAction("Index", "Kho", new { the = loai == "Xuất" ? "xuat" : loai == "Nhập" ? "nhap" : "ton-kho" });
 
     // Trả dữ liệu lưới kho theo từng trang; chỉ Quản lý có thể xem lịch sử nội bộ này.
     [HttpGet]

@@ -12,10 +12,7 @@
    → Trả tiền mở phiếu chi tiền loại Trả nợ (chưa lưu) → Cất lưu phiếu chi + phần trả cho từng phiếu nhập. *@
 <div class="enka-quan-ly qt mh" data-tn>
     <div class="qt-dau"><h1>Mua hàng</h1></div>
-    <nav class="qt-the" aria-label="Nghiệp vụ mua hàng">
-        <a asp-controller="MuaHang" asp-action="Index">Nhập hàng</a>
-        <a class="dang-chon" asp-controller="MuaHang" asp-action="TraNo">Trả nợ</a>
-    </nav>
+    <partial name="~/Views/Shared/Util/MucCon/_TheMucCon.cshtml" model='(QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.MuaHang, "tra-no")' />
     <div class="qt-cong-cu" role="toolbar" aria-label="Nghiệp vụ trả nợ">
         <button type="button" class="qt-nut" data-tn-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
         <button type="button" class="qt-nut" data-mo-popup="hop-giup-tra-no">@BieuTuongUtil.Ve("circle-help") Giúp</button>

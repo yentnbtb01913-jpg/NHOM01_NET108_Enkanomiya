@@ -5,6 +5,7 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="loai" value="@ch.Loai" />
     <input type="hidden" name="id" value="0" />
+    <input type="hidden" name="veTrang" value="@ViewBag.VeTrang" />
     <div class="enka-popup-than nvl-than">
         <div class="nvl-luoi-truong nvl-luoi-truong-1">
             @if (ch.CoMa)

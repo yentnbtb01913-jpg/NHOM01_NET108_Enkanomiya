@@ -9,8 +9,7 @@ using QuanLyNhaHangMVC.Util;
 var builder = WebApplication.CreateBuilder(args);
 
 // Đăng ký các dịch vụ và DbContext dùng chung cho tất cả vai trò.
-// Lab 5: bộ lọc toàn cục bắt đổi mật khẩu sau khi đăng nhập bằng mật khẩu được cấp lại qua email.
-builder.Services.AddControllersWithViews(tuyChon => tuyChon.Filters.Add<QuanLyNhaHangMVC.Util.HeThong.BatDoiMatKhauFilter>());
+builder.Services.AddControllersWithViews();
 // Đăng ký DAL và dịch vụ AI theo Dependency Injection, không gọi HTTP trong Controller.
 builder.Services.AddScoped<PhienNhanDienDAL>();
 builder.Services.AddHttpClient<INhanDienThucDonService, NhanDienThucDonService>(http =>
@@ -26,6 +25,8 @@ builder.Services.AddDbContext<NhaHangDbContext>(luaChon =>
 {
     luaChon.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
+// Mục 3 – Kho: dịch vụ nền xuất kho bán hàng tự động (theo Thiết lập chung › Mua hàng/Bán hàng › Kho).
+builder.Services.AddHostedService<QuanLyNhaHangMVC.Services.KhoHang.XuatKhoTuDongService>();
 // DBUtil dùng cùng chuỗi kết nối, nhưng các luồng hiện có vẫn tiếp tục dùng DbContext như trước.
 DbUtil.CauHinhChuoiKetNoi(builder.Configuration.GetConnectionString("DefaultConnection"));
 
@@ -50,6 +51,9 @@ builder.Services.AddAuthorization(luaChon =>
         chinhSach.RequireRole("QuanLy", "LeTan", "PhucVu", "Bep", "ChayBan", "ThuNgan"));
     luaChon.AddPolicy("ChiQuanLy", chinhSach => chinhSach.RequireRole("QuanLy"));
 });
+
+// Sửa lỗi 06/12: mỗi yêu cầu đối chiếu lại phiên đăng nhập với CSDL (nghỉ việc / đổi vai trò / đặt lại mật khẩu → đăng xuất ngay).
+QuanLyNhaHangMVC.Util.HeThong.KiemTraPhienUtil.DangKy(builder.Services);
 var app = builder.Build();
 
 // Thứ tự middleware: định tuyến, xác thực, sau đó mới phân quyền.
@@ -132,6 +136,29 @@ try
 catch (Exception loi)
 {
     app.Logger.LogWarning(loi, "Không gỡ trùng được thứ tự hiển thị.");
+}
+// Dữ liệu mẫu Mua hàng – Kho (chỉ khi chạy demo --khoi-tao, một lần): kho, NVL, định lượng, phiếu nhập / chuyển / hủy / xuất bán hàng.
+if (choPhepKhoiTao)
+{
+    try
+    {
+        using var phamViMau = app.Services.CreateScope();
+        await QuanLyNhaHangMVC.Util.KhoHang.DuLieuMauKhoUtil.KhoiTaoAsync(phamViMau.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    }
+    catch (Exception loi)
+    {
+        app.Logger.LogWarning(loi, "Không tạo được dữ liệu mẫu Kho.");
+    }
+    // Dữ liệu mẫu toàn hệ thống (Đợt 4): khách hàng, đặt chỗ, khuyến mại, nhóm NCC, NCC của NVL, quỹ tiền mặt – chỉ đổ vào bảng còn trống.
+    try
+    {
+        using var phamViMauHeThong = app.Services.CreateScope();
+        await QuanLyNhaHangMVC.Util.HeThong.DuLieuMauHeThongUtil.KhoiTaoAsync(phamViMauHeThong.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    }
+    catch (Exception loi)
+    {
+        app.Logger.LogWarning(loi, "Không tạo được dữ liệu mẫu hệ thống.");
+    }
 }
 
 app.Run();

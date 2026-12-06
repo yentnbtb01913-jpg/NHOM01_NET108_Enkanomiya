@@ -296,12 +296,21 @@ public class CaLamViec
     public string? NguoiBanGiao { get; set; }
     public string ChiTietKiemDem { get; set; } = "{}";
 }
+// Chương trình khuyến mại giảm % trên hóa đơn (Quản lý bán hàng › Khuyến mại; Thu ngân chọn khi tính tiền).
+// Thu ngân chỉ thấy chương trình đang áp dụng và còn trong thời gian áp dụng (Util/BanHang/KhuyenMaiUtil.DangHieuLuc).
 public class KhuyenMai
 {
     public int Id { get; set; }
+    // Mã chương trình KM000001... (dữ liệu cũ được gán tự động khi khởi động).
+    [StringLength(30)] public string? Ma { get; set; }
     public string Ten { get; set; } = "";
     public decimal TyLe { get; set; }
     public bool DangApDung { get; set; } = true;
+    // Thời gian áp dụng (theo ngày, cả hai đầu); để trống = không giới hạn.
+    public DateTime? TuNgay { get; set; }
+    public DateTime? DenNgay { get; set; }
+    [StringLength(500)] public string? GhiChu { get; set; }
+    public DateTime? CapNhatLuc { get; set; }
 }
 public class GiaoDichQuy
 {

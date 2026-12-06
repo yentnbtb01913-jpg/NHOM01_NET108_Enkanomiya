@@ -10,6 +10,21 @@
     var tenBaoCao = QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.Ten(loai);
     var bieuDo = ViewBag.BieuDo as object;
     var tomTat = ViewBag.TomTat as List<QuanLyNhaHangMVC.Controllers.QuanLyController.ChiSoBaoCao> ?? [];
+    var muc = QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.CacBaoCao.First(x => x.Ma == loai);
+    var tuIso = tu.ToString("yyyy-MM-dd"); var denIso = den.ToString("yyyy-MM-dd");
+    var khung = new QuanLyNhaHangMVC.Util.BaoCao.KhungBaoCao
+    {
+        TieuDe = tenBaoCao,
+        UrlTrang = Url.Action("BaoCao")!,
+        Ky = ky, Tu = tu, Den = den,
+        // Popup Chọn báo cáo: chỉ báo cáo cùng nhóm (Bán hàng / Tài chính).
+        CungNhom = QuanLyNhaHangMVC.Util.BaoCao.BaoCaoUtil.CacBaoCao.Where(x => x.Nhom == muc.Nhom)
+            .Select(x => new QuanLyNhaHangMVC.Util.BaoCao.KhungBaoCao.BaoCaoChon(x.Ten, Url.Action("BaoCao", new { loai = x.Ma })!, x.Ma == loai)).ToList(),
+        ThamSoAn = new Dictionary<string, string> { ["loai"] = loai },
+        UrlXuatKhau = Url.Action("XuatBaoCaoExcel", new { loai, ky, tuNgay = tuIso, denNgay = denIso }),
+        CoDuLieu = bang.CacDong.Count > 0,
+        IdPopupGiup = "hop-tro-giup-bao-cao"
+    };
     var cauHinhTroGiupBaoCao = new PopUpCauHinh
     {
         Id = "hop-tro-giup-bao-cao",
@@ -19,6 +34,7 @@
     };
 }
 <link rel="stylesheet" href="~/css/bao-cao.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/bao-cao/khung-bao-cao.css" asp-append-version="true" />
 @if (bieuDo != null)
 {
     <link rel="stylesheet" href="~/util/bieu-do/bieu-do.css" asp-append-version="true" />
@@ -26,34 +42,8 @@
 <div class="enka-quan-ly enka-bao-cao">
     <div class="manager-layout">
         <div class="manager-content">
-            <header class="enka-bao-cao-dau">
-                <h1>@tenBaoCao</h1>
-                <span aria-hidden="true"></span>
-            </header>
-
-            @* Thanh công cụ cùng kiểu với Danh mục > Thực đơn: lọc kỳ, Xuất khẩu Excel, Nạp, Giúp. *@
-            <form method="get" asp-action="BaoCao" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don enka-thanh-cong-cu-bao-cao" role="toolbar" aria-label="Nghiệp vụ báo cáo" data-form-bao-cao>
-                <input type="hidden" name="loai" value="@loai" />
-                <label class="enka-o-loc-bao-cao"><span>Kỳ báo cáo</span>
-                    <select name="ky" data-ky-bao-cao>
-                        <option value="ThangNay" selected="@(ky == "ThangNay")">Tháng này</option>
-                        <option value="TuChon" selected="@(ky == "TuChon")">Tùy chọn</option>
-                    </select>
-                </label>
-                <label class="enka-o-loc-bao-cao"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" data-tu-ngay /></label>
-                <label class="enka-o-loc-bao-cao"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" data-den-ngay /></label>
-                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
-                <a class="enka-nut-cong-cu-lien-ket" asp-action="XuatBaoCaoExcel" asp-route-loai="@loai" asp-route-ky="@ky" asp-route-tuNgay="@tu.ToString("yyyy-MM-dd")" asp-route-denNgay="@den.ToString("yyyy-MM-dd")" title="Tải báo cáo đang xem ra file Excel">
-                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 12v2h10v-2" /></svg>Xuất khẩu
-                </a>
-                <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
-                <button type="submit" data-nap-bao-cao title="Lấy lại số liệu theo kỳ đang chọn">
-                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 7a5 5 0 10.1 2M13 3v4H9" /></svg>Nạp
-                </button>
-                <button type="button" data-mo-popup="hop-tro-giup-bao-cao">
-                    <svg class="enka-bieu-tuong-nut" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M6.3 6.2a1.8 1.8 0 013.5.5c0 1.4-1.8 1.5-1.8 3M8 12h.01" /></svg>Giúp
-                </button>
-            </form>
+            @* Đầu trang + thanh lọc kiểu CUKCUK (Chọn báo cáo, tiêu đề ở giữa, Kỳ · Từ ngày · Đến ngày · Lấy dữ liệu · In · Xuất khẩu). *@
+            <partial name="~/Views/Shared/Util/BaoCao/_KhungBaoCao.cshtml" model="khung" />
 
             @if (tomTat.Count > 0)
             {
@@ -85,14 +75,16 @@
 </div>
 
 @* Chặn thao tác khi chạy báo cáo hoặc đang gửi file Excel. *@
-<div id="lop-tai-bao-cao" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
-    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span>Đang lấy dữ liệu...</span></div>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
 </div>
 
 <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhTroGiupBaoCao" />
 
 @section Scripts {
     <script src="~/js/bang-du-lieu.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/util/bao-cao/khung-bao-cao.js" asp-append-version="true"></script>
     <script src="~/js/bao-cao.js" asp-append-version="true"></script>
     @if (bieuDo != null)
     {

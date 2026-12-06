@@ -655,7 +655,7 @@
             const oDinhLuong = document.createElement('td');
             if (mon.canDinhLuong) {
                 const nutDl = taoNut(mon.coDinhLuong ? 'Đã thiết lập' : 'Chưa thiết lập', { suaMon: '', the: 'mon-dinh-luong' });
-                nutDl.classList.add(mon.coDinhLuong ? 'dl-da-thiet-lap' : 'dl-chua-thiet-lap');
+                nutDl.className = 'dl-chu'; // chữ thường như CukCuk, không khung nút
                 oDinhLuong.appendChild(nutDl);
             }
             const oNgungBan = document.createElement('td');

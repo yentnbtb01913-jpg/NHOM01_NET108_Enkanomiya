@@ -1,0 +1,8 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment MoiTruong
+@{
+    // Nền trang + nền cột ảnh dùng chung cho các trang Quên mật khẩu / Nhập OTP / Đã cấp lại mật khẩu, giống hệt trang Đăng nhập
+    // (DangNhap.cshtml tự khai báo cùng 2 ảnh này). Chỉ dùng ảnh khi file có trong wwwroot/images, không có thì dùng dải màu sẵn trong dang-nhap.css.
+    bool CoAnh(string ten) => System.IO.File.Exists(System.IO.Path.Combine(MoiTruong.WebRootPath, "images", ten));
+}
+@if (CoAnh("dang-nhap-nen.jpg")) { <style>.login-main { --dn-nen-trang: url("/images/dang-nhap-nen.jpg"); }</style> }
+@if (CoAnh("dang-nhap-nen-panel.jpg")) { <style>.enka-dang-nhap-anh { --dn-nen-cot: url("/images/dang-nhap-nen-panel.jpg"); }</style> }

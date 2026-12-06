@@ -94,7 +94,7 @@
         const f = document.getElementById('form-huy-hd');
         f.elements.id.value = dangHuy.id;
         f.elements.lyDo.value = lyDo;
-        f.dataset.confirm = `Hủy hóa đơn ${dangHuy.so} (${tien(dangHuy.phaiThu)})? Hóa đơn sẽ không còn tính vào doanh thu.`;
+        f.dataset.confirm = `Hủy hóa đơn ${dangHuy.so} (${tien(dangHuy.phaiThu)})? Hóa đơn sẽ không còn tính vào doanh thu; nếu hóa đơn đã xuất kho bán hàng, nguyên vật liệu sẽ được nhập lại kho bằng phiếu nhập tự sinh.`;
         window.EnkaPopup.dong('hop-huy-hd');
         f.requestSubmit();
     });

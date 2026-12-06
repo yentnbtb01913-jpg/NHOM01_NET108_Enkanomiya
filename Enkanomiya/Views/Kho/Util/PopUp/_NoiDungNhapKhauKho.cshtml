@@ -1,0 +1,19 @@
+@using QuanLyNhaHangMVC.Util
+@* Nhập khẩu chi tiết phiếu xuất kho / chuyển kho từ Excel: tải file mẫu (ghi chú khi chọn ô, mũi tên chọn kho / ĐVT) → chọn tệp → đọc.
+   Dòng đọc được thêm vào lưới phiếu (chưa cất); dòng lỗi liệt kê bên dưới. *@
+<form class="enka-popup-than kho-nhap-khau" data-knk-form onsubmit="return false">
+    <ol class="kho-nk-buoc">
+        <li>Tải file mẫu: <a href="#" data-knk-mau>@BieuTuongUtil.Ve("file-down") Tải file mẫu</a> (cột có dấu (*) là bắt buộc).</li>
+        <li>Nhập dữ liệu vào file mẫu (chọn ô để xem hướng dẫn), lưu lại.</li>
+        <li>Chọn tệp rồi bấm <b>Đọc tệp</b>. Các dòng hợp lệ được thêm vào lưới chi tiết của phiếu.</li>
+    </ol>
+    <label class="enka-nut mh-chon-tep">@BieuTuongUtil.Ve("upload") Chọn tệp Excel
+        <input type="file" accept=".xlsx,.xls" data-knk-tep hidden /></label>
+    <span class="mh-goi-y-nho" data-knk-ten-tep>Chưa chọn tệp.</span>
+    <label class="kho-nk-thay"><input type="checkbox" data-knk-thay /> Thay toàn bộ các dòng đang có trong phiếu</label>
+    <ul class="kho-nk-loi" data-knk-loi hidden></ul>
+    <div class="kho-nk-chan">
+        <button type="button" class="enka-nut enka-nut-chinh" data-knk-doc>@BieuTuongUtil.Ve("check") Đọc tệp</button>
+        <button type="button" class="enka-nut" data-dong-popup="hop-nhap-khau-kho">Đóng</button>
+    </div>
+</form>

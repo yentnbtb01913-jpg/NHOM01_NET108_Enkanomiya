@@ -1,0 +1,59 @@
+@model ThietLapHeThongTrang
+@using QuanLyNhaHangMVC.Util.KhoHang
+@* Khối thiết lập Kho (thẻ Thiết lập hệ thống › Kho): kho mặc định, tự động xuất kho khi bán hàng (ngay sau thu tiền / tại các mốc giờ)
+   và cảnh báo khi xuất kho quá tồn. Kho ngầm định của từng nguyên vật liệu vẫn khai ở Danh mục › Nguyên vật liệu. *@
+@{
+    var tl = Model.ThietLap;
+    string Gt(string ma, string md) => tl.TryGetValue(ma, out var v) ? v : md;
+    var bat = Gt(XuatKhoBanHangUtil.TuDongXuat, "false") == "true";
+    var cach = Gt(XuatKhoBanHangUtil.CachXuat, XuatKhoBanHangUtil.CachNgay);
+    var moc = Gt(XuatKhoBanHangUtil.MocGio, "23:00");
+    var canhBao = Gt(XuatKhoBanHangUtil.CanhBaoQuaTon, "true") == "true";
+    var dsKhoChon = Model.DsKho.Where(x => !x.NgungTheoDoi || x.Id == Model.KhoMacDinhId).ToList();
+}
+<form asp-action="LuuThietLap" method="post" class="tlh-khoi tlh-khoi-kho" data-tlh-khoi data-tlh-khoi-kho novalidate
+      data-confirm="Lưu thiết lập Kho? Xuất kho tự động chỉ áp dụng cho hóa đơn thu tiền từ lúc lưu.">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="khoi" value="kho" />
+    <partial name="_KhoiDau" model='@("Kho")' />
+    <fieldset class="tlh-khoi-than" disabled data-tlh-khoi-truong>
+        <div class="tlh-ds-muc">
+            <div class="tlh-muc tlh-cap-0 kho-mac-dinh" data-tlh-muc="@QuanLyNhaHangMVC.Util.KhoUtil.KhoaKhoMacDinh">
+                <label class="tlh-muc-chon"><span>Kho mặc định</span>
+                    <select name="@QuanLyNhaHangMVC.Util.KhoUtil.KhoaKhoMacDinh" aria-label="Kho mặc định">
+                        @foreach (var k in dsKhoChon) { <option value="@k.Id" selected="@(k.Id == Model.KhoMacDinhId)">@k.Ma - @k.Ten</option> }
+                    </select>
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Phiếu nhập kho, xuất kho, phiếu nhập hàng tự điền kho này. Nguyên vật liệu chưa có kho ngầm định (Danh mục › Nguyên vật liệu) thì xuất từ kho này. Kho mặc định không xóa, không ngừng theo dõi được.">?</span></label>
+            </div>
+            <div class="tlh-muc tlh-cap-0" data-tlh-muc="@XuatKhoBanHangUtil.TuDongXuat">
+                <label class="tlh-muc-chon"><input type="checkbox" name="@XuatKhoBanHangUtil.TuDongXuat" value="true" @(bat ? "checked" : null) data-tlh-cha-cua="1" /><input type="hidden" name="@XuatKhoBanHangUtil.TuDongXuat" value="false" />
+                    <span>Tự động xuất kho khi bán hàng</span>
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Chỉ trừ kho các món đã có định lượng nguyên vật liệu, đồ uống đóng chai và mặt hàng khác. Món chưa có định lượng thì xuất tay ở Kho › Xuất kho › Chọn món đã bán.">?</span></label>
+                <div class="tlh-muc-con kho-tu-dong" data-tlh-con-cua="@XuatKhoBanHangUtil.TuDongXuat">
+                    <label class="tlh-muc-chon"><input type="radio" name="@XuatKhoBanHangUtil.CachXuat" value="@XuatKhoBanHangUtil.CachNgay" @(cach == XuatKhoBanHangUtil.CachNgay ? "checked" : null) data-kho-cach />
+                        <span>Xuất kho ngay sau khi thu tiền hóa đơn</span></label>
+                    <p class="kho-luu-y">(Lưu ý: Hạn chế sửa phiếu kho trong khung giờ bán hàng vì tính năng này có thể ảnh hưởng đến các dữ liệu kho.
+                        Hóa đơn nào chưa xuất kho được ngay sẽ được hệ thống tự xuất bù sau khoảng 1 phút.)</p>
+                    <label class="tlh-muc-chon"><input type="radio" name="@XuatKhoBanHangUtil.CachXuat" value="@XuatKhoBanHangUtil.CachTheoMoc" @(cach == XuatKhoBanHangUtil.CachTheoMoc ? "checked" : null) data-kho-cach />
+                        <span>Xuất kho tại thời điểm cụ thể trong ngày</span></label>
+                    @* Mốc giờ dạng thẻ: chọn trong danh sách, × để bỏ (ảnh CUKCUK: 20:00 ×, 23:55 ×). *@
+                    <div class="kho-moc-gio" data-kho-moc>
+                        <input type="hidden" name="@XuatKhoBanHangUtil.MocGio" value="@moc" data-kho-moc-gia-tri />
+                        <div class="tlh-the-nhap" data-kho-moc-khung>
+                            <select data-kho-moc-chon aria-label="Thêm mốc giờ xuất kho">
+                                <option value="">+ Thêm mốc giờ</option>
+                                @foreach (var g in XuatKhoBanHangUtil.CacMocGio) { <option value="@g">@g</option> }
+                            </select>
+                        </div>
+                    </div>
+                    <p class="kho-canh-bao">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("triangle-alert") Chương trình sẽ tự động xuất kho theo kho ngầm định của nguyên vật liệu (khai báo ở Danh mục › Nguyên vật liệu); nguyên vật liệu chưa có kho ngầm định xuất từ kho mặc định.</p>
+                </div>
+            </div>
+            <div class="tlh-muc tlh-cap-0" data-tlh-muc="@XuatKhoBanHangUtil.CanhBaoQuaTon">
+                <label class="tlh-muc-chon"><input type="checkbox" name="@XuatKhoBanHangUtil.CanhBaoQuaTon" value="true" @(canhBao ? "checked" : null) /><input type="hidden" name="@XuatKhoBanHangUtil.CanhBaoQuaTon" value="false" />
+                    <span>Cảnh báo khi xuất kho quá số lượng tồn</span>
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Bật: khi cất phiếu xuất kho hoặc chuyển kho làm vượt tồn của kho xuất, hệ thống liệt kê các dòng thiếu và hỏi Có/Không. Tắt: cất luôn không hỏi.">?</span></label>
+            </div>
+        </div>
+    </fieldset>
+</form>

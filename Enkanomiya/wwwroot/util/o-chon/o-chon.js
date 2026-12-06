@@ -9,8 +9,9 @@
        chuoi: x => x.ma,                         // nội dung ghi vào ô khi chọn
        khiChon: (x, tuRoi) => {},                // gọi khi chọn một dòng (tuRoi = tự chọn khi rời ô gõ đúng mã; nên kiểm tra trùng)
        khiKhongKhop: chu => {},                  // rời ô mà nội dung không khớp dòng nào (tùy chọn)
-       toiDa: 50                                 // số dòng gợi ý tối đa
-   }) → { mo(), dong() }
+       toiDa: 50,                                // số dòng gợi ý tối đa
+       moKhiBam: true                            // (tùy chọn) bấm vào ô thì mở bảng đầy đủ, tô dòng đang chọn (ô lọc kiểu CUKCUK)
+   }) → { mo(tatCa), dong() }
    ======================================================================== */
 (() => {
     'use strict';
@@ -53,14 +54,15 @@
             if (duoi < 220 && r.top > duoi) { h.style.top = ''; h.style.bottom = (window.innerHeight - r.top + 2) + 'px'; }
             else { h.style.bottom = ''; h.style.top = (r.bottom + 2) + 'px'; }
         }
-        function ve() {
-            const tk = o.value.trim();
+        function ve(tatCa) {
+            const tk = tatCa ? '' : o.value.trim();
             const nguon = cfg.layDs();
             ds = (tk ? nguon.filter(x => cfg.cot.some(c => khop(c.lay(x), tk))) : nguon).slice(0, toiDa);
             // Dòng có mã trùng đúng lên đầu.
             const dung = ds.findIndex(x => String(cfg.chuoi(x)).toLowerCase() === tk.toLowerCase());
             if (dung > 0) ds.unshift(ds.splice(dung, 1)[0]);
             viTri = ds.length ? 0 : -1;
+            if (tatCa) { const i = ds.findIndex(x => String(cfg.chuoi(x)).toLowerCase() === o.value.trim().toLowerCase()); if (i >= 0) viTri = i; }
             const h = layHop();
             h.innerHTML = `<table><thead><tr>${cfg.cot.map(c => `<th style="${c.rong ? `width:${c.rong}` : ''}">${esc(c.ten)}</th>`).join('')}</tr></thead><tbody>`
                 + (ds.length ? ds.map((x, i) => `<tr data-i="${i}" role="option">${cfg.cot.map(c => `<td>${esc(c.lay(x))}</td>`).join('')}</tr>`).join('')
@@ -75,10 +77,10 @@
             tr?.scrollIntoView({ block: 'nearest' });
         }
         const api = {
-            mo() {
+            mo(tatCa) {
                 if (o.disabled || o.readOnly) return;
                 if (dangMo && dangMo !== api) dangMo.dong();
-                dangMo = api; ve(); datViTri(); layHop().hidden = false; o.setAttribute('aria-expanded', 'true');
+                dangMo = api; ve(tatCa); datViTri(); layHop().hidden = false; o.setAttribute('aria-expanded', 'true');
             },
             dong() { if (dangMo === api) { layHop().hidden = true; dangMo = null; o.setAttribute('aria-expanded', 'false'); } },
             chon(i) {
@@ -93,6 +95,7 @@
         o.addEventListener('input', () => api.mo());
         o.addEventListener('focus', () => { if (cfg.moKhiFocus) api.mo(); });
         o.addEventListener('dblclick', () => api.mo());
+        if (cfg.moKhiBam) o.addEventListener('click', () => { if (dangMo === api) api.dong(); else { api.mo(true); o.select(); } });
         o.addEventListener('keydown', e => {
             const mo = dangMo === api;
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

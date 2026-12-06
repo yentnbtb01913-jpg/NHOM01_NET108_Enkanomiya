@@ -51,6 +51,7 @@
                 <svg class="enka-bieu-tuong-duong-dan" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
                 <strong>Hóa đơn</strong>
             </nav>
+            <partial name="~/Views/Shared/Util/MucCon/_TheMucCon.cshtml" model='(QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.BanHang, "hoa-don")' />
             <form method="get" asp-action="Index" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don hd-thanh-cong-cu" role="toolbar" aria-label="Nghiệp vụ hóa đơn" data-hd-loc>
                 <label class="hd-o-ngay"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" required /></label>
                 <label class="hd-o-ngay"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" required /></label>

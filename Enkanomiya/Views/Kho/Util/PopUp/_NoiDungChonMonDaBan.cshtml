@@ -1,0 +1,48 @@
+@using QuanLyNhaHangMVC.Util
+@* Chọn món đã bán (ảnh CUKCUK) – 2 bước: (1) Tổng hợp các món đã bán theo kỳ (hóa đơn đã thanh toán, chưa xuất kho), tích chọn;
+   (2) Tính toán nguyên vật liệu theo định lượng × số lượng. Đồng ý → đổ các dòng NVL vào lưới phiếu xuất kho bán hàng. *@
+<div class="kcm" data-kcm>
+    <ol class="kcm-buoc" aria-label="Các bước">
+        <li class="dang-chon" data-kcm-buoc="1"><span>1</span> Tổng hợp các món đã bán</li>
+        <li data-kcm-buoc="2"><span>2</span> Tính toán nguyên vật liệu</li>
+    </ol>
+    <div class="enka-popup-than kcm-than">
+        <div data-kcm-trang="1">
+            <form class="qt-loc kcm-loc" onsubmit="return false" aria-label="Kỳ món đã bán">
+                <select data-kcm-ky aria-label="Kỳ">
+                    <option value="HomNay" selected>Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+                    <option value="ThangNay">Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+                    <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+                </select>
+                <label>Từ ngày <input type="date" data-kcm-tu /></label>
+                <label>Đến ngày <input type="date" data-kcm-den /></label>
+                <button type="button" class="qt-nut" data-kcm-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+            </form>
+            <div class="kcm-luoi">
+                <table class="enka-bang">
+                    <thead><tr><th class="cot-x"><input type="checkbox" data-kcm-tat-ca aria-label="Chọn tất cả" /></th><th class="cot-ngay">Ngày</th><th>Món ăn</th><th>Đơn vị tính</th><th class="cot-tien">Số lượng</th></tr></thead>
+                    <tbody data-kcm-mon><tr><td colspan="5" class="qt-trong-nho">Chọn kỳ rồi bấm Lấy dữ liệu.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+        <div data-kcm-trang="2" hidden>
+            <div class="kcm-luoi">
+                <table class="enka-bang">
+                    <thead><tr><th class="cot-so-ct">Mã NVL</th><th>Nguyên vật liệu</th><th>Đơn vị tính</th><th class="cot-tien">Số lượng</th></tr></thead>
+                    <tbody data-kcm-nvl></tbody>
+                </table>
+            </div>
+            <p class="kcm-chu-y" data-kcm-chu-y hidden></p>
+        </div>
+        <p class="kcm-ghi-chu">@BieuTuongUtil.Ve("info") Chương trình sẽ căn cứ vào định lượng NVL cho từng món ăn đã bán để tính tổng số NVL đã dùng
+            (đồ uống đóng chai, mặt hàng khác trừ theo đúng số lượng bán). Chỉ lấy món của hóa đơn đã thanh toán và chưa xuất kho.</p>
+    </div>
+    <div class="kcm-chan">
+        <button type="button" class="enka-nut" data-mo-popup="hop-giup-kho">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <span class="kcm-gian"></span>
+        <button type="button" class="enka-nut" data-kcm-quay-lai hidden>@BieuTuongUtil.Ve("chevron-left") Quay lại</button>
+        <button type="button" class="enka-nut enka-nut-chinh" data-kcm-tiep>Tiếp theo @BieuTuongUtil.Ve("chevron-right")</button>
+        <button type="button" class="enka-nut enka-nut-chinh" data-kcm-dong-y hidden>@BieuTuongUtil.Ve("check") Đồng ý</button>
+        <button type="button" class="enka-nut" data-dong-popup="hop-chon-mon">@BieuTuongUtil.Ve("circle-x") Hủy bỏ</button>
+    </div>
+</div>

@@ -1,0 +1,19 @@
+/* ===========================================================================
+   ENKANOMIYA - Ô CHỮ DÀI THU GỌN TRONG LƯỚI (Yên chốt 05/12)
+   Cột chữ dài (Diễn giải, Lý do, Ghi chú...) chỉ hiện khoảng 12 ký tự rồi mờ dần để dòng lưới giữ 25px.
+   Ô bị cắt thì chữ xanh dương: bấm vào mở popup xem đầy đủ. Ô chữ ngắn vẫn chữ đen như thường.
+   Gắn vào ô bằng class "enka-o-gon" trên thẻ <td>; chỉ áp cho trang Quản lý.
+   ======================================================================== */
+/* Cột gọn theo khung chữ (12 ký tự + đệm 2 bên), phần rộng dư của lưới nhường cho cột khác. */
+.enka-vung-quan-ly .enka-bang td.enka-o-gon { min-width: 0; width: calc(12ch + 20px); }
+.enka-o-gon-chu { display: inline-block; max-width: 12ch; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+.enka-o-gon-chu.bi-cat {
+    color: #0972b8; cursor: pointer;
+    -webkit-mask-image: linear-gradient(to right, #000 55%, transparent);
+    mask-image: linear-gradient(to right, #000 55%, transparent);
+}
+.enka-o-gon-chu.bi-cat:hover, .enka-o-gon-chu.bi-cat:focus-visible { text-decoration: underline; outline: none; }
+
+/* Popup xem đầy đủ */
+.enka-o-gon-dong-phu { margin: 0 0 10px; color: #4a5c68; font-size: 13px; }
+.enka-o-gon-noi-dung { max-height: 55vh; overflow-y: auto; margin: 0; padding: 10px 12px; border: 1px solid var(--enka-vien, #d6dee3); background: #fbfcfd; color: #1f2d36; font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,0 +1,108 @@
+@using QuanLyNhaHangMVC.Util
+@* Popup Phiếu xuất kho / Phiếu chuyển kho kiểu CUKCUK (một form, phần riêng hiện theo loại phiếu):
+   thanh công cụ Trước/Sau · Thêm · Sửa · Cất▾ · Xóa · Hoãn · Nhập khẩu · Xuất khẩu · In · Giúp · Đóng;
+   phiếu xuất: loại (Xuất kho bán hàng / Hủy nguyên vật liệu + lý do hủy), nút Chọn món đã bán, đối tượng nhận;
+   phiếu chuyển: người vận chuyển; lưới chi tiết (Mã NVL chọn dạng bảng, kho chọn dạng bảng Mã | Tên, ĐVT, số lượng);
+   tài liệu đính kèm. Đơn giá xuất tự tính bình quân khi cất. *@
+<form data-khp-form novalidate data-canh-bao-thay-doi>
+    <div class="mh-thanh-cong-cu" role="toolbar" aria-label="Thao tác phiếu">
+        <button type="button" class="qt-nut" data-khp-truoc title="Phiếu trước">@BieuTuongUtil.Ve("chevron-left") Trước</button>
+        <button type="button" class="qt-nut" data-khp-sau title="Phiếu sau">Sau @BieuTuongUtil.Ve("chevron-right")</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-khp-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+        <button type="button" class="qt-nut" data-khp-sua>@BieuTuongUtil.Ve("pencil") Sửa</button>
+        <span class="mh-cat">
+            <button type="submit" class="qt-nut qt-nut-chinh" data-khp-cat data-nut-cat value="false">@BieuTuongUtil.Ve("save") Cất</button>
+            <details class="mh-cat-menu" data-khp-cat-menu>
+                <summary class="qt-nut" aria-label="Lựa chọn cất">@BieuTuongUtil.Ve("chevron-down", "nho")</summary>
+                <div class="qt-menu">
+                    <button type="submit" value="false">@BieuTuongUtil.Ve("save") Cất</button>
+                    <button type="submit" value="true">@BieuTuongUtil.Ve("save") Cất &amp; Thêm</button>
+                </div>
+            </details>
+        </span>
+        <button type="button" class="qt-nut" data-khp-xoa>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+        <button type="button" class="qt-nut" data-khp-hoan title="Bỏ các thay đổi chưa cất">@BieuTuongUtil.Ve("undo-2") Hoãn</button>
+        <span class="qt-vach" aria-hidden="true"></span>
+        <button type="button" class="qt-nut" data-khp-nhap-khau>@BieuTuongUtil.Ve("upload") Nhập khẩu</button>
+        <button type="button" class="qt-nut" data-khp-xuat-khau title="Tải chi tiết phiếu ra Excel">@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+        <button type="button" class="qt-nut" data-khp-in>@BieuTuongUtil.Ve("printer") In</button>
+        <button type="button" class="qt-nut" data-mo-popup="hop-giup-kho">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        <button type="button" class="qt-nut" data-dong-popup="hop-phieu-kho">@BieuTuongUtil.Ve("circle-x") Đóng</button>
+    </div>
+    <div class="enka-popup-than qtp-than mh-than">
+        @* Dòng đầu: tên phiếu + loại phiếu xuất (+ lý do hủy) + Chọn món đã bán (ảnh CUKCUK). *@
+        <div class="khp-dau">
+            <h3 data-khp-ten-phieu>Phiếu xuất kho</h3>
+            <select name="loaiChungTu" data-khp-chi-xuat aria-label="Loại phiếu xuất">
+                <option value="Xuất kho bán hàng">Xuất kho bán hàng</option>
+                <option value="Hủy nguyên vật liệu">Hủy nguyên vật liệu</option>
+            </select>
+            <select name="lyDo" data-khp-chi-huy aria-label="Lý do hủy nguyên vật liệu" hidden></select>
+            <button type="button" class="qt-nut" data-khp-chon-mon data-khp-chi-ban>@BieuTuongUtil.Ve("list-checks") Chọn món đã bán</button>
+            <span class="khp-nhan-tu-dong" data-khp-tu-dong hidden>Phiếu tự sinh khi bán hàng</span>
+        </div>
+
+        <div class="qtp-khung mh-khung">
+            <fieldset class="qtp-nhom">
+                <legend>Thông tin chung</legend>
+                <div class="qtp-luoi-truong">
+                    <label class="qtp-nhan" for="khp-doi-tuong" data-khp-chi-xuat><span data-khp-nhan-dt>Đối tượng nhận</span>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Gõ mã hoặc tên nhân viên / nhà cung cấp / khách hàng để chọn. Có thể bỏ trống.">?</span></label>
+                    <div class="qtp-o mh-ncc khp-doi-tuong" data-khp-chi-xuat>
+                        <input id="khp-doi-tuong" data-khp-dt-ma placeholder="Mã đối tượng" maxlength="40" />
+                        <input type="text" name="doiTuong" data-khp-dt-ten maxlength="200" aria-label="Tên đối tượng nhận" placeholder="Tên đối tượng (có thể gõ tự do)" />
+                    </div>
+                    <label class="qtp-nhan" for="khp-dia-chi" data-khp-chi-xuat>Địa chỉ</label>
+                    <div class="qtp-o" data-khp-chi-xuat><input id="khp-dia-chi" name="diaChi" maxlength="255" /></div>
+
+                    <label class="qtp-nhan" for="khp-van-chuyen" data-khp-chi-chuyen>Người vận chuyển
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Gõ mã hoặc tên nhân viên để chọn. Có thể bỏ trống.">?</span></label>
+                    <div class="qtp-o mh-ncc khp-doi-tuong" data-khp-chi-chuyen>
+                        <input id="khp-van-chuyen" data-khp-vc-ma placeholder="Mã nhân viên" maxlength="40" />
+                        <input type="text" readonly tabindex="-1" data-khp-vc-ten aria-label="Tên người vận chuyển" />
+                    </div>
+
+                    <label class="qtp-nhan" for="khp-dien-giai">Diễn giải</label>
+                    <div class="qtp-o"><input id="khp-dien-giai" name="dienGiai" maxlength="500" /></div>
+                    <label class="qtp-nhan" for="khp-tham-chieu">Tham chiếu</label>
+                    <div class="qtp-o"><input id="khp-tham-chieu" name="thamChieu" maxlength="100" placeholder="VD số biên bản hủy, số phiếu yêu cầu" /></div>
+                </div>
+            </fieldset>
+            <fieldset class="qtp-nhom">
+                <legend>Chứng từ</legend>
+                <div class="qtp-luoi-truong qtp-luoi-hep">
+                    <label class="qtp-nhan" for="khp-so"><span data-khp-nhan-so>Số phiếu xuất</span> <b class="enka-bat-buoc">(*)</b>
+                        <span class="enka-goi-y" tabindex="0" data-goi-y="Số theo Thiết lập hệ thống › Quy tắc đánh số (Phiếu xuất kho XK..., Phiếu chuyển kho CK...).">?</span></label>
+                    <div class="qtp-o"><input id="khp-so" name="soPhieu" maxlength="20" required /></div>
+                    <label class="qtp-nhan" for="khp-ngay"><span data-khp-nhan-ngay>Ngày xuất</span> <b class="enka-bat-buoc">(*)</b></label>
+                    <div class="qtp-o khp-ngay-gio"><input id="khp-ngay" name="ngay" type="date" required /><input name="gio" type="time" aria-label="Giờ" required /></div>
+                </div>
+                <p class="qtp-nguoi-lap" data-khp-nguoi-lap hidden></p>
+            </fieldset>
+        </div>
+
+        <fieldset class="qtp-nhom mh-tep">
+            <legend>Tài liệu đính kèm</legend>
+            <ul class="mh-ds-tep" data-khp-ds-tep></ul>
+            <label class="enka-nut mh-chon-tep" data-khp-chon-tep>@BieuTuongUtil.Ve("upload") Tải tệp...
+                <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-khp-tep hidden /></label>
+            <span class="mh-goi-y-nho" data-khp-goi-y-sua>Ảnh JPG, PNG, WEBP hoặc PDF; tối đa 5 tệp, mỗi tệp dưới 5 MB.</span>
+        </fieldset>
+
+        <div class="qtp-the"><span class="dang-chon">Chi tiết</span></div>
+        <div class="qtp-luoi mh-luoi khp-luoi">
+            <table>
+                <thead><tr data-khp-dau-luoi></tr></thead>
+                <tbody data-khp-dong></tbody>
+                <tfoot><tr data-khp-chan-luoi></tr></tfoot>
+            </table>
+        </div>
+        <div class="qtp-nut-dong">
+            <button type="button" class="enka-nut" data-khp-them-dong>@BieuTuongUtil.Ve("plus") Thêm dòng</button>
+            <button type="button" class="enka-nut" data-khp-xoa-dong disabled>@BieuTuongUtil.Ve("x") Xóa dòng</button>
+            <span class="mh-goi-y-nho" data-khp-goi-y-sua>Enter ở ô cuối của dòng cuối để thêm dòng mới. Đơn giá xuất tự tính bình quân khi cất.</span>
+        </div>
+        <p class="qtp-chu-y" data-khp-chu-y hidden></p>
+    </div>
+</form>

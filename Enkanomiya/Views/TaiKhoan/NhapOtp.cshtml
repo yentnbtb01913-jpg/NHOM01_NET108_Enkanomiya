@@ -1,6 +1,7 @@
 @using QuanLyNhaHangMVC.Util.HeThong
 @{ ViewData["Title"] = "Nhập mã OTP"; var biKhoa = ViewData["BiKhoa"] is true; }
 <link rel="stylesheet" href="~/css/dang-nhap.css" asp-append-version="true" />
+<partial name="_NenDangNhap" />
 @* Lab 5 – Bước 2: nhập mã OTP 6 số nhận qua email (hiệu lực vài phút, sai quá số lần thì khóa). *@
 <section class="enka-dang-nhap" aria-labelledby="otp-tieu-de">
     <partial name="_CotAnhDangNhap" />

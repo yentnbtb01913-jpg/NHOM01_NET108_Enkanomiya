@@ -1,0 +1,194 @@
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.PopUp
+@using QuanLyNhaHangMVC.Util.HeThong
+@{
+    ViewData["Title"] = "Kho";
+    var the = (string)ViewBag.The;
+}
+<link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/o-chon/o-chon.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/quy-tien.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/nguyen-vat-lieu.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/mua-hang.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/kho.css" asp-append-version="true" />
+
+@* Mục 3 – Kho (kiểu CUKCUK): một trang, thẻ Nhập kho · Xuất kho · Chuyển kho · Kiểm kê kho · Tổng hợp tồn kho · Tổng hợp xuất kho bán hàng.
+   Thẻ phiếu dùng chung một khung: thanh công cụ, lọc kỳ, lưới có hàng lọc theo cột + dòng tổng, phân trang, khung Chi tiết. *@
+<div class="enka-quan-ly qt mh kho" data-kho data-the="@the">
+    <div class="qt-dau kho-dau">
+        <h1>Kho</h1>
+        <button type="button" class="qt-nut kho-nut-tinh-gia" disabled title="Tính giá xuất kho: làm ở đợt sau (hiện đơn giá xuất được tự tính bình quân khi cất phiếu)">
+            @BieuTuongUtil.Ve("calculator") Tính giá xuất kho <i>(chưa áp dụng)</i></button>
+    </div>
+    <partial name="~/Views/Shared/Util/MucCon/_TheMucCon.cshtml" model='(CayMucUtil.Kho, the)' />
+
+    @* ---------- Thẻ phiếu (Nhập kho / Xuất kho / Chuyển kho) ---------- *@
+    <section class="kho-trang-phieu" data-kho-trang="phieu">
+        <div class="qt-cong-cu" role="toolbar" aria-label="Nghiệp vụ kho">
+            <button type="button" class="qt-nut qt-nut-chinh" data-kho-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+            <button type="button" class="qt-nut" data-kho-nhan-ban disabled>@BieuTuongUtil.Ve("layers") Nhân bản</button>
+            <button type="button" class="qt-nut" data-kho-xem disabled>@BieuTuongUtil.Ve("search") Xem</button>
+            <button type="button" class="qt-nut" data-kho-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+            <button type="button" class="qt-nut" data-kho-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+            <span class="qt-vach" aria-hidden="true"></span>
+            <button type="button" class="qt-nut" data-kho-in disabled>@BieuTuongUtil.Ve("printer") In</button>
+            <button type="button" class="qt-nut" data-kho-xuat>@BieuTuongUtil.Ve("file-down") Xuất khẩu</button>
+            <button type="button" class="qt-nut" data-kho-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+            <button type="button" class="qt-nut" data-mo-popup="hop-giup-kho">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            <span class="kho-goi-y-the" data-kho-goi-y-the></span>
+        </div>
+
+        <form class="qt-loc" onsubmit="return false" aria-label="Điều kiện lọc">
+            <select data-kho-ky aria-label="Kỳ">
+                <option value="HomNay">Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+                <option value="ThangNay" selected>Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+                <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+            </select>
+            <label>Từ ngày <input type="date" data-kho-tu /></label>
+            <label>Đến ngày <input type="date" data-kho-den /></label>
+            <button type="button" class="qt-nut" data-kho-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+        </form>
+
+        <div class="qt-luoi">
+            <table class="enka-bang" id="bang-kho">
+                <thead data-kho-dau></thead>
+                <tbody data-kho-than></tbody>
+                <tfoot data-kho-chan></tfoot>
+            </table>
+            <p class="qt-trong" data-kho-trong>Đang lấy dữ liệu...</p>
+        </div>
+        <footer data-kho-phan-trang></footer>
+        <section class="qt-chi-tiet" aria-label="Chi tiết phiếu" data-keo-chia>
+            <div class="qt-the-phu"><span class="dang-chon">Chi tiết</span></div>
+            <div class="qt-chi-tiet-luoi mh-chi-tiet-luoi">
+                <table class="enka-bang">
+                    <thead data-kho-ct-dau></thead>
+                    <tbody data-kho-ct></tbody>
+                    <tfoot data-kho-ct-chan></tfoot>
+                </table>
+            </div>
+        </section>
+    </section>
+
+    @* ---------- Thẻ Kiểm kê kho (wwwroot/js/kiem-ke-kho.js) ---------- *@
+    <section class="kho-trang-kiem-ke" data-kho-trang="kiem-ke" data-kk hidden>
+        <div class="qt-cong-cu" role="toolbar" aria-label="Kiểm kê kho">
+            <button type="button" class="qt-nut qt-nut-chinh" data-kk-them>@BieuTuongUtil.Ve("plus") Thêm</button>
+            <button type="button" class="qt-nut" data-kk-xem disabled>@BieuTuongUtil.Ve("search") Xem</button>
+            <button type="button" class="qt-nut" data-kk-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
+            <button type="button" class="qt-nut" data-kk-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+            <span class="qt-vach" aria-hidden="true"></span>
+            <button type="button" class="qt-nut" data-kk-in disabled>@BieuTuongUtil.Ve("printer") In</button>
+            <button type="button" class="qt-nut" data-kk-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
+            <button type="button" class="qt-nut" data-mo-popup="hop-giup-kho">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            <span class="kho-goi-y-the">Đếm thực tế rồi so với sổ sách; bấm Xử lý trong biên bản để tự sinh phiếu xuất / nhập kho chênh lệch.</span>
+        </div>
+        <form class="qt-loc" onsubmit="return false" aria-label="Điều kiện lọc kiểm kê">
+            <select data-kk-ky aria-label="Kỳ">
+                <option value="HomNay">Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+                <option value="ThangNay" selected>Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+                <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+            </select>
+            <label>Từ ngày <input type="date" data-kk-tu /></label>
+            <label>Đến ngày <input type="date" data-kk-den /></label>
+            <button type="button" class="qt-nut" data-kk-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+        </form>
+        <div class="qt-luoi">
+            <table class="enka-bang" id="bang-kiem-ke">
+                <thead>
+                    <tr><th class="cot-ngay">Ngày</th><th class="cot-so-ct">Số phiếu KK</th><th>Kiểm kê kho</th><th class="cot-ly-do">Diễn giải</th><th>Trạng thái</th></tr>
+                    <tr class="enka-hang-loc">
+                        <th><input type="date" data-kk-loc="ngay" aria-label="Lọc ngày" /></th>
+                        <th><input type="search" data-kk-loc="so" aria-label="Lọc số phiếu" /></th>
+                        <th><select data-kk-loc="kho" aria-label="Lọc kho"><option value="">Tất cả</option></select></th>
+                        <th><input type="search" data-kk-loc="mucDich" aria-label="Lọc diễn giải" /></th>
+                        <th><select data-kk-loc="trangThai" aria-label="Lọc trạng thái"><option value="">Tất cả</option><option>Chưa xử lý</option><option>Đã xử lý</option><option>Không có chênh lệch</option></select></th>
+                    </tr>
+                </thead>
+                <tbody data-kk-than></tbody>
+                <tfoot><tr class="qt-dong-tong"><td colspan="5" data-kk-dem></td></tr></tfoot>
+            </table>
+            <p class="qt-trong" data-kk-trong>Đang lấy dữ liệu...</p>
+        </div>
+        <footer data-kk-phan-trang></footer>
+        <section class="qt-chi-tiet" aria-label="Chi tiết kiểm kê" data-keo-chia>
+            <div class="qt-the-phu"><span class="dang-chon">Chi tiết</span></div>
+            <div class="qt-chi-tiet-luoi mh-chi-tiet-luoi">
+                <table class="enka-bang kk-bang-ct">
+                    <thead>
+                        <tr><th rowspan="2">Mã NVL</th><th rowspan="2">Nguyên vật liệu</th><th rowspan="2">Nhóm nguyên vật liệu</th><th rowspan="2">Đơn vị tính</th>
+                            <th colspan="3">Số lượng</th><th colspan="3">Giá trị</th><th rowspan="2">Nguyên nhân</th><th rowspan="2">Xử lý</th></tr>
+                        <tr><th class="cot-tien">Theo sổ</th><th class="cot-tien">Kiểm kê</th><th class="cot-tien">Chênh lệch</th><th class="cot-tien">Theo sổ</th><th class="cot-tien">Kiểm kê</th><th class="cot-tien">Chênh lệch</th></tr>
+                    </thead>
+                    <tbody data-kk-ct></tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+
+    @* ---------- Thẻ Tổng hợp tồn kho (wwwroot/js/ton-kho.js): nhập – xuất – tồn theo kỳ / kho; bấm tên NVL xem chi tiết ---------- *@
+    <section class="kho-trang-ton" data-kho-trang="ton-kho" data-tk hidden>
+        @* Như CukCuk (Yên chốt 06/12): dòng 1 = Kỳ, Từ ngày, Đến ngày, Giúp (góc phải); dòng 2 = Kho, Nhóm NVL, ĐVT, NVL, Lấy dữ liệu.
+           Không có In / Xuất khẩu / Nạp / Tính cả chuyển kho / Chỉ hiện tồn âm (CukCuk không có). Bấm "Xem chi tiết" để xem nhập – xuất – tồn của NVL. *@
+        <form class="qt-loc tk-loc" onsubmit="return false" aria-label="Điều kiện lọc tổng hợp tồn kho">
+            <select data-tk-ky aria-label="Kỳ">
+                <option value="HomNay">Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+                <option value="ThangNay" selected>Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+                <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+            </select>
+            <label>Từ ngày <input type="date" data-tk-tu /></label>
+            <label>Đến ngày <input type="date" data-tk-den /></label>
+            <button type="button" class="qt-nut tk-giup" data-mo-popup="hop-giup-kho">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+            <span class="tk-xuong-dong" aria-hidden="true"></span>
+            <label>Kho <input type="text" class="tk-kho" data-tk-kho aria-label="Kho" value="--Tất cả--" /></label>
+            <label>Nhóm NVL <select data-tk-loc="nhom" aria-label="Nhóm NVL"><option value="">--Tất cả--</option></select></label>
+            <label>ĐVT <select data-tk-loc="donVi" aria-label="Đơn vị tính"><option value="">--Tất cả--</option></select></label>
+            <label>NVL <input type="search" class="tk-nvl" data-tk-loc="ten" aria-label="Tìm nguyên vật liệu" placeholder="Nhập tên NVL cần tìm" /></label>
+            <button type="button" class="qt-nut" data-tk-lay>@BieuTuongUtil.Ve("search") Lấy dữ liệu</button>
+        </form>
+        <div class="qt-luoi">
+            <table class="enka-bang tk-bang" id="bang-ton-kho">
+                <thead>
+                    <tr><th class="tk-xem"></th><th class="tk-c-ten">Nguyên vật liệu <span class="tk-sap-xep" aria-label="Sắp xếp tăng dần">↑</span></th><th>Nhóm nguyên vật liệu</th><th class="tk-c-dvt">Đơn vị tính</th>
+                        <th class="cot-tien">SL tồn</th><th class="cot-tien">Tồn đầu kỳ</th><th class="cot-tien">SL nhập</th><th class="cot-tien">SL xuất</th></tr>
+                </thead>
+                <tbody data-tk-than></tbody>
+            </table>
+            <p class="qt-trong" data-tk-trong>Bấm Lấy dữ liệu để xem báo cáo.</p>
+        </div>
+        <footer data-tk-phan-trang></footer>
+    </section>
+</div>
+@Html.AntiForgeryToken()
+<script type="application/json" id="du-lieu-kho">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dm = ViewBag.DanhMuc, soTepToiDa = QuanLyNhaHangMVC.Util.MuaHang.NhapHangUtil.SoTepToiDa }))</script>
+<div id="lop-tai-du-lieu" class="enka-lop-tai-du-lieu" hidden aria-live="assertive" aria-busy="true">
+    <div class="enka-hop-dang-tai"><span class="enka-vong-dang-tai" aria-hidden="true"></span><span data-noi-dung-dang-tai>Đang lấy dữ liệu...</span></div>
+</div>
+@{
+    var cauHinhPhieu = new PopUpCauHinh { Id = "hop-phieu-kho", TieuDe = "Phiếu xuất kho", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungPhieuKho.cshtml", LopCuaSo = "mh-cua-so kho-cua-so", HoiCatKhiDong = true };
+    var cauHinhChonMon = new PopUpCauHinh { Id = "hop-chon-mon", TieuDe = "Chọn món đã bán", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungChonMonDaBan.cshtml", LopCuaSo = "kho-cua-so-chon-mon" };
+    var cauHinhNhapKhau = new PopUpCauHinh { Id = "hop-nhap-khau-kho", TieuDe = "Nhập khẩu chi tiết phiếu", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungNhapKhauKho.cshtml", LopCuaSo = "nho" };
+    var cauHinhChonKhoKk = new PopUpCauHinh { Id = "hop-kk-chon-kho", TieuDe = "Kiểm kê kho", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungChonKhoKiemKe.cshtml", LopCuaSo = "nho kk-cua-so-chon" };
+    var cauHinhKiemKe = new PopUpCauHinh { Id = "hop-kiem-ke", TieuDe = "Thêm kiểm kê kho", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungKiemKe.cshtml", LopCuaSo = "mh-cua-so kho-cua-so kk-cua-so", HoiCatKhiDong = true };
+    var cauHinhCtTon = new PopUpCauHinh { Id = "hop-ct-ton", TieuDe = "Chi tiết nhập xuất tồn", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungChiTietTonKho.cshtml", LopCuaSo = "tk-cua-so" };
+    var cauHinhGiup = new PopUpCauHinh { Id = "hop-giup-kho", TieuDe = "Hướng dẫn Kho", DuongDanNoiDung = "~/Views/Kho/Util/PopUp/_NoiDungGiupKho.cshtml", LopCuaSo = "nho" };
+}
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhPhieu" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhChonMon" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhNhapKhau" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhChonKhoKk" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhKiemKe" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhCtTon" />
+<partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhGiup" />
+
+@section Scripts {
+    <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/util/o-chon/o-chon.js" asp-append-version="true"></script>
+    <script src="~/js/kho.js" asp-append-version="true"></script>
+    <script src="~/js/kiem-ke-kho.js" asp-append-version="true"></script>
+    <script src="~/js/ton-kho.js" asp-append-version="true"></script>
+}

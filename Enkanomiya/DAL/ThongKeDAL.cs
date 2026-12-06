@@ -9,10 +9,11 @@ namespace QuanLyNhaHangMVC.DAL;
 public static class ThongKeDAL
 {
     // Top món bán chạy theo tổng số lượng trong khoảng ngày (soMon = null: lấy tất cả, dùng cho bảng báo cáo).
-    public static List<MonBanChay> LayMonBanChay(DateTime tuNgay, DateTime denNgay, int? soMon = 5)
+    // loaiMon = "Đồ uống": chỉ thức uống (báo cáo Thức uống bán chạy); null = mọi món.
+    public static List<MonBanChay> LayMonBanChay(DateTime tuNgay, DateTime denNgay, int? soMon = 5, string? loaiMon = null)
     {
-        var bang = DbUtil.QueryDataTable("EXEC dbo.sp_ThongKeMonBanChay @p1, @p2, @p3",
-            new List<object> { tuNgay.Date, denNgay.Date, soMon is int n ? n : DBNull.Value });
+        var bang = DbUtil.QueryDataTable("EXEC dbo.sp_ThongKeMonBanChay @p1, @p2, @p3, @p4",
+            new List<object> { tuNgay.Date, denNgay.Date, soMon is int n ? n : DBNull.Value, loaiMon is null ? DBNull.Value : loaiMon });
         return bang.Rows.Cast<DataRow>().Select(d => new MonBanChay
         {
             MonAnId = Convert.ToInt32(d["MonAnId"]),

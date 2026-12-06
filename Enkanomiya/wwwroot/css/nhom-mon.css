@@ -19,9 +19,9 @@
 #bang-nhom-mon tbody tr.enka-dong-duoc-chon td { background: #cfe8f5 !important; }
 #bang-nhom-mon tbody tr[hidden] { display: none; }
 #bang-nhom-mon tbody tr:focus-visible { outline: 2px solid #0972b8; outline-offset: -2px; }
-#bang-nhom-mon td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; height: auto; }
+#bang-nhom-mon td { vertical-align: middle; }
 .nm-khong-ket-qua td { padding: 24px !important; color: #7a8a93; text-align: center; }
-.nm-ghi-chu { color: #4a5c68; white-space: normal !important; min-width: 220px; line-height: 1.5 !important; }
+.nm-ghi-chu { color: #4a5c68; }
 
 /* ===== Popup Thêm/Sửa/Xem nhóm món (theo mẫu popup chuẩn của hệ thống) ===== */
 .enka-popup-cua-so.nm-cua-so { width: min(760px, 100%); }

@@ -22,15 +22,17 @@
 #bang-quy-dinh-giu-ban tbody tr.enka-dong-duoc-chon td { background: #cfe8f5 !important; }
 #bang-quy-dinh-giu-ban tbody tr[hidden] { display: none; }
 #bang-quy-dinh-giu-ban tbody tr:focus-visible { outline: 2px solid #0972b8; outline-offset: -2px; }
-#bang-quy-dinh-giu-ban td { vertical-align: middle; padding-top: 6px; padding-bottom: 6px; height: auto; }
+#bang-quy-dinh-giu-ban td { vertical-align: middle; }
 .cnnv-khong-ket-qua td { padding: 24px !important; color: #7a8a93; text-align: center; }
-.cnnv-nhan { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 9px; background: #e6f2f8; color: #0a6ea8; font-size: 11px; font-weight: 600; vertical-align: 1px; }
-.cnnv-khung { display: block; line-height: 1.7; white-space: nowrap; }
+.cnnv-nhan { display: inline-block; margin-left: 8px; padding: 0 7px; line-height: 17px; border-radius: 9px; background: #e6f2f8; color: #0a6ea8; font-size: 11px; font-weight: 600; vertical-align: middle; }
+/* Nhiều khung giờ nằm trên cùng một dòng, cách nhau bằng dấu ";" để dòng lưới giữ 25px. */
+.cnnv-khung { white-space: nowrap; }
+.cnnv-khung + .cnnv-khung::before { content: "; "; }
 .cnnv-mo { color: #7a8a93; font-style: italic; }
-.cnnv-trang-thai { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 11.5px; font-weight: 600; }
+.cnnv-trang-thai { display: inline-block; padding: 0 8px; line-height: 17px; vertical-align: middle; border-radius: 9px; font-size: 11.5px; font-weight: 600; }
 .cnnv-trang-thai.bat { background: #eaf7ef; color: #177a41; }
 .cnnv-trang-thai.tat { background: #eef0f2; color: #6b7a83; }
-.cnnv-ghi-chu { color: #4a5c68; white-space: normal !important; min-width: 220px; line-height: 1.5 !important; }
+.cnnv-ghi-chu { color: #4a5c68; }
 
 /* Vai trò chưa có thiết lập */
 .cnnv-chua-co { display: grid; justify-items: center; gap: 8px; margin: 60px auto; padding: 30px; max-width: 560px; text-align: center; color: #4a5c68; }
@@ -102,3 +104,13 @@
 .cnnv-chon-thu label { display: inline-block; margin: 0; }
 /* Lưới khung giờ: màn hình hẹp thì cuộn ngang thay vì bóp nhỏ cột Thứ áp dụng. */
 #form-quy-dinh-giu-ban .enka-luoi-popup table { min-width: 560px; }
+
+/* Thẻ vai trò + Màn hình làm việc (Danh mục › Chức năng nhân viên › [vai trò]) */
+.cnnv .enka-the-muc-con { margin: 0 -1px; }
+.cnnv-man-hinh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; border-bottom: 1px solid #e3e8eb; background: #fafcfd; }
+.cnnv-man-hinh h2 { display: flex; align-items: center; gap: 6px; margin: 0; color: #294256; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.cnnv-man-hinh h2 .bt { width: 16px; height: 16px; color: #0972b8; }
+.cnnv-ds-man-hinh { display: flex; flex-wrap: wrap; gap: 6px; }
+.cnnv-ds-man-hinh a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #b9d3e4; border-radius: 4px; background: #fff; color: #0972b8; font-size: 13px; text-decoration: none; }
+.cnnv-ds-man-hinh a:hover { background: #eaf4fb; border-color: #0972b8; }
+.cnnv-ds-man-hinh a .bt { width: 13px; height: 13px; opacity: .75; }

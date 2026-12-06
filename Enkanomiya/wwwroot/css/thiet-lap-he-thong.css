@@ -181,3 +181,19 @@ fieldset[disabled] .tlh-the-nhap { background: #f7f9fa; }
 .tlh-o-ttc > input[type=number] { max-width: 110px; }
 .tlh-gui-thu { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -6px 0 16px; padding: 10px 16px; border: 1px solid #dfe5e8; border-top: 0; background: #fbfcfd; }
 .tlh-gui-thu input { width: min(320px, 100%); min-height: 28px; padding: 3px 8px; border: 1px solid #b9c4cb; border-radius: 2px; font: inherit; font-size: 13px; }
+
+/* Khối Kho (Mua hàng/Bán hàng): xuất kho tự động – lưu ý, mốc giờ dạng thẻ, cảnh báo kho ngầm định. */
+.tlh-khoi-kho .kho-tu-dong { padding-left: 24px; }
+.tlh-khoi-kho .kho-luu-y { margin: -2px 0 4px 24px; color: #6b7b84; font-size: 12.5px; font-style: italic; line-height: 1.5; }
+.tlh-khoi-kho .kho-moc-gio { margin: 0 0 4px 24px; max-width: 420px; }
+.tlh-khoi-kho .kho-moc-gio.tlh-mo { opacity: .55; }
+.tlh-khoi-kho .kho-moc-gio select { height: 24px; min-height: 0; padding: 0 4px; border: 0; background: transparent; font: inherit; font-size: 13px; color: #0972b8; cursor: pointer; }
+.tlh-khoi-kho .kho-canh-bao { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0 0; color: #5a4a00; font-size: 12.5px; font-style: italic; }
+.tlh-khoi-kho .kho-canh-bao .bt { width: 15px; height: 15px; flex: 0 0 auto; color: #e0a100; margin-top: 1px; }
+
+/* Thẻ Kho: lưới danh sách kho (cao theo màn hình) + khối thiết lập Kho bên dưới */
+.tlh-kho { overflow: auto; }
+.tlh-kho-luoi { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 230px; }
+.tlh-kho-luoi .nvl-vung-bang { flex: 1 1 auto; min-height: 0; }
+.tlh-kho-thiet-lap { flex: 0 0 auto; padding: 10px 0 16px; }
+.tlh-kho .kho-mac-dinh select { width: 260px; height: 24px; min-height: 0; padding: 0 6px; font-size: 13px; }

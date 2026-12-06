@@ -31,36 +31,6 @@ public class KhachController(NhaHangDbContext db, IWebHostEnvironment moiTruongW
         return View(thucDon);
     }
 
-    // Tạo hội thoại mới, mã bí mật đủ khó đoán để khách truy cập lại.
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> BatDauHoiThoai(string hoTen, string dienThoai, string? email, string noiDung)
-    {
-        hoTen = KiemTraUtil.ChuanHoa(hoTen, 100);
-        dienThoai = KiemTraUtil.ChuanHoa(dienThoai, 25);
-        email = KiemTraUtil.ChuanHoa(email, 100);
-        noiDung = KiemTraUtil.ChuanHoa(noiDung, 2000);
-        if (hoTen.Length < 2 || !KiemTraUtil.DienThoaiHopLe(dienThoai) ||
-            noiDung.Length < 2 || noiDung.Length > 2000 || !KiemTraUtil.EmailHopLe(email))
-        {
-            this.BaoLoi("Vui lòng điền tên, số điện thoại và nội dung tin nhắn hợp lệ.");
-            return RedirectToAction(nameof(Index));
-        }
-        var hoiThoai = new HoiThoai
-        {
-            MaTraCuu = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
-            TenKhach = hoTen, DienThoai = dienThoai, Email = email,
-            TrangThai = "Mới", TaoLuc = DateTime.Now, CapNhatLuc = DateTime.Now
-        };
-        hoiThoai.TinNhans.Add(new TinNhan
-        {
-            NoiDung = noiDung, VaiTroNguoiGui = "KhachHang", TaoLuc = DateTime.Now
-        });
-        db.HoiThoais.Add(hoiThoai);
-        await db.SaveChangesAsync();
-        this.ThanhCong("Tin nhắn đã được gửi đến Lễ tân. Bạn có thể tiếp tục hội thoại tại trang này.");
-        return RedirectToAction(nameof(HoiThoai), new { ma = hoiThoai.MaTraCuu });
-    }
-
     // Hiển thị trang "Về chúng tôi"; chỉ đọc cấu hình nhà hàng để in địa chỉ, giờ mở cửa, liên hệ ở chân trang.
     [HttpGet]
     public async Task<IActionResult> VeChungToi()
@@ -122,37 +92,5 @@ public class KhachController(NhaHangDbContext db, IWebHostEnvironment moiTruongW
         await db.SaveChangesAsync();
         this.ThanhCong("Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên hệ xác nhận trong thời gian sớm nhất.");
         return RedirectToAction(nameof(DatCho));
-    }
-
-    // Mã tra cứu thay cho ID liên tiếp để hạn chế việc đọc hội thoại của người khác.
-    [HttpGet]
-    public async Task<IActionResult> HoiThoai(string ma)
-    {
-        if (string.IsNullOrWhiteSpace(ma) || ma.Length != 64) return NotFound();
-        var hoiThoai = await db.HoiThoais.Include(x => x.TinNhans)
-            .FirstOrDefaultAsync(x => x.MaTraCuu == ma);
-        if (hoiThoai == null) return NotFound();
-        return View(hoiThoai);
-    }
-
-    // Khách có thể gửi tiếp tin trong hội thoại đã tạo; lưu toàn bộ lịch sử.
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> GuiTinNhan(string ma, string noiDung)
-    {
-        if (string.IsNullOrWhiteSpace(ma) || ma.Length != 64) return NotFound();
-        var hoiThoai = await db.HoiThoais.FirstOrDefaultAsync(x => x.MaTraCuu == ma);
-        if (hoiThoai == null) return NotFound();
-        noiDung = KiemTraUtil.ChuanHoa(noiDung, 2000);
-        if (noiDung.Length == 0)
-        {
-            this.BaoLoi("Nội dung tin nhắn không được để trống.");
-            return RedirectToAction(nameof(HoiThoai), new { ma });
-        }
-        db.TinNhans.Add(new TinNhan { HoiThoaiId = hoiThoai.Id, VaiTroNguoiGui = "KhachHang", NoiDung = noiDung });
-        hoiThoai.TrangThai = "Mới";
-        hoiThoai.CapNhatLuc = DateTime.Now;
-        await db.SaveChangesAsync();
-        this.ThanhCong("Đã gửi tin nhắn mới đến Lễ tân.");
-        return RedirectToAction(nameof(HoiThoai), new { ma });
     }
 }

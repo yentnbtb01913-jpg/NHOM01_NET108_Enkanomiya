@@ -1,15 +1,16 @@
 /* ===========================================================================
-   ENKANOMIYA - TÀI KHOẢN › ĐỔI MẬT KHẨU (Lab 5)
+   ENKANOMIYA - TÀI KHOẢN › POPUP ĐỔI MẬT KHẨU (Lab 5, Yên chốt 05/12)
+   Nhân viên đổi mật khẩu bằng popup ở menu tài khoản; không còn trang riêng.
    ======================================================================== */
-.enka-quan-ly.tk-doi-mat-khau { padding: 12px 18px; }
-.enka-quan-ly.tk-doi-mat-khau .enka-duong-dan { max-width: 480px; }
-.enka-quan-ly.tk-doi-mat-khau .panel.tk-khung { max-width: 480px; padding: 22px 24px; margin: 10px 0 0; background: #fff; border: 1px solid #dfe5e8; border-radius: 6px; box-shadow: 0 2px 8px rgba(20, 50, 70, .06); }
-.tk-khung h1 { margin: 0 0 12px; font-size: 20px; color: #1f2d36; }
-.tk-khung form { display: grid; gap: 6px; }
-.tk-khung label { margin-top: 6px; font-weight: 600; color: #34444f; font-size: 14px; }
-.tk-khung input[type=password], .tk-khung input[type=text] { min-height: 36px; padding: 6px 10px; border: 1px solid #b9c4cb; border-radius: 3px; font: inherit; }
-.tk-canh-bao { margin: 0 0 12px; padding: 10px 12px; border-left: 4px solid #e0a106; background: #fff7e0; color: #5c4400; font-size: 14px; line-height: 1.5; }
-.tk-goi-y { margin: 0; color: #647983; font-size: 12.5px; }
-.tk-hien { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-weight: 400 !important; }
-.tk-hien input { width: 16px; height: 16px; margin: 0; }
-.tk-nut { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.tk-cua-so-doi-mk { width: min(420px, calc(100vw - 32px)); }
+.tk-than { display: grid; gap: 6px; padding: 16px 20px; }
+.tk-than label { margin-top: 4px; font-weight: 600; color: #34444f; font-size: 13px; }
+.tk-than label:not(.tk-hien) { display: block; }
+.tk-than .enka-bat-buoc { margin-left: 3px; color: #d0021b; font-weight: 400; }
+.tk-than input[type=password], .tk-than input[type=text] { min-height: 32px; padding: 4px 10px; border: 1px solid #b9c4cb; border-radius: 3px; font: inherit; font-size: 13px; }
+.tk-than input.co-loi { border-color: #d43c3c; box-shadow: 0 0 0 2px rgba(212, 60, 60, .15); }
+.tk-goi-y { margin: 0; color: #647983; font-size: 12px; }
+.tk-hien { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 6px; margin-top: 6px; font-weight: 400 !important; }
+.tk-hien input { width: 14px; height: 14px; min-height: 0; margin: 0; }
+/* Mục "Đổi mật khẩu" trong menu tài khoản là nút mở popup. */
+button.account-doi-mat-khau { width: 100%; font: inherit; cursor: pointer; }

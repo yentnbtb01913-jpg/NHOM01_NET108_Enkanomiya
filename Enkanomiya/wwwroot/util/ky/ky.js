@@ -1,7 +1,8 @@
 /* ===========================================================================
    ENKANOMIYA - UTIL › KỲ BÁO CÁO (dùng chung)
    EnkaKy.tinh('ThangNay') → [ngàyĐầu, ngàyCuối] (Date). Mã kỳ: HomNay, HomQua, TuanNay, TuanTruoc, ThangNay, ThangTruoc,
-   QuyNay, QuyTruoc, SauThangTruoc, NamNay, NamTruoc. "Khac" (tự chọn) trả về null. Tuần bắt đầu từ thứ hai.
+   QuyNay, QuyTruoc, SauThangTruoc, NamNay, NamTruoc, Thang1 … Thang12 (tháng của năm nay, dùng ở Báo cáo).
+   "Khac" / "TuChon" (tự chọn) trả về null. Tuần bắt đầu từ thứ hai. Máy chủ tính giống hệt: Util/BaoCao/KyBaoCaoUtil.cs.
    EnkaKy.iso(date) → "yyyy-MM-dd".
    ======================================================================== */
 (() => {
@@ -25,7 +26,10 @@
             case 'SauThangTruoc': return [d(y, m - 6, 1), d(y, m, 0)];
             case 'NamNay': return [d(y, 0, 1), d(y, 11, 31)];
             case 'NamTruoc': return [d(y - 1, 0, 1), d(y - 1, 11, 31)];
-            default: return null;
+            default: {
+                const so = /^Thang(\d{1,2})$/.exec(ky || '');
+                return so && +so[1] >= 1 && +so[1] <= 12 ? [d(y, +so[1] - 1, 1), d(y, +so[1], 0)] : null;
+            }
         }
     }
     const iso = x => `${x.getFullYear()}-${hai(x.getMonth() + 1)}-${hai(x.getDate())}`;

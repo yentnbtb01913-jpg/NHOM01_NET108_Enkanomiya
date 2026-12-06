@@ -4,6 +4,8 @@
     var tenNguoiDung = User.Identity?.Name ?? "Khách hàng";
     var daDangNhap = User.Identity?.IsAuthenticated == true;
     var vaiTro = User.FindAll(ClaimTypes.Role).Select(x => x.Value).ToHashSet();
+    // Nhân viên (không phải Quản lý) tự đổi mật khẩu bằng popup; Quản lý đổi ở Danh mục › Nhân viên.
+    var coPopupDoiMatKhau = User.Identity?.IsAuthenticated == true && vaiTro.Count > 0 && !vaiTro.Contains("QuanLy");
     var tenController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var tenAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var laTrangKhach = tenController == "Khach";
@@ -19,21 +21,23 @@
         || (tenController == "LeTan" && laThuNganThuan));
     @* Xác định mục chính đang mở để cột điều hướng chỉ tô sáng đúng màn hình hiện tại. *@
     var laTongQuanQuanLy = tenController == "QuanLy" && tenAction == "Index";
-    var laBaoCaoQuanLy = tenController == "QuanLy" && (tenAction == "BaoCao" || tenAction == "TongHopBaoCao");
-    var loaiBaoCaoHienTai = tenAction == "BaoCao" ? (Context.Request.Query["loai"].ToString() is { Length: > 0 } lbc ? lbc : "DoanhThuThoiGian") : "";
+    var laBaoCaoQuanLy = (tenController == "QuanLy" && (tenAction == "BaoCao" || tenAction == "TongHopBaoCao")) || (tenController == "TongHopTonKho" && tenAction == "BaoCao");
+    var loaiBaoCaoHienTai = tenController == "QuanLy" && tenAction == "BaoCao" ? (Context.Request.Query["loai"].ToString() is { Length: > 0 } lbc ? lbc : "DoanhThuThoiGian") : "";
     var laKhoQuanLy = tenController == "QuanLyMoRong" && (tenAction == "NguyenLieu" || tenAction == "PhieuKho");
     var laThietLapQuanLy = tenController is "ThietLapHeThong" or "NhatKyTaiKhoan" or "SoDuBanDau" or "WebsiteKhach"
         || (tenController == "QuanLyMoRong" && (tenAction == "CauHinh" || tenAction == "NhatKy" || tenAction == "SoDo"));
     // Các trang thuộc bảng Danh mục (mở dạng bảng lớn chia nhóm như CUKCUK).
     var laChucNangNhanVien = tenController == "ChucNangNhanVien";
-    var vaiTroDangXem = ViewContext.HttpContext.Request.Query["vaiTro"].ToString();
-    if (laChucNangNhanVien && string.IsNullOrEmpty(vaiTroDangXem)) vaiTroDangXem = "LeTan";
     var laDanhMucQuanLy = laChucNangNhanVien || tenController == "NhanVien"
         || (tenController == "QuanLy" && (tenAction == "ThucDon" || tenAction == "NhanVien" || tenAction == "KhachHang"))
         || (tenController == "QuanLyMoRong" && tenAction == "NguyenLieu")
         || tenController is "NguyenVatLieu" or "DanhMucKho" or "KhachHang" or "NhaCungCap"
         || tenController == "NhanDienThucDon"
         || (tenController == "NhomMon" && vaiTro.Contains("QuanLy"));
+    // Fill full (Yên chốt 04/12): chỉ trang nội bộ của Quản lý trải hết vùng nội dung, không khung hẹp ở giữa.
+    // Màn hình nhân viên (kể cả khi Quản lý mở) và website khách giữ nguyên bố cục.
+    var laTrangQuanLy = vaiTro.Contains("QuanLy")
+        && tenController is not ("LeTan" or "PhucVu" or "Bep" or "ChayBan" or "ThuNgan" or "Khach");
     // Quỹ tiền: trang Quỹ tiền/Chi phí cũ và Tiền gửi › Đối chiếu.
     var laQuyTienQuanLy = tenController is "TienGui" or "QuyTien" || (tenController == "QuanLy" && tenAction == "QuyTien");
     var tenVaiTro = vaiTroChinh switch
@@ -57,6 +61,12 @@
     <link rel="stylesheet" href="~/css/giao-dien.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/enkanomiya.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/popup/popup.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/util/o-gon/o-gon.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/util/keo-chia/keo-chia.css" asp-append-version="true" />
+    @if (coPopupDoiMatKhau)
+    {
+        <link rel="stylesheet" href="~/css/tai-khoan.css" asp-append-version="true" />
+    }
     <link rel="stylesheet" href="~/util/danh-muc/danh-muc.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/bieu-tuong/bieu-tuong.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/util/thong-bao/thong-bao.css" asp-append-version="true" />
@@ -117,7 +127,10 @@
                         </summary>
                         <div class="account-panel">
                             <strong>@tenNguoiDung</strong><p class="muted">@tenVaiTro</p>
-                            <a class="account-doi-mat-khau" asp-controller="TaiKhoan" asp-action="DoiMatKhau">Đổi mật khẩu</a>
+                            @if (coPopupDoiMatKhau)
+                            {
+                                <button class="account-doi-mat-khau" type="button" data-mo-doi-mat-khau>Đổi mật khẩu</button>
+                            }
                             <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
                                 @Html.AntiForgeryToken()
                                 <button class="account-logout" type="submit">Đăng xuất</button>
@@ -175,7 +188,7 @@
                                     <ul>
                                         <li><a asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienMat" asp-route-tab="so-chi-tiet">Sổ chi tiết tiền mặt</a></li>
                                         <li><a asp-controller="QuyTien" asp-action="Index" asp-route-quy="TienGui" asp-route-tab="so-chi-tiet">Sổ chi tiết tiền gửi</a></li>
-                                        <li><a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Tổng hợp tồn kho</a></li>
+                                        <li><a class="@(tenController == "TongHopTonKho" ? "dang-xem" : "")" asp-controller="TongHopTonKho" asp-action="BaoCao">Tổng hợp tồn kho</a></li>
                                     </ul>
                                 </section>
                             </div>
@@ -198,19 +211,8 @@
                                     <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("users") KH, NCC, Nhân viên</h3>
                                     <ul>
                                         <li><a asp-controller="NhanVien" asp-action="Index">Nhân viên và phân quyền</a></li>
-                                        <li>
-                                            @* Bấm vào thì sổ xuống các vai trò; chọn vai trò để chỉnh quy định riêng của vai trò đó. *@
-                                            <details class="enka-muc-so-xuong" open="@laChucNangNhanVien">
-                                                <summary>Chức năng nhân viên</summary>
-                                                <ul>
-                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "LeTan" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a></li>
-                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "PhucVu" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="PhucVu">Phục vụ</a></li>
-                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "Bep" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="Bep">Bếp / Bar</a></li>
-                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "ChayBan" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="ChayBan">Chạy bàn</a></li>
-                                                    <li><a class="@(laChucNangNhanVien && vaiTroDangXem == "ThuNgan" ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index" asp-route-vaiTro="ThuNgan">Thu ngân</a></li>
-                                                </ul>
-                                            </details>
-                                        </li>
+                                        @* Một mục, bấm vào mở trang; mỗi vai trò là một thẻ ngang trong trang (CayMucUtil.ChucNangNhanVien). *@
+                                        <li><a class="@(laChucNangNhanVien ? "dang-xem" : "")" asp-controller="ChucNangNhanVien" asp-action="Index">Chức năng nhân viên</a></li>
                                         <li><a asp-controller="KhachHang" asp-action="Index">Khách hàng</a></li>
                                         <li><a asp-controller="DanhMucKho" asp-action="NhomKhachHang">Nhóm khách hàng</a></li>
                                         <li><a asp-controller="NhaCungCap" asp-action="Index">Nhà cung cấp</a></li>
@@ -220,10 +222,11 @@
                             </div>
                             <div class="enka-cot-danh-muc">
                                 <section class="enka-nhom-danh-muc">
-                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Nguyên vật liệu</h3>
+                                    @* Yên chốt 06/12: tên nhóm "Khai báo kho" để người mới biết đây là chỗ khai báo dữ liệu kho. *@
+                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Khai báo kho</h3>
                                     <ul>
                                         <li><a asp-controller="NguyenVatLieu" asp-action="Index">Nguyên vật liệu</a></li>
-                                        <li><a asp-controller="DanhMucKho" asp-action="NhomNguyenVatLieu">Nhóm nguyên vật liệu</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="NhomNguyenVatLieu">Nhóm NVL</a></li>
                                         <li><a asp-controller="DanhMucKho" asp-action="Kho">Kho</a></li>
                                         <li><a asp-controller="DanhMucKho" asp-action="DonViTinh">Đơn vị tính</a></li>
                                     </ul>
@@ -231,23 +234,13 @@
                             </div>
                         </div>
                     </details>
-                    <details class="enka-nhom-menu @(tenController == "HoaDon" ? "is-active" : "")">
-                        <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("store") Quản lý bán hàng</summary>
-                        <a class="@(tenController == "HoaDon" ? "dang-xem" : "")" asp-controller="HoaDon" asp-action="Index">Hóa đơn</a>
-                        <a asp-controller="QuanLy" asp-action="KhuyenMai">Khuyến mãi</a>
-                    </details>
-                    @* Mục 2 – Mua hàng (như CUKCUK): Nhập hàng, Trả nợ nhà cung cấp. *@
-                    <details class="enka-nhom-menu @(tenController == "MuaHang" ? "is-active" : "")">
-                        <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("shopping-cart") Mua hàng</summary>
-                        <a class="@(tenController == "MuaHang" && tenAction != "TraNo" ? "dang-xem" : "")" asp-controller="MuaHang" asp-action="Index">Nhập hàng</a>
-                        <a class="@(tenController == "MuaHang" && tenAction == "TraNo" ? "dang-xem" : "")" asp-controller="MuaHang" asp-action="TraNo">Trả nợ</a>
-                    </details>
-                    <details class="enka-nhom-menu @(laKhoQuanLy ? "is-active" : "")">
-                        <summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Kho</summary>
-                        <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Nhập">Nhập kho</a>
-                        <a asp-controller="QuanLyMoRong" asp-action="PhieuKho" asp-route-loai="Xuất">Xuất kho</a>
-                        <a asp-controller="QuanLyMoRong" asp-action="PhieuKho">Tổng hợp tồn kho</a>
-                    </details>
+                    @* Mục cha một trang (Yên chốt 04/12): bấm vào mở trang, mục con là thẻ ngang trong trang – khai báo ở Util/HeThong/CayMucUtil. *@
+                    @foreach (var mucCha in new[] { QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.BanHang, QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.MuaHang, QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.Kho })
+                    {
+                        var dau = mucCha.Con[0];
+                        var dangMoMuc = QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.DangMo(mucCha, tenController, tenAction) || (mucCha.Ma == "kho" && laKhoQuanLy);
+                        <a class="enka-muc-dieu-huong enka-muc-chinh @(dangMoMuc ? "is-active" : "")" asp-controller="@dau.Controller" asp-action="@dau.Action">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve(mucCha.BieuTuong) @mucCha.Ten</a>
+                    }
                     @* Quỹ tiền một mục (Tiền mặt / Tiền gửi chọn trong trang, như CUKCUK). Tiền chi chỉ ghi bằng Phiếu chi; xem tổng hợp ở Báo cáo › Chi phí theo mục. *@
                     <a class="enka-muc-dieu-huong enka-muc-chinh @(laQuyTienQuanLy ? "is-active" : "")" asp-controller="QuyTien" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("banknote") Quỹ tiền</a>
                     @* Thiết lập hệ thống mở thành bảng lớn giống CUKCUK: Nhập số dư ban đầu ở trên; cột Thiết lập nhà hàng và cột Khác. *@
@@ -279,25 +272,27 @@
                         </div>
                     </details>
                 }
-                @if (vaiTro.Contains("LeTan"))
+                @* Nhóm màn hình của nhân viên: tài khoản Quản lý mở tại Danh mục › Chức năng nhân viên › [vai trò]
+                   (Yên chốt 04/12), nên menu trái của Quản lý không hiện các nhóm này. Tài khoản nhân viên giữ nguyên. *@
+                @if (!vaiTro.Contains("QuanLy") && vaiTro.Contains("LeTan"))
                 {
-                    <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("book-open") Lễ tân</summary><a asp-controller="LeTan" asp-action="Index">Sổ đặt chỗ</a><a asp-controller="HoiThoai" asp-action="Index">Hội thoại khách hàng</a></details>
+                    <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("book-open") Lễ tân</summary><a asp-controller="LeTan" asp-action="Index">Sổ đặt chỗ</a></details>
                 }
-                @if (vaiTro.Contains("PhucVu"))
+                @if (!vaiTro.Contains("QuanLy") && vaiTro.Contains("PhucVu"))
                 {
                     <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("utensils") Phục vụ</summary><a asp-controller="PhucVu" asp-action="Index">Danh sách Order</a><a asp-controller="PhucVu" asp-action="SoDo">Sơ đồ bàn</a></details>
                 }
-                @if (vaiTro.Contains("Bep"))
+                @if (!vaiTro.Contains("QuanLy") && vaiTro.Contains("Bep"))
                 {
                     <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("chef-hat") Bếp / Bar</summary><a asp-controller="Bep" asp-action="Index">Danh sách chế biến</a></details>
                 }
-                @if (vaiTro.Contains("ThuNgan"))
+                @if (!vaiTro.Contains("QuanLy") && vaiTro.Contains("ThuNgan"))
                 {
                     <details open><summary>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("receipt") Thu ngân</summary><a asp-controller="ThuNgan" asp-action="SoDo">Sơ đồ</a><a asp-controller="ThuNgan" asp-action="Index">Danh sách Order</a><a asp-controller="ThuNgan" asp-action="HoaDons">Hóa đơn</a><a asp-controller="ThuNgan" asp-action="TienCoc">Tiền cọc đặt chỗ</a>@if (!vaiTro.Contains("QuanLy")) {<a asp-controller="TienGui" asp-action="Index">Đối chiếu tiền gửi</a>}<a asp-controller="ThuNgan" asp-action="CaLamViec">Mở / đóng ca</a></details>
                 }
                 <a class="enka-muc-dieu-huong enka-lien-ket-khach" asp-controller="Khach" asp-action="Index">@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("house") Website khách hàng</a>
             </aside>
-            <main class="main app-main enka-vung-noi-bo">
+            <main class="main app-main enka-vung-noi-bo @(laTrangQuanLy ? "enka-vung-quan-ly" : "")">
                 @* Thông báo hiển thị ở góc phải phía trên bằng Util thông báo dùng chung. *@
                 <partial name="~/Views/Shared/Util/ThongBao/_ThongBao.cshtml" />
                 @RenderBody()
@@ -315,6 +310,15 @@
     {
         <partial name="_ThanhTrangThaiPos" />
     }
+    @if (coPopupDoiMatKhau)
+    {
+        var cauHinhDoiMatKhau = new QuanLyNhaHangMVC.Util.PopUp.PopUpCauHinh
+        {
+            Id = "hop-doi-mat-khau", TieuDe = "Đổi mật khẩu", LopCuaSo = "tk-cua-so-doi-mk",
+            DuongDanNoiDung = "~/Views/TaiKhoan/Util/PopUp/_NoiDungDoiMatKhau.cshtml"
+        };
+        <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhDoiMatKhau" />
+    }
     else if (!daDangNhap && laTrangKhach)
     {
         @* Footer chỉ còn ở website khách; trang đăng nhập và trang nội bộ bỏ footer. *@
@@ -325,6 +329,13 @@
     <script src="~/js/giao-dien.js" asp-append-version="true"></script>
     <script src="~/js/util.js" asp-append-version="true"></script>
     <script src="~/util/popup/popup.js" asp-append-version="true"></script>
+    <script src="~/util/o-gon/o-gon.js" asp-append-version="true"></script>
+    <script src="~/util/keo-chia/keo-chia.js" asp-append-version="true"></script>
+    @if (coPopupDoiMatKhau)
+    {
+        <script src="~/js/quen-mat-khau.js" asp-append-version="true"></script>
+        <script src="~/js/doi-mat-khau.js" asp-append-version="true"></script>
+    }
     <script src="~/util/danh-muc/danh-muc.js" asp-append-version="true"></script>
     <script src="~/lib/ag-grid-community/ag-grid-community.min.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)

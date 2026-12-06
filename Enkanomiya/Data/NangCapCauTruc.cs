@@ -616,6 +616,12 @@ public static class NangCapCauTruc
             END
             """);
 
+        // Yên chốt 05/12: bỏ cơ chế ép đổi mật khẩu → xóa dấu "phải đổi mật khẩu" còn sót trên các tài khoản cũ.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH('dbo.NhanViens', 'PhaiDoiMatKhau') IS NOT NULL
+                EXEC(N'UPDATE dbo.NhanViens SET PhaiDoiMatKhau = 0 WHERE PhaiDoiMatKhau = 1');
+            """);
+
         // Ràng buộc dữ liệu cho cột mới, tạo một lần.
         await db.Database.ExecuteSqlRawAsync("""
             IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_DatChos_TienCocYeuCau')
@@ -727,6 +733,113 @@ public static class NangCapCauTruc
                 IF COL_LENGTH('dbo.ChiTietPhieuNhapHangs', 'GhiChu') IS NULL ALTER TABLE dbo.ChiTietPhieuNhapHangs ADD GhiChu NVARCHAR(250) NULL;
             END
             """);
+
+        // Mục 3 – Kho: phiếu xuất kho / chuyển kho kiểu CUKCUK (loại chứng từ, đối tượng, kho nhập của dòng chuyển kho...),
+        // tài liệu đính kèm phiếu kho và bảng hóa đơn đã xuất kho bán hàng. Chạy lại nhiều lần không lỗi.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.PhieuKhos', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('dbo.PhieuKhos', 'LoaiChungTu') IS NULL ALTER TABLE dbo.PhieuKhos ADD LoaiChungTu NVARCHAR(60) NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'DoiTuongLoai') IS NULL ALTER TABLE dbo.PhieuKhos ADD DoiTuongLoai NVARCHAR(20) NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'DoiTuongId') IS NULL ALTER TABLE dbo.PhieuKhos ADD DoiTuongId INT NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'DoiTuong') IS NULL ALTER TABLE dbo.PhieuKhos ADD DoiTuong NVARCHAR(200) NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'DiaChi') IS NULL ALTER TABLE dbo.PhieuKhos ADD DiaChi NVARCHAR(255) NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'ThamChieu') IS NULL ALTER TABLE dbo.PhieuKhos ADD ThamChieu NVARCHAR(100) NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'NguoiVanChuyenId') IS NULL ALTER TABLE dbo.PhieuKhos ADD NguoiVanChuyenId INT NULL;
+                IF COL_LENGTH('dbo.PhieuKhos', 'CapNhatLuc') IS NULL ALTER TABLE dbo.PhieuKhos ADD CapNhatLuc DATETIME2 NULL;
+                -- Thêm loại "Chuyển" vào ràng buộc loại phiếu.
+                IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_PhieuKho_Loai' AND definition NOT LIKE N'%Chuy%')
+                    ALTER TABLE dbo.PhieuKhos DROP CONSTRAINT CK_PhieuKho_Loai;
+                IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_PhieuKho_Loai')
+                    ALTER TABLE dbo.PhieuKhos ADD CONSTRAINT CK_PhieuKho_Loai CHECK ([Loai] IN (N'Nhập', N'Xuất', N'Chuyển'));
+            END
+            IF OBJECT_ID(N'dbo.ChiTietPhieuKhos', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('dbo.ChiTietPhieuKhos', 'KhoNhapId') IS NULL
+                    ALTER TABLE dbo.ChiTietPhieuKhos ADD KhoNhapId INT NULL CONSTRAINT FK_ChiTietPhieuKhos_Khos_KhoNhapId REFERENCES dbo.Khos (Id);
+                IF COL_LENGTH('dbo.ChiTietPhieuKhos', 'DonViNhap') IS NULL ALTER TABLE dbo.ChiTietPhieuKhos ADD DonViNhap NVARCHAR(30) NULL;
+                IF COL_LENGTH('dbo.ChiTietPhieuKhos', 'SoLuongNhap') IS NULL ALTER TABLE dbo.ChiTietPhieuKhos ADD SoLuongNhap DECIMAL(18,6) NULL;
+                IF COL_LENGTH('dbo.ChiTietPhieuKhos', 'HanSuDung') IS NULL ALTER TABLE dbo.ChiTietPhieuKhos ADD HanSuDung DATETIME2 NULL;
+                IF COL_LENGTH('dbo.ChiTietPhieuKhos', 'GhiChu') IS NULL ALTER TABLE dbo.ChiTietPhieuKhos ADD GhiChu NVARCHAR(250) NULL;
+                IF COL_LENGTH('dbo.ChiTietPhieuKhos', 'ThuTu') IS NULL ALTER TABLE dbo.ChiTietPhieuKhos ADD ThuTu INT NOT NULL CONSTRAINT DF_ChiTietPhieuKhos_ThuTu DEFAULT (0);
+            END
+            IF OBJECT_ID(N'dbo.TepPhieuKhos', N'U') IS NULL AND OBJECT_ID(N'dbo.PhieuKhos', N'U') IS NOT NULL
+                CREATE TABLE dbo.TepPhieuKhos (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    PhieuKhoId INT NOT NULL CONSTRAINT FK_TepPhieuKhos_PhieuKhos_PhieuKhoId REFERENCES dbo.PhieuKhos (Id) ON DELETE CASCADE,
+                    TenGoc NVARCHAR(200) NOT NULL,
+                    DuongDan NVARCHAR(300) NOT NULL,
+                    KichThuoc BIGINT NOT NULL,
+                    TaiLuc DATETIME2 NOT NULL);
+            IF OBJECT_ID(N'dbo.XuatKhoHoaDons', N'U') IS NULL AND OBJECT_ID(N'dbo.PhieuKhos', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.HoaDons', N'U') IS NOT NULL
+                CREATE TABLE dbo.XuatKhoHoaDons (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    HoaDonId INT NOT NULL CONSTRAINT FK_XuatKhoHoaDons_HoaDons_HoaDonId REFERENCES dbo.HoaDons (Id),
+                    ChiTietDonId INT NOT NULL CONSTRAINT FK_XuatKhoHoaDons_ChiTietDons_ChiTietDonId REFERENCES dbo.ChiTietDons (Id),
+                    PhieuKhoId INT NULL CONSTRAINT FK_XuatKhoHoaDons_PhieuKhos_PhieuKhoId REFERENCES dbo.PhieuKhos (Id) ON DELETE SET NULL,
+                    SoLuongMon INT NOT NULL CONSTRAINT DF_XuatKhoHoaDons_SoLuongMon DEFAULT (0),
+                    Luc DATETIME2 NOT NULL);
+            IF OBJECT_ID(N'dbo.XuatKhoHoaDons', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_XuatKhoHoaDons_ChiTietDonId')
+                CREATE UNIQUE INDEX IX_XuatKhoHoaDons_ChiTietDonId ON dbo.XuatKhoHoaDons (ChiTietDonId);
+            IF OBJECT_ID(N'dbo.XuatKhoHoaDons', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_XuatKhoHoaDons_HoaDonId')
+                CREATE INDEX IX_XuatKhoHoaDons_HoaDonId ON dbo.XuatKhoHoaDons (HoaDonId);
+            IF OBJECT_ID(N'dbo.PhieuKhos', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_PhieuKhos_Loai_Ngay')
+                CREATE INDEX IX_PhieuKhos_Loai_Ngay ON dbo.PhieuKhos (Loai, Ngay);
+            -- Kho › Kiểm kê kho: biên bản, dòng NVL, thành viên tham gia, tài liệu đính kèm.
+            IF OBJECT_ID(N'dbo.KiemKeKhos', N'U') IS NULL AND OBJECT_ID(N'dbo.Khos', N'U') IS NOT NULL
+                CREATE TABLE dbo.KiemKeKhos (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    SoPhieu NVARCHAR(50) NOT NULL,
+                    KhoId INT NOT NULL CONSTRAINT FK_KiemKeKhos_Khos_KhoId REFERENCES dbo.Khos (Id),
+                    DenNgay DATETIME2 NOT NULL,
+                    Ngay DATETIME2 NOT NULL,
+                    MucDich NVARCHAR(255) NULL,
+                    KetLuan NVARCHAR(1000) NULL,
+                    NguoiLapId INT NOT NULL,
+                    CapNhatLuc DATETIME2 NULL);
+            IF OBJECT_ID(N'dbo.KiemKeKhos', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_KiemKeKhos_SoPhieu')
+                CREATE UNIQUE INDEX IX_KiemKeKhos_SoPhieu ON dbo.KiemKeKhos (SoPhieu);
+            IF OBJECT_ID(N'dbo.ChiTietKiemKeKhos', N'U') IS NULL AND OBJECT_ID(N'dbo.KiemKeKhos', N'U') IS NOT NULL
+                CREATE TABLE dbo.ChiTietKiemKeKhos (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    KiemKeKhoId INT NOT NULL CONSTRAINT FK_ChiTietKiemKeKhos_KiemKeKhos_KiemKeKhoId REFERENCES dbo.KiemKeKhos (Id) ON DELETE CASCADE,
+                    NguyenVatLieuId INT NOT NULL CONSTRAINT FK_ChiTietKiemKeKhos_NguyenVatLieux_NguyenVatLieuId REFERENCES dbo.NguyenVatLieux (Id),
+                    TheoSo DECIMAL(18,6) NOT NULL,
+                    KiemKe DECIMAL(18,6) NOT NULL,
+                    DonGia DECIMAL(18,2) NOT NULL,
+                    NguyenNhan NVARCHAR(250) NULL,
+                    ThuTu INT NOT NULL CONSTRAINT DF_ChiTietKiemKeKhos_ThuTu DEFAULT (0));
+            IF OBJECT_ID(N'dbo.ThanhVienKiemKeKhos', N'U') IS NULL AND OBJECT_ID(N'dbo.KiemKeKhos', N'U') IS NOT NULL
+                CREATE TABLE dbo.ThanhVienKiemKeKhos (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    KiemKeKhoId INT NOT NULL CONSTRAINT FK_ThanhVienKiemKeKhos_KiemKeKhos_KiemKeKhoId REFERENCES dbo.KiemKeKhos (Id) ON DELETE CASCADE,
+                    NhanVienId INT NULL,
+                    HoTen NVARCHAR(100) NOT NULL,
+                    ChucDanh NVARCHAR(100) NULL,
+                    DaiDien NVARCHAR(150) NULL,
+                    ThuTu INT NOT NULL CONSTRAINT DF_ThanhVienKiemKeKhos_ThuTu DEFAULT (0));
+            -- Quản lý bán hàng › Khuyến mại (kiểu danh mục CUKCUK): mã, thời gian áp dụng, ghi chú; gán mã KM + Id cho chương trình cũ.
+            IF OBJECT_ID(N'dbo.KhuyenMais', N'U') IS NOT NULL
+            BEGIN
+                IF COL_LENGTH('dbo.KhuyenMais', 'Ma') IS NULL ALTER TABLE dbo.KhuyenMais ADD Ma NVARCHAR(30) NULL;
+                IF COL_LENGTH('dbo.KhuyenMais', 'TuNgay') IS NULL ALTER TABLE dbo.KhuyenMais ADD TuNgay DATETIME2 NULL;
+                IF COL_LENGTH('dbo.KhuyenMais', 'DenNgay') IS NULL ALTER TABLE dbo.KhuyenMais ADD DenNgay DATETIME2 NULL;
+                IF COL_LENGTH('dbo.KhuyenMais', 'GhiChu') IS NULL ALTER TABLE dbo.KhuyenMais ADD GhiChu NVARCHAR(500) NULL;
+                IF COL_LENGTH('dbo.KhuyenMais', 'CapNhatLuc') IS NULL ALTER TABLE dbo.KhuyenMais ADD CapNhatLuc DATETIME2 NULL;
+            END
+            IF OBJECT_ID(N'dbo.KhuyenMais', N'U') IS NOT NULL AND COL_LENGTH('dbo.KhuyenMais', 'Ma') IS NOT NULL
+                EXEC(N'UPDATE dbo.KhuyenMais SET Ma = N''KM'' + RIGHT(N''000000'' + CAST(Id AS NVARCHAR(10)), 6) WHERE Ma IS NULL OR Ma = N''''');
+            IF OBJECT_ID(N'dbo.KhuyenMais', N'U') IS NOT NULL AND COL_LENGTH('dbo.KhuyenMais', 'Ma') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_KhuyenMais_Ma')
+                EXEC(N'CREATE UNIQUE INDEX IX_KhuyenMais_Ma ON dbo.KhuyenMais (Ma) WHERE Ma IS NOT NULL');
+            IF OBJECT_ID(N'dbo.TepKiemKeKhos', N'U') IS NULL AND OBJECT_ID(N'dbo.KiemKeKhos', N'U') IS NOT NULL
+                CREATE TABLE dbo.TepKiemKeKhos (
+                    Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+                    KiemKeKhoId INT NOT NULL CONSTRAINT FK_TepKiemKeKhos_KiemKeKhos_KiemKeKhoId REFERENCES dbo.KiemKeKhos (Id) ON DELETE CASCADE,
+                    TenGoc NVARCHAR(200) NOT NULL,
+                    DuongDan NVARCHAR(300) NOT NULL,
+                    KichThuoc BIGINT NOT NULL,
+                    TaiLuc DATETIME2 NOT NULL);
+            """);
     }
 
     // Lab 6 – Bài 2: hai stored procedure thống kê. CREATE OR ALTER nên chạy lại nhiều lần vẫn an toàn,
@@ -735,11 +848,13 @@ public static class NangCapCauTruc
     {
         // 5 (hoặc @SoMon) món bán chạy nhất: tính trên hóa đơn ĐÃ THANH TOÁN lập trong khoảng ngày, bỏ món đã hủy và phần trả lại,
         // sắp theo tổng số lượng giảm dần; kèm doanh thu từng món. @SoMon NULL hoặc <= 0 = lấy tất cả (dùng cho bảng báo cáo).
+        // @LoaiMon: N'Đồ uống' = chỉ thức uống (đề: "5 thức uống bán chạy"); NULL = mọi món.
         await db.Database.ExecuteSqlRawAsync("""
             CREATE OR ALTER PROCEDURE dbo.sp_ThongKeMonBanChay
                 @TuNgay DATE,
                 @DenNgay DATE,
-                @SoMon INT = 5
+                @SoMon INT = 5,
+                @LoaiMon NVARCHAR(50) = NULL
             AS
             BEGIN
                 SET NOCOUNT ON;
@@ -761,6 +876,7 @@ public static class NangCapCauTruc
                        SUM(ct.SoLuong * ct.DonGia) AS DoanhThu
                 FROM ChiTietDaBan ct
                 INNER JOIN dbo.MonAns m ON m.Id = ct.MonAnId
+                WHERE @LoaiMon IS NULL OR m.LoaiMon = @LoaiMon
                 GROUP BY m.Id, m.MaMon, m.Ten, m.Nhom, m.DonVi
                 HAVING SUM(ct.SoLuong) > 0
                 ORDER BY TongSoLuong DESC, DoanhThu DESC, m.Ten;

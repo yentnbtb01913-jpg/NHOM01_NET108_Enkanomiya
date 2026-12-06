@@ -97,10 +97,11 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     }
     // Báo cáo lấy số liệu từ chứng từ đã có. Chọn báo cáo ở menu Báo cáo (bảng lớn); tiền chi chỉ lấy từ Phiếu chi.
     public async Task<IActionResult> BaoCao(string loai = "DoanhThuThoiGian", DateTime? tuNgay = null,
-        DateTime? denNgay = null, string? ky = "ThangNay")
+        DateTime? denNgay = null, string? ky = null)
     {
         if (!BaoCaoUtil.HopLe(loai)) loai = "DoanhThuThoiGian";
-        var khoangNgay = ChuanHoaKhoangNgay(tuNgay, denNgay, ky);
+        // Kỳ giống CUKCUK (Hôm nay … Tháng 1 – Tháng 12, Tùy chọn) – xem KyBaoCaoUtil.
+        var khoangNgay = KyBaoCaoUtil.ChuanHoa(ky, tuNgay, denNgay);
         if (khoangNgay.Den < khoangNgay.Tu)
         {
             this.BaoLoi("Khoảng ngày không hợp lệ.");
@@ -114,17 +115,18 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         ViewBag.DenNgay = khoangNgay.Den;
         ViewBag.BangBaoCao = TaoBang(loai, duLieu, khoangNgay.Tu, khoangNgay.Den);
         ViewBag.TomTat = TomTatBaoCao(loai, duLieu);
-        ViewBag.BieuDo = TaoBieuDo(loai, khoangNgay.Tu, khoangNgay.Den);
+        // Kỳ có ngày tương lai (VD Tháng này tính đến cuối tháng): biểu đồ chỉ vẽ tới hôm nay để đường không rơi về 0.
+        ViewBag.BieuDo = TaoBieuDo(loai, khoangNgay.Tu, khoangNgay.Den > DateTime.Today && khoangNgay.Tu <= DateTime.Today ? DateTime.Today : khoangNgay.Den);
         return View();
     }
 
     // Xuất đúng số liệu theo báo cáo và khoảng ngày trên máy chủ, không dựa vào bảng HTML của trình duyệt.
     [HttpGet]
     public async Task<IActionResult> XuatBaoCaoExcel(string loai = "DoanhThuThoiGian", DateTime? tuNgay = null,
-        DateTime? denNgay = null, string? ky = "ThangNay")
+        DateTime? denNgay = null, string? ky = null)
     {
         if (!BaoCaoUtil.HopLe(loai)) return BadRequest("Loại báo cáo không hợp lệ.");
-        var khoangNgay = ChuanHoaKhoangNgay(tuNgay, denNgay, ky);
+        var khoangNgay = KyBaoCaoUtil.ChuanHoa(ky, tuNgay, denNgay);
         if (khoangNgay.Den < khoangNgay.Tu) return BadRequest("Khoảng ngày không hợp lệ.");
 
         var bang = TaoBang(loai, await LayDuLieuBaoCaoAsync(khoangNgay.Tu, khoangNgay.Den), khoangNgay.Tu, khoangNgay.Den);
@@ -261,7 +263,7 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         return kq;
     }
 
-    // Lab 6 – Bài 2: "Doanh thu theo thời gian" và "Doanh thu theo món ăn" lấy số liệu từ 2 stored procedure (ThongKeDAL).
+    // Lab 6 – Bài 2: "Doanh thu theo thời gian", "Doanh thu theo món ăn" và "Thức uống bán chạy" lấy số liệu từ 2 stored procedure (ThongKeDAL).
     // CSDL chưa có thủ tục (nâng cấp cấu trúc lỗi) thì dùng cách tính cũ trên dữ liệu đã nạp để báo cáo không bị gián đoạn.
     private BangDuLieuCauHinh TaoBang(string loai, DuLieuBaoCao duLieu, DateTime tu, DateTime den)
     {
@@ -289,6 +291,18 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
                     ChuThich = "Sắp xếp theo số lượng bán giảm dần: món bán chạy nhất ở trên cùng."
                 };
             }
+            if (loai == "ThucUongBanChay")
+            {
+                // Đề: "5 thức uống bán chạy" – cùng thủ tục, chỉ lấy món loại Đồ uống.
+                var ds = ThongKeDAL.LayMonBanChay(tu, den, null, LoaiDoUong);
+                return new BangDuLieuCauHinh
+                {
+                    Id = "bang-bao-cao",
+                    CacCot = [Cot("Hạng", "phai"), Cot("Mã món"), Cot("Tên thức uống"), Cot("ĐVT"), Cot("Số lượng", "phai"), Cot("Doanh thu", "phai")],
+                    CacDong = ds.Select((x, i) => Dong((i + 1).ToString(), x.MaMon, x.Ten, x.DonVi, x.TongSoLuong.ToString("N0"), Tien(x.DoanhThu))).ToList(),
+                    ChuThich = "Chỉ tính món loại Đồ uống, sắp xếp theo số lượng bán giảm dần: 5 dòng đầu là Top 5 thức uống bán chạy."
+                };
+            }
         }
         catch (Exception loi) when (loi is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
         {
@@ -297,11 +311,20 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         return TaoBangBaoCao(loai, duLieu);
     }
 
-    // Lab 6 – Bài 3: dữ liệu biểu đồ cho 2 báo cáo thống kê (vẽ bằng wwwroot/util/bieu-do/bieu-do.js, không dùng thư viện ngoài).
+    // Lab 6 – Bài 3: dữ liệu biểu đồ cho các báo cáo thống kê (vẽ bằng wwwroot/util/bieu-do/bieu-do.js, không dùng thư viện ngoài).
     private object? TaoBieuDo(string loai, DateTime tu, DateTime den)
     {
         try
         {
+            if (loai == "ThucUongBanChay")
+            {
+                var top5 = ThongKeDAL.LayMonBanChay(tu, den, 5, LoaiDoUong);
+                return new
+                {
+                    kieu = "cot", tieuDe = "Top 5 thức uống bán chạy", phuDe = $"theo số lượng · {tu:dd/MM/yyyy} – {den:dd/MM/yyyy}", donVi = "ly",
+                    diem = top5.Select(x => new { nhan = x.Ten, giaTri = x.TongSoLuong, chu = $"{x.TongSoLuong:N0} {x.DonVi} · {Tien(x.DoanhThu)} đ" })
+                };
+            }
             if (loai == "DoanhThuMatHang")
             {
                 var top5 = ThongKeDAL.LayMonBanChay(tu, den, 5);
@@ -334,6 +357,9 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         return null;
     }
 
+    // Loại món của thức uống (MonAn.LoaiMon) – báo cáo "Thức uống bán chạy".
+    private const string LoaiDoUong = "Đồ uống";
+
     private static BangDuLieuCauHinh TaoBangBaoCao(string loai, DuLieuBaoCao duLieu)
     {
         var hoaDonDaThanhToan = duLieu.HoaDons.Where(x => x.TrangThai == "Đã thanh toán").ToList();
@@ -355,6 +381,17 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
             cot.AddRange([Cot("Mã món"), Cot("Tên món"), Cot("Nhóm thực đơn", "trai", nhomThucDon), Cot("Số lượng", "phai"), Cot("Doanh thu", "phai")]);
             foreach (var nhom in chiTietDaThanhToan.GroupBy(x => new { x.MonAnId, x.MonAn.MaMon, x.MonAn.Ten, x.MonAn.Nhom }).OrderByDescending(x => x.Sum(y => y.ThanhTien)))
                 dong.Add(Dong(nhom.Key.MaMon ?? $"MON{nhom.Key.MonAnId:000}", nhom.Key.Ten, nhom.Key.Nhom,
+                    nhom.Sum(x => x.SoLuongTinhTien).ToString("N0"), Tien(nhom.Sum(x => x.ThanhTien))));
+        }
+        else if (loai == "ThucUongBanChay")
+        {
+            // Cách tính dự phòng (CSDL chưa có thủ tục): như món ăn nhưng chỉ món loại Đồ uống, xếp theo số lượng.
+            cot.AddRange([Cot("Hạng", "phai"), Cot("Mã món"), Cot("Tên thức uống"), Cot("ĐVT"), Cot("Số lượng", "phai"), Cot("Doanh thu", "phai")]);
+            var hang = 0;
+            foreach (var nhom in chiTietDaThanhToan.Where(x => x.MonAn.LoaiMon == LoaiDoUong)
+                .GroupBy(x => new { x.MonAnId, x.MonAn.MaMon, x.MonAn.Ten, x.MonAn.DonVi })
+                .OrderByDescending(x => x.Sum(y => y.SoLuongTinhTien)).ThenByDescending(x => x.Sum(y => y.ThanhTien)))
+                dong.Add(Dong((++hang).ToString(), nhom.Key.MaMon ?? $"MON{nhom.Key.MonAnId:000}", nhom.Key.Ten, nhom.Key.DonVi,
                     nhom.Sum(x => x.SoLuongTinhTien).ToString("N0"), Tien(nhom.Sum(x => x.ThanhTien))));
         }
         else if (loai == "DoanhThuKhuVuc")
@@ -588,28 +625,8 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         TempData["ThongBao"]=n.DangLamViec?"Đã mở tài khoản nhân viên.":"Đã khóa tài khoản nhân viên.";
         return RedirectToAction("NhanVien");
     }
-    // Hiển thị và lọc chương trình khuyến mãi.
-    public async Task<IActionResult> KhuyenMai()=>View(await db.KhuyenMais.OrderBy(x=>x.Ten).ToListAsync());
-    [HttpPost,ValidateAntiForgeryToken]
-    // Lưu cấu hình khuyến mãi theo quy tắc nghiệp vụ.
-    public async Task<IActionResult> LuuKhuyenMai(int id,string ten,decimal tyLe)
-    {
-        if(string.IsNullOrWhiteSpace(ten)||tyLe<0||tyLe>100)return BadRequest();
-        var m=id==0?new KhuyenMai():await db.KhuyenMais.FindAsync(id);
-        if(m==null)return NotFound();
-        m.Ten=ten;m.TyLe=tyLe;if(id==0)db.KhuyenMais.Add(m);await db.SaveChangesAsync();TempData["ThongBao"]="Đã lưu chương trình khuyến mãi.";return RedirectToAction("KhuyenMai");
-    }
-    [HttpPost,ValidateAntiForgeryToken]
-    // Bật hoặc tắt áp dụng chương trình khuyến mãi.
-    public async Task<IActionResult> DoiKhuyenMai(int id)
-    {
-        var x=await db.KhuyenMais.FindAsync(id);
-        if(x==null)return NotFound();
-        x.DangApDung=!x.DangApDung;
-        await db.SaveChangesAsync();
-        TempData["ThongBao"]="Đã cập nhật áp dụng khuyến mãi.";
-        return RedirectToAction("KhuyenMai");
-    }
+    // Trang cũ chuyển sang Quản lý bán hàng › Khuyến mại mới (KhuyenMaiController, giao diện như Danh mục › Thực đơn).
+    public IActionResult KhuyenMai()=>RedirectToAction("Index","KhuyenMai");
     // Hiển thị và đối chiếu các giao dịch quỹ tiền.
     // Trang cũ chuyển sang Quỹ tiền mới (một mục, giống CUKCUK). Dữ liệu thu chi cũ giữ nguyên.
     public IActionResult QuyTien()=>RedirectToAction("Index","QuyTien");

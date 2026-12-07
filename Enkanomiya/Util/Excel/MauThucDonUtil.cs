@@ -18,7 +18,7 @@ public static class MauThucDonUtil
     [
         new("LOAI", "Loại", NhomChinh, true, 22, "Loại món.", "Chọn trong danh sách: Món ăn, Món ăn bán thành phẩm, Đồ uống pha chế, Đồ uống đóng chai, Đồ uống bán thành phẩm, Combo, Mặt hàng khác.", ["loai", "loai mon", "loaimon", "phan loai", "type"]),
         new("MA", "Mã món", NhomChinh, true, 14, "Mã duy nhất của món. Mã đã có trong hệ thống thì dòng này dùng để CẬP NHẬT món đó.", "Tối đa 50 ký tự.", ["ma mon", "mamon", "ma hang", "ma hang hoa", "ma mat hang", "ma", "code"], "@"),
-        new("MAVACH", "Mã vạch", NhomChinh, false, 15, "Mã vạch in trên tem/menu. Để trống thì hệ thống tự sinh.", "Tối đa 50 ký tự, không trùng món khác.", ["ma vach", "mavach", "barcode"], "@"),
+        new("MAVACH", "Mã vạch", NhomChinh, false, 15, "Chỉ Đồ uống đóng chai / Mặt hàng khác: mã in trên bao bì. Món khác hệ thống tự sinh EAN-13.", "EAN-8, UPC-A hoặc EAN-13, không trùng món khác.", ["ma vach", "mavach", "barcode"], "@"),
         new("TEN", "Tên món", NhomChinh, true, 28, "Tên món hiển thị khi gọi món.", "Tối đa 120 ký tự.", ["ten mon", "tenmon", "ten hang", "ten hang hoa", "ten mat hang", "ten", "name"]),
         new("TENKHAC", "Tên món ngôn ngữ khác", NhomChinh, false, 24, "Tên tiếng Anh/Nhật... in kèm trên hóa đơn.", "Tối đa 120 ký tự.", ["ten mon ngon ngu khac", "ten ngon ngu khac", "ten tieng anh", "ten khac"]),
         new("DVT", "Đơn vị tính", NhomChinh, true, 13, "Đơn vị bán: Suất, Đĩa, Ly, Chai...", "Tối đa 30 ký tự.", ["don vi tinh", "dvt", "don vi", "donvi", "unit"]),
@@ -229,7 +229,7 @@ public static class MauThucDonUtil
         string Vung(string ma) => $"{Cot(ma)}{DongDuLieu}:{Cot(ma)}{cuoiRangBuoc}";
         t.RangBuocDanhSach(Vung("LOAI"), "DS_Loai", "Vui lòng chọn Loại trong danh sách.", "Loại (*)|Chọn loại món trong danh sách.");
         t.RangBuocDoDai(Vung("MA"), 50, "Mã món tối đa 50 ký tự.", "Mã món (*)|Mã đã có trong hệ thống sẽ cập nhật món đó.");
-        t.RangBuocDoDai(Vung("MAVACH"), 50, "Mã vạch tối đa 50 ký tự.", "Mã vạch|Để trống thì hệ thống tự sinh.");
+        t.RangBuocDoDai(Vung("MAVACH"), 50, "Mã vạch tối đa 50 ký tự.", "Mã vạch|Đồ uống đóng chai / Mặt hàng khác: nhập mã in trên bao bì. Để trống thì hệ thống tự sinh.");
         t.RangBuocDoDai(Vung("TEN"), 120, "Tên món tối đa 120 ký tự.");
         t.RangBuocDoDai(Vung("TENKHAC"), 120, "Tên tối đa 120 ký tự.");
         t.RangBuocDanhSach(Vung("DVT"), "DS_DonVi", "Đơn vị chưa có trong danh sách. Bấm Yes để vẫn dùng đơn vị mới.", "Đơn vị tính (*)|Chọn hoặc gõ đơn vị mới.", chan: false);

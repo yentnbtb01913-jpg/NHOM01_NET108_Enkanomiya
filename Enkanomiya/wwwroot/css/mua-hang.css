@@ -7,7 +7,8 @@
 .mh .mh-cot-ht { width: 140px; }
 .mh-nhan-ht { display: inline-block; padding: 1px 8px; border-radius: 10px; background: #e6f4ea; color: #1e6b34; font-size: 12.5px; }
 .mh-nhan-ht.mh-no { background: #fff4e0; color: #8a5300; }
-.mh .qt-luoi tbody tr[data-id] { cursor: pointer; }
+/* Chỉ lưới phiếu nhập chọn dòng được; lưới Trả nợ thao tác bằng nút "Trả nợ" nên không hiện con trỏ bấm cả dòng. */
+.mh .qt-luoi:not(.mh-luoi-tra-no) tbody tr[data-id] { cursor: pointer; }
 .mh .qt-luoi tbody tr[hidden] { display: none; }
 .mh .qt-luoi tbody tr.enka-dong-duoc-chon td { background: #cfe8f5 !important; }
 .mh .qt-luoi tfoot td { position: sticky; bottom: 0; }
@@ -90,6 +91,8 @@
 
 /* ===================== TRẢ NỢ ===================== */
 .mh-luoi-tra-no table { min-width: 760px; }
+/* Lưới co theo số dòng: thanh phân trang nằm ngay dưới dòng tổng, không để khoảng trắng (nhiều dòng thì vẫn cuộn trong lưới). */
+.mh .mh-luoi-tra-no { flex: 0 1 auto; min-height: 0; }
 .mh .mh-cot-nut-tn { width: 120px; text-align: center; }
 .mh .mh-cot-ma { width: 160px; }
 .mh .mh-cot-so-phieu { width: 140px; text-align: center; }

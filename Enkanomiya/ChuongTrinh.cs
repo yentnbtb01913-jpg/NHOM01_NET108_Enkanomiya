@@ -10,11 +10,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Đăng ký các dịch vụ và DbContext dùng chung cho tất cả vai trò.
 builder.Services.AddControllersWithViews();
-// Đăng ký DAL và dịch vụ AI theo Dependency Injection, không gọi HTTP trong Controller.
-builder.Services.AddScoped<PhienNhanDienDAL>();
-builder.Services.AddHttpClient<INhanDienThucDonService, NhanDienThucDonService>(http =>
+// Dịch vụ AI gợi ý mô tả món (Gemini) đăng ký theo Dependency Injection, không gọi HTTP trong Controller.
+builder.Services.AddHttpClient<IMoTaMonAiService, MoTaMonAiService>(http =>
 {
-    http.Timeout = TimeSpan.FromSeconds(65);
+    http.Timeout = TimeSpan.FromSeconds(30);
 })
 // Không tự chuyển hướng HTTP, tránh vô tình gửi khóa Gemini sang máy chủ khác.
 .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
@@ -107,6 +106,18 @@ catch (Exception loi)
     app.Logger.LogWarning(loi, "Không nạp được dữ liệu danh mục hệ thống (địa chỉ, mục thu/chi).");
 }
 
+// Khóa ngoại bổ sung (07/12) cho CSDL đã có: chạy sau khi nạp danh mục địa chỉ để mã tỉnh/xã của hồ sơ cũ khớp danh mục.
+try
+{
+    using var phamViKhoaNgoai = app.Services.CreateScope();
+    foreach (var dong in await NangCapCauTruc.ThemKhoaNgoaiAsync(phamViKhoaNgoai.ServiceProvider.GetRequiredService<NhaHangDbContext>()))
+        app.Logger.LogWarning("Chưa thêm được khóa ngoại {KhoaNgoai}", dong);
+}
+catch (Exception loi)
+{
+    app.Logger.LogWarning(loi, "Không thêm được khóa ngoại bổ sung.");
+}
+
 // Chỉ nạp dữ liệu DEMO khi chủ dự án chủ động bật, tránh sửa dữ liệu thật.
 var choPhepKhoiTao = args.Contains("--khoi-tao") ||
     (app.Environment.IsDevelopment() &&
@@ -126,6 +137,10 @@ try
     await ThuTuUtil.GiaiTrungToanBoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
     // Nhân viên chưa có mã NV (dữ liệu cũ, dữ liệu mẫu) được cấp NV + Id.
     await QuanLyNhaHangMVC.Util.HeThong.NhanVienUtil.GanMaThieuAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    // Món chưa có mã món được cấp đúng mã lưới đang hiển thị (MON + Id).
+    await QuanLyNhaHangMVC.Util.BanHang.MaMonUtil.GanMaThieuAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
+    // Mã vạch món chuẩn EAN-13: món chưa có mã / mã cũ "899..." được cấp mã nội bộ (đầu 20); mã in trên bao bì hợp lệ giữ nguyên.
+    await QuanLyNhaHangMVC.Util.BanHang.MaMonUtil.ChuanHoaMaVachAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>());
     // Website khách hàng (lần đầu): món/nhóm đang hiện giữ nguyên trên web; gắn tên tiếng Anh, ảnh bìa, thứ tự nhóm như trước.
     await QuanLyNhaHangMVC.Util.Website.WebsiteUtil.KhoiTaoAsync(phamViThuTu.ServiceProvider.GetRequiredService<NhaHangDbContext>(), app.Environment.WebRootPath);
     // Kho: kho mặc định, đơn vị tính, chuyển đơn vị quy đổi cũ sang lưới mới, đồng bộ đồ uống đóng chai / mặt hàng khác từ Thực đơn.

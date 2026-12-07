@@ -1,8 +1,11 @@
+@inject QuanLyNhaHangMVC.Services.Ai.IMoTaMonAiService MoTaAi
 @{
     var monGoc = ViewBag.DsMon as List<MonAn> ?? new List<MonAn>();
     var nguyenLieu = ViewBag.DsNguyenLieu as List<NguyenVatLieu> ?? new List<NguyenVatLieu>();
     // Nhóm món do Quản lý thiết lập; CSDL chưa sẵn sàng thì dùng tạm các nhóm cơ bản để popup vẫn dùng được.
     var dsNhomMon = ViewBag.DsNhomMon as List<string> is { Count: > 0 } dsCo ? dsCo : new List<string> { "Món ăn", "Đồ uống", "Khác" };
+    // Bảng chọn của ô Đơn vị tính (QuanLyController.ThucDon); thiếu thì dùng vài đơn vị cơ bản.
+    var dsDonViMon = ViewBag.DsDonViMon as List<string> is { Count: > 0 } dvt ? dvt : new List<string> { "Suất", "Phần", "Ly", "Chai", "Lon", "Cái", "Combo" };
 }
 @* Nội dung nghiệp vụ riêng của popup món; vỏ popup được dùng chung ở Shared/Util/PopUp. *@
 <form asp-controller="QuanLyMoRong" asp-action="LuuMon" method="post" enctype="multipart/form-data" id="form-mon" novalidate data-canh-bao-thay-doi>
@@ -27,15 +30,16 @@
             <div class="enka-bo-cuc-mon">
                 <div class="enka-form-grid enka-form-mon-chinh">
                     <label><span class="enka-ten-truong">Tên món <b class="enka-bat-buoc">*</b></span><input name="ten" maxlength="120" required autofocus /></label>
-                    <label><span class="enka-ten-truong">Mã món <b class="enka-bat-buoc">*</b></span><input name="maMon" maxlength="50" placeholder="Ví dụ: MON001" required /></label>
+                    <label><span class="enka-ten-truong">Mã món <b class="enka-bat-buoc">*</b></span><input name="maMon" maxlength="50" placeholder="Ví dụ: MON001" required autocomplete="off" /><small class="enka-bao-truong-mon" data-bao-ma-mon hidden></small></label>
                     <label><span class="enka-ten-truong">Tên món ngôn ngữ khác</span><input name="tenNgonNguKhac" maxlength="120" /></label>
-                    <label><span class="enka-ten-truong">Mã vạch</span><input name="maVach" maxlength="50" placeholder="Tự sinh khi lưu nếu bỏ trống" /></label>
+                    <label><span class="enka-ten-truong">Mã vạch <span class="enka-goi-y" tabindex="0" data-goi-y="Mã vạch chuẩn EAN-13 để in tem / quét khi bán. Món chế biến tại nhà hàng: hệ thống tự sinh khi lưu (đầu 20, dải mã dùng nội bộ). Đồ uống đóng chai, mặt hàng khác: quét hoặc nhập mã in trên bao bì (EAN-8, UPC-A, EAN-13); để trống thì tự sinh.">?</span></span><input name="maVach" maxlength="13" inputmode="numeric" autocomplete="off" placeholder="Tự sinh khi lưu (EAN-13)" /><small class="enka-bao-truong-mon" data-bao-ma-vach hidden></small></label>
                     <label><span class="enka-ten-truong">Thứ tự món <span class="enka-goi-y" tabindex="0" data-goi-y="Vị trí của món trong nhóm (số nhỏ đứng trước). Không có hai món cùng nhóm trùng số: nhập số đã có thì món đang giữ số đó và các món liền sau tự lùi xuống 1.">?</span></span><input name="thuTuHienThi" type="number" min="0" value="0" required /><small class="enka-goi-y-thu-tu" data-goi-y-thu-tu-mon hidden></small></label>
                     <label><span class="enka-ten-truong">Nhóm thực đơn <span class="enka-goi-y" tabindex="0" data-goi-y="Danh sách lấy từ Danh mục › Nhóm món. Cần nhóm mới thì thêm tại Danh mục › Nhóm món.">?</span></span><select name="nhom" required>@foreach (var tenNhom in dsNhomMon) { <option value="@tenNhom">@tenNhom</option> }</select></label>
-                    <label><span class="enka-ten-truong">Đơn vị tính <b class="enka-bat-buoc">*</b></span><input name="donVi" value="Suất" maxlength="30" required /></label>
-                    <label><span class="enka-ten-truong">Giá bán <b class="enka-bat-buoc">*</b></span><input name="gia" type="number" step="100" min="0" value="0" required /><span class="enka-tuy-chon-cung-hang"><input name="thayDoiTheoThoiGia" type="checkbox" value="true" /> Thay đổi theo thời giá</span></label>
-                    <label class="rong"><span class="enka-ten-truong">Mô tả</span><textarea name="moTa" rows="2" maxlength="1000" placeholder="Mô tả hiển thị cho nhân viên và khách hàng"></textarea></label>
-                    <div class="rong enka-hang-ai-mon"><button type="button" class="enka-nut" data-tao-mo-ta-ai>✦ Tạo mô tả với Gemini</button><span>Gemini chỉ đề xuất nội dung; người quản lý kiểm tra trước khi lưu.</span></div>
+                    <label><span class="enka-ten-truong">Đơn vị tính <b class="enka-bat-buoc">*</b></span><input name="donVi" value="Suất" maxlength="30" required class="enka-o-co-mui-ten" data-ds-don-vi="@System.Text.Json.JsonSerializer.Serialize(dsDonViMon)" /></label>
+                    <label><span class="enka-ten-truong">Giá bán <b class="enka-bat-buoc">*</b></span><input type="text" inputmode="numeric" value="0" required autocomplete="off" class="enka-o-tien" data-gia-hien-thi aria-label="Giá bán" /><input type="hidden" name="gia" value="0" /><span class="enka-tuy-chon-cung-hang"><input name="thayDoiTheoThoiGia" type="checkbox" value="true" /> Thay đổi theo thời giá</span></label>
+                    @* Nút "✦ AI gợi ý" nằm trong góc ô Mô tả, chỉ hiện khi đã bật AI và có khóa Gemini ở máy chủ (AI:Bat, Gemini:ApiKey / GEMINI_API_KEY). *@
+                    @{ var coAiMoTa = MoTaAi.DaCauHinh(); }
+                    <label class="rong"><span class="enka-ten-truong">Mô tả @if (coAiMoTa) { <span class="enka-goi-y" tabindex="0" data-goi-y="Bấm ✦ AI gợi ý để Gemini viết thử mô tả từ tên, loại, nhóm và đơn vị của món (không đọc ảnh, không tự lưu). Đọc lại, sửa nếu cần rồi bấm Cất.">?</span> }</span><span class="enka-o-mo-ta@(coAiMoTa ? " co-ai" : "")"><textarea name="moTa" rows="2" maxlength="1000" placeholder="Mô tả hiển thị cho nhân viên và khách hàng"></textarea>@if (coAiMoTa) { <button type="button" class="enka-nut-ai-mo-ta" data-tao-mo-ta-ai title="Gemini gợi ý mô tả cho món này">✦ AI gợi ý</button> }</span></label>
                     <label><span class="enka-ten-truong">Chế biến tại</span><select name="khuCheBien"><option>Bếp</option><option>Bar</option></select></label>
                     <label class="chi-do-uong" hidden><span class="enka-ten-truong">Loại đồ uống</span><select name="loaiDoUong"><option>Pha chế</option><option>Đóng chai</option></select></label>
                     <label class="chi-combo" hidden><span class="enka-ten-truong">Hình thức combo</span><select name="loaiCombo"><option>Cố định</option><option>Tùy chọn</option></select></label>

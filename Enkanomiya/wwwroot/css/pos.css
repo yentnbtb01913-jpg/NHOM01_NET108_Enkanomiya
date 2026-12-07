@@ -76,3 +76,8 @@ body.pos-thu-ngan .enka-vung-noi-bo { width: 100%; max-width: none; min-width: 0
 
 /* Tab đang mở trên thanh đầu Phục vụ */
 .phuc-vu-dieu-huong a.dang-chon { background: #fff; color: #176496; }
+
+/* In hóa đơn / phiếu tạm tính / biên bản ca từ màn hình Thu ngân: chỉ in phần phiếu, ẩn thanh đầu và thanh trạng thái máy bán hàng. */
+@media print {
+    .tn-thanh-dau, .pos-thanh-trang-thai { display: none !important; }
+}

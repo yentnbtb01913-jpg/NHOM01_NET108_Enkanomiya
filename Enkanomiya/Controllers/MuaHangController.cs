@@ -267,7 +267,7 @@ public class MuaHangController(NhaHangDbContext db, IWebHostEnvironment moiTruon
         {
             var mucId = await MucThuChiUtil.DamBaoChiMuaHangAsync(db);
             var tenMuc = (await db.MucThuChis.AsNoTracking().FirstAsync(x => x.Id == mucId)).Ten;
-            if (chiCu != null && chiCu.Quy != quy) { db.ChiTietGiaoDichQuys.RemoveRange(chiCu.ChiTiets); db.GiaoDichQuys.Remove(chiCu); daXoaChi = chiCu.SoChungTu; chiCu = null; }
+            if (chiCu != null && chiCu.Quy != quy) { phieu.GiaoDichQuyId = null; db.ChiTietGiaoDichQuys.RemoveRange(chiCu.ChiTiets); db.GiaoDichQuys.Remove(chiCu); daXoaChi = chiCu.SoChungTu; chiCu = null; }
             var g = chiCu ?? new GiaoDichQuy { NguoiLapId = NhanVienId, Loai = "Chi" };
             if (chiCu != null) { db.ChiTietGiaoDichQuys.RemoveRange(g.ChiTiets); g.ChiTiets = []; }
             g.Quy = quy; g.Ngay = ngay; g.SoChungTu = soChi; g.DoiTuong = R(nguoiNhan.Length > 0 ? nguoiNhan : ncc?.Ten ?? ""); g.NoiDung = lyDoChi;

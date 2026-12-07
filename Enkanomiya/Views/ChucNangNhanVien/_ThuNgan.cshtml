@@ -4,7 +4,7 @@
 @using QuanLyNhaHangMVC.Util
 @{
     var ch = Model.CauHinhThuNgan;
-    var tab = Context.Request.Query["tab"].ToString() == "thiet-lap" ? "thiet-lap" : "thanh-toan";
+    var tab = Context.Request.Query["tab"].ToString() is "thiet-lap" or "ca" ? Context.Request.Query["tab"].ToString() : "thanh-toan";
     var duLieu = Model.DsThe.Select(x => new
     {
         id = x.Id, ma = x.Ma, ten = x.Ten, loai = x.Loai, nganHang = x.NganHang ?? "", soTaiKhoan = x.SoTaiKhoan ?? "",
@@ -12,10 +12,11 @@
     });
     string So(decimal d) => d.ToString("0.##", CultureInfo.InvariantCulture);
 }
-@* Chức năng nhân viên › Thu ngân: 2 tab như CUKCUK — Hình thức thanh toán (thẻ, tài khoản QR kèm ảnh) và Thiết lập thu tiền. *@
+@* Chức năng nhân viên › Thu ngân: 3 tab — Hình thức thanh toán (thẻ, tài khoản QR kèm ảnh), Thiết lập thu tiền và Ca làm việc (Thu ngân chọn khi mở ca). *@
 <div class="tnh-the" role="tablist" aria-label="Thiết lập Thu ngân">
     <button type="button" role="tab" data-tnh-tab="thanh-toan" aria-selected="@(tab == "thanh-toan" ? "true" : "false")">@BieuTuongUtil.Ve("credit-card") Hình thức thanh toán</button>
     <button type="button" role="tab" data-tnh-tab="thiet-lap" aria-selected="@(tab == "thiet-lap" ? "true" : "false")">@BieuTuongUtil.Ve("settings") Thiết lập thu tiền</button>
+    <button type="button" role="tab" data-tnh-tab="ca" aria-selected="@(tab == "ca" ? "true" : "false")">@BieuTuongUtil.Ve("clock") Ca làm việc</button>
 </div>
 
 <section class="tnh tnh-tab-noi-dung" data-tnh-noi-dung="thanh-toan" @(tab == "thanh-toan" ? null : "hidden")
@@ -153,4 +154,51 @@
             <p class="tl-cap-nhat">Cập nhật lần cuối: @ch.CapNhatLuc.ToString("dd/MM/yyyy HH:mm")</p>
         </div>
     </form>
+</section>
+
+@* Ca làm việc: Quản lý đặt tên ca và khung giờ; Thu ngân chọn ca khi mở ca (ca có khung giờ chứa giờ hiện tại được chọn sẵn). *@
+<section class="tnh-tab-noi-dung tnh-thiet-lap tnh-ca" data-tnh-noi-dung="ca" @(tab == "ca" ? null : "hidden")>
+    <form asp-controller="ChucNangNhanVien" asp-action="LuuCaLamViec" method="post" id="form-ca-lam-viec" novalidate
+          data-confirm="Lưu danh sách ca làm việc? Thay đổi áp dụng từ lần mở ca tiếp theo." data-canh-bao-thay-doi>
+        @Html.AntiForgeryToken()
+        <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ ca làm việc">
+            <button class="enka-nut-chinh" type="submit">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="button" data-ca-them>@BieuTuongUtil.Ve("plus") Thêm ca</button>
+            <button type="reset">@BieuTuongUtil.Ve("undo-2") Hoàn tác</button>
+            <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
+            <button type="button" data-mo-popup="hop-giup-thu-ngan">@BieuTuongUtil.Ve("circle-help") Giúp</button>
+        </div>
+        <div class="tl-than">
+            <p class="ca-gioi-thieu">Thu ngân chọn một ca <strong>đang dùng</strong> khi mở ca; ca có khung giờ chứa giờ hiện tại được chọn sẵn.
+                Giờ kết thúc nhỏ hơn giờ bắt đầu là ca qua đêm. Ca đã mở trước đây vẫn giữ tên cũ trong lịch sử dù đổi tên hay ngừng dùng.</p>
+            <table class="enka-bang ca-bang">
+                <thead><tr><th class="ca-cot-stt">#</th><th>Tên ca</th><th class="ca-cot-gio">Từ giờ</th><th class="ca-cot-gio">Đến giờ</th><th class="ca-cot-tt">Trạng thái</th><th class="ca-cot-xoa"></th></tr></thead>
+                <tbody data-ca-than>
+                    @for (var i = 0; i < Model.DsCa.Count; i++)
+                    {
+                        var c = Model.DsCa[i];
+                        <tr>
+                            <td class="ca-cot-stt" data-ca-stt>@(i + 1)</td>
+                            <td><input name="ten" value="@c.Ten" maxlength="@QuanLyNhaHangMVC.Util.CaLamViecUtil.DoDaiTenToiDa" required aria-label="Tên ca" /></td>
+                            <td class="ca-cot-gio"><input type="time" name="tu" value="@c.Tu" required aria-label="Từ giờ" /></td>
+                            <td class="ca-cot-gio"><input type="time" name="den" value="@c.Den" required aria-label="Đến giờ" /></td>
+                            <td class="ca-cot-tt"><select name="dangDung" aria-label="Trạng thái"><option value="true" selected="@c.DangDung">Đang dùng</option><option value="false" selected="@(!c.DangDung)">Ngừng dùng</option></select></td>
+                            <td class="ca-cot-xoa"><button type="button" data-ca-xoa title="Xóa dòng" aria-label="Xóa dòng">@BieuTuongUtil.Ve("trash-2")</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="ca-loi" data-ca-loi hidden></p>
+        </div>
+    </form>
+    <template data-ca-mau>
+        <tr>
+            <td class="ca-cot-stt" data-ca-stt></td>
+            <td><input name="ten" maxlength="@QuanLyNhaHangMVC.Util.CaLamViecUtil.DoDaiTenToiDa" required aria-label="Tên ca" /></td>
+            <td class="ca-cot-gio"><input type="time" name="tu" required aria-label="Từ giờ" /></td>
+            <td class="ca-cot-gio"><input type="time" name="den" required aria-label="Đến giờ" /></td>
+            <td class="ca-cot-tt"><select name="dangDung" aria-label="Trạng thái"><option value="true" selected>Đang dùng</option><option value="false">Ngừng dùng</option></select></td>
+            <td class="ca-cot-xoa"><button type="button" data-ca-xoa title="Xóa dòng" aria-label="Xóa dòng">@BieuTuongUtil.Ve("trash-2")</button></td>
+        </tr>
+    </template>
 </section>

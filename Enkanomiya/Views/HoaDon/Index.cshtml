@@ -53,8 +53,13 @@
             </nav>
             <partial name="~/Views/Shared/Util/MucCon/_TheMucCon.cshtml" model='(QuanLyNhaHangMVC.Util.HeThong.CayMucUtil.BanHang, "hoa-don")' />
             <form method="get" asp-action="Index" class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don hd-thanh-cong-cu" role="toolbar" aria-label="Nghiệp vụ hóa đơn" data-hd-loc>
-                <label class="hd-o-ngay"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" required /></label>
-                <label class="hd-o-ngay"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" required /></label>
+                <label class="hd-o-ngay"><span>Kỳ</span><select data-ky-chon aria-label="Kỳ">
+                    <option value="HomNay">Hôm nay</option><option value="HomQua">Hôm qua</option><option value="TuanNay">Tuần này</option><option value="TuanTruoc">Tuần trước</option>
+                    <option value="ThangNay">Tháng này</option><option value="ThangTruoc">Tháng trước</option><option value="QuyNay">Quý này</option><option value="QuyTruoc">Quý trước</option>
+                    <option value="SauThangTruoc">6 tháng trước</option><option value="NamNay">Năm nay</option><option value="NamTruoc">Năm trước</option><option value="Khac">Khác</option>
+                </select></label>
+                <label class="hd-o-ngay"><span>Từ ngày</span><input type="date" name="tuNgay" value="@tu.ToString("yyyy-MM-dd")" required data-ky-tu /></label>
+                <label class="hd-o-ngay"><span>Đến ngày</span><input type="date" name="denNgay" value="@den.ToString("yyyy-MM-dd")" required data-ky-den /></label>
                 <button type="submit" title="Lấy hóa đơn trong khoảng ngày đã chọn">@BieuTuongUtil.Ve("funnel") Lọc</button>
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
                 <button type="button" data-hd-xem disabled>@BieuTuongUtil.Ve("scroll-text") Xem chi tiết</button>
@@ -142,5 +147,7 @@
     <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
     <script src="~/util/phan-trang/phan-trang.js" asp-append-version="true"></script>
     <script src="~/util/danh-muc/luoi-danh-muc.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky.js" asp-append-version="true"></script>
+    <script src="~/util/ky/ky-o-chon.js" asp-append-version="true"></script>
     <script src="~/js/hoa-don.js" asp-append-version="true"></script>
 }

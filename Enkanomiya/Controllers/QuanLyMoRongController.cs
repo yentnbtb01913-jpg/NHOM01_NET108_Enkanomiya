@@ -7,6 +7,7 @@ using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Services;
 using QuanLyNhaHangMVC.Services.Ai;
 using QuanLyNhaHangMVC.Util;
+using QuanLyNhaHangMVC.Util.BanHang;
 using QuanLyNhaHangMVC.Util.Excel;
 
 namespace QuanLyNhaHangMVC.Controllers;
@@ -14,7 +15,7 @@ namespace QuanLyNhaHangMVC.Controllers;
 // Chỉ Quản lý được thay đổi danh mục, vị trí bàn, phân quyền và dữ liệu kho.
 [Authorize(Roles = "QuanLy")]
 public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moiTruong,
-    INhanDienThucDonService dichVuAi) : CoSoController
+    IMoTaMonAiService dichVuAi) : CoSoController
 {
     // Trang cũ: chuyển sang Danh mục › Nguyên vật liệu kiểu CUKCUK (NguyenVatLieuController).
     [HttpGet]
@@ -308,18 +309,50 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         return Json(new { donVi, soThich, dinhLuong, khungGio });
     }
 
-    // Gemini chỉ gợi ý mô tả trong popup. Người Quản lý phải xem và tự bấm Cất.
+    // Gemini chỉ gợi ý mô tả trong popup Thêm/Sửa món. Người Quản lý phải đọc lại và tự bấm Cất.
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> TaoMoTaMon(string ten, string loaiMon, string? nhom, CancellationToken huy)
+    public async Task<IActionResult> TaoMoTaMon(string? ten, string? loaiMon, string? nhom, string? donVi, string? tenNgonNguKhac, CancellationToken huy)
     {
         try
         {
-            var moTa = await dichVuAi.TaoMoTaMonAsync(ten, loaiMon, nhom, huy);
-            return Json(new { thanhCong = true, moTa });
+            var moTa = await dichVuAi.TaoMoTaMonAsync(new YeuCauMoTaMon(ten ?? "", loaiMon ?? "", nhom, donVi, tenNgonNguKhac), NhanVienId, huy);
+            return Json(new { thanhCong = true, moTa, thongBao = "Đã có mô tả gợi ý. Hãy đọc lại, sửa nếu cần rồi bấm Cất." });
         }
         catch (ArgumentException ex) { return Json(new { thanhCong = false, thongBao = ex.Message }); }
         catch (InvalidOperationException ex) { return Json(new { thanhCong = false, thongBao = ex.Message }); }
     }
+
+    // Popup Thêm/Sửa món: kiểm tra mã món, mã vạch ngay khi gõ để người dùng biết trùng trước khi bấm Cất (không mất dữ liệu đã nhập).
+    // Trả về câu báo lỗi của từng ô; null = hợp lệ.
+    [HttpGet]
+    public async Task<IActionResult> KiemTraMaMon(int id, string? maMon, string? maVach, string? loaiMon, string? loaiDoUong)
+    {
+        maMon = KiemTraUtil.ChuanHoa(maMon, 50);
+        maVach = KiemTraUtil.ChuanHoa(maVach, 50);
+        string? loiMaMon = null, loiMaVach = null;
+        if (maMon.Length > 0)
+        {
+            var trung = await db.MonAns.AsNoTracking().Where(x => x.MaMon == maMon && x.Id != id)
+                .Select(x => new { x.Ten, x.DangBan }).FirstOrDefaultAsync();
+            if (trung != null)
+                loiMaMon = $"Mã {maMon} đã dùng cho món \"{trung.Ten}\"" + (trung.DangBan ? "." : " (đã xóa khỏi danh mục bán).");
+        }
+        if (maVach.Length > 0 && MaMonUtil.ChoNhapMaVach(loaiMon, loaiDoUong))
+        {
+            if (!MaMonUtil.HopLe(maVach))
+                loiMaVach = "Mã vạch phải là EAN-8, UPC-A hoặc EAN-13 (8, 12 hoặc 13 chữ số, đúng số kiểm tra).";
+            else
+            {
+                var trung = await db.MonAns.AsNoTracking().Where(x => x.MaVach == maVach && x.Id != id).Select(x => x.Ten).FirstOrDefaultAsync();
+                if (trung != null) loiMaVach = $"Mã vạch này đã dùng cho món \"{trung}\".";
+            }
+        }
+        return Json(new { maMon = loiMaMon, maVach = loiMaVach });
+    }
+
+    // Mã món gợi ý khi bấm Thêm (MON + số tiếp theo).
+    [HttpGet]
+    public async Task<IActionResult> MaMonTiepTheo() => Json(new { ma = await MaMonUtil.MaTiepTheoAsync(db) });
 
     // Popup Thêm món mở từ Website khách hàng › Trang thực đơn (quayVe=website): lưu xong quay lại trang đó
     // và mở sẵn bước "Đưa món lên web" cho món vừa tạo; còn lại về Danh mục › Thực đơn như trước.
@@ -353,6 +386,13 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         if (maMon.Length > 0 && await db.MonAns.AnyAsync(x => x.MaMon == maMon && x.Id != id))
         {
             this.BaoLoi("Mã món đã tồn tại.");
+            return VeSauLuuMon();
+        }
+        // Mã vạch: chỉ Đồ uống đóng chai / Mặt hàng khác được nhập mã in trên bao bì; món khác luôn dùng mã EAN-13 tự sinh (MaMonUtil).
+        if (!MaMonUtil.ChoNhapMaVach(loaiMon, loaiDoUong)) maVach = "";
+        if (maVach.Length > 0 && !MaMonUtil.HopLe(maVach))
+        {
+            this.BaoLoi("Mã vạch phải là EAN-8, UPC-A hoặc EAN-13 (8, 12 hoặc 13 chữ số, đúng số kiểm tra).");
             return VeSauLuuMon();
         }
         if (maVach.Length > 0 && await db.MonAns.AnyAsync(x => x.MaVach == maVach && x.Id != id))
@@ -450,8 +490,10 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
             catch (ArgumentException ex) { this.BaoLoi(ex.Message); return VeSauLuuMon(); }
         }
         mon.Ten = ten; mon.TenNgonNguKhac = KiemTraUtil.ChuanHoa(tenNgonNguKhac, 120);
-        mon.MaMon = maMon.Length == 0 ? null : maMon; mon.MaVach = maVach.Length == 0 ? mon.MaVach : maVach;
+        mon.MaMon = maMon.Length == 0 ? null : maMon;
         mon.LoaiMon = loaiMon; mon.LoaiDoUong = loaiMon == "Đồ uống" ? loaiDoUong : null; mon.LoaiCombo = loaiMon == "Combo" ? loaiCombo : null;
+        // Mã nhập tay (đã kiểm tra ở trên) hoặc giữ mã đang có nếu còn đúng quy tắc của loại món; thiếu thì sinh sau khi có Id.
+        mon.MaVach = maVach.Length > 0 ? maVach : MaMonUtil.GiuHoacBo(mon);
         mon.Nhom = nhom; mon.DonVi = donVi; mon.Gia = gia; mon.KhuCheBien = khuCheBien;
         mon.ThuTuHienThi = thuTuHienThi; mon.LaMonDacTrung = laMonDacTrung; mon.ThayDoiTheoThoiGia = thayDoiTheoThoiGia;
         mon.KhongHienThiTrenThucDon = khongHienThiTrenThucDon;
@@ -462,9 +504,9 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
 
         await using var giaoDich = await db.Database.BeginTransactionAsync();
         await db.SaveChangesAsync();
-        if (id == 0 && string.IsNullOrWhiteSpace(mon.MaVach))
+        if (string.IsNullOrWhiteSpace(mon.MaVach))
         {
-            mon.MaVach = "899" + mon.Id.ToString("0000000000");
+            mon.MaVach = await MaMonUtil.TaoChoMonAsync(db, mon.Id);
             await db.SaveChangesAsync();
         }
 
@@ -580,6 +622,9 @@ public class QuanLyMoRongController(NhaHangDbContext db, IWebHostEnvironment moi
         await using var giaoDich = await db.Database.BeginTransactionAsync();
         db.MonAns.Add(banSao);
         await ThuTuUtil.GiaiTrungMonAsync(db, banSao.Nhom, [banSao]);
+        await db.SaveChangesAsync();
+        // Bản sao có mã vạch nội bộ riêng (mã vạch không được trùng, kể cả mã in trên bao bì của món gốc).
+        banSao.MaVach = await MaMonUtil.TaoChoMonAsync(db, banSao.Id);
         await db.SaveChangesAsync();
 
         // Sao chép thành phần combo và định lượng để bản sao có thể dùng ngay.

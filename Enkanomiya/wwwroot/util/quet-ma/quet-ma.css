@@ -1,0 +1,7 @@
+/* ENKANOMIYA - QUÉT MÃ VẠCH: cửa sổ camera (util/quet-ma) và nút quét đặt cạnh ô tìm / thanh công cụ lưới. */
+.enka-quet-camera .enka-cua-so { width: min(420px, 96vw); }
+.enka-quet-khung { position: relative; overflow: hidden; border-radius: 6px; background: #000; aspect-ratio: 4 / 3; }
+.enka-quet-khung video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.enka-quet-vach { position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; background: #ff3b30; box-shadow: 0 0 8px #ff3b30; }
+.enka-quet-ket-qua { margin: 8px 0 0; color: #37474f; font-size: 13px; text-align: center; }
+.enka-nut-quet-ma { display: inline-flex; align-items: center; gap: 4px; }

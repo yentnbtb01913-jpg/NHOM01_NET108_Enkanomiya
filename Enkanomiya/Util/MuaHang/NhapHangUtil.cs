@@ -21,9 +21,12 @@ public static class NhapHangUtil
     {
         var chuyenDoi = (await db.DonViChuyenDoiNguyenLieus.AsNoTracking().ToListAsync()).ToLookup(x => x.NguyenVatLieuId);
         var nhomNvl = await db.NhomNguyenVatLieus.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Ten);
+        // Mã vạch: nguyên vật liệu đồng bộ từ Thực đơn (đồ uống đóng chai, mặt hàng khác) dùng mã vạch của món → quét mã ở kiểm kê / nhập hàng.
+        var maVachMon = await db.MonAns.AsNoTracking().Where(x => x.MaVach != null).ToDictionaryAsync(x => x.Id, x => x.MaVach!);
         var nvl = (await db.NguyenVatLieux.AsNoTracking().OrderBy(x => x.Ma).ToListAsync()).Select(n => new
         {
             id = n.Id, ma = n.Ma, ten = n.Ten, donVi = n.DonVi, tinhChat = n.TinhChat, ngung = n.NgungTheoDoi,
+            maVach = n.MonAnId is int monId ? maVachMon.GetValueOrDefault(monId) : null,
             nhom = n.NhomNguyenVatLieuId is int g ? nhomNvl.GetValueOrDefault(g) ?? "" : "",
             khoId = n.KhoNgamDinhId, hanSuDung = n.HanSuDung, donViHan = n.DonViHanSuDung,
             chuyenDoi = chuyenDoi[n.Id].OrderBy(x => x.ThuTu).Select(x => new { donVi = x.DonVi, tyLe = x.TyLe, phepTinh = x.PhepTinh })

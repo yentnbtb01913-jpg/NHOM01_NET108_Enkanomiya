@@ -49,8 +49,15 @@ public static class NhanVienUtil
     {
         if (await db.DonHangs.AnyAsync(x => x.NhanVienId == id)) return "đã có order";
         if (await db.CaLamViecs.AnyAsync(x => x.NhanVienId == id)) return "đã có ca làm việc";
-        if (await db.GiaoDichQuys.AnyAsync(x => x.NguoiLapId == id)) return "đã lập phiếu thu/chi";
+        if (await db.DonHangs.AnyAsync(x => x.NguoiYeuCauId == id)) return "đã yêu cầu thanh toán order";
+        if (await db.GiaoDichQuys.AnyAsync(x => x.NguoiLapId == id || x.NhanVienThucHienId == id || x.DoiTuongNhanVienId == id)) return "đã có trên phiếu thu/chi";
         if (await db.NhatKyThaoTacs.AnyAsync(x => x.NhanVienId == id)) return "đã có thao tác trong nhật ký";
+        // Các chứng từ còn lại có khóa ngoại tới nhân viên (bổ sung 07/12).
+        if (await db.PhieuNhapHangs.AnyAsync(x => x.NhanVienId == id || x.NhanVienMuaHangId == id)) return "đã có trên phiếu nhập hàng";
+        if (await db.PhieuKhos.AnyAsync(x => x.NhanVienId == id || x.NguoiVanChuyenId == id)) return "đã có trên phiếu kho";
+        if (await db.KiemKeKhos.AnyAsync(x => x.NguoiLapId == id)) return "đã lập phiếu kiểm kê";
+        if (await db.HoaDons.AnyAsync(x => x.NguoiHuyId == id)) return "đã hủy hóa đơn";
+        if (await db.ThuTiens.AnyAsync(x => x.NguoiDoiChieuId == id)) return "đã đối chiếu tiền gửi";
         return null;
     }
 }

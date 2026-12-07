@@ -1,7 +1,8 @@
 @model HoaDon
-@{ViewData["Title"]="Hóa đơn";}
+@{ViewData["Title"]="Hóa đơn";var tuQuanLy=QuanLyNhaHangMVC.Util.TrangInUtil.MoTuQuanLy(Context.Request);}
+@* Mở từ Quản lý bán hàng › Hóa đơn thì quay về đúng trang đó; mở từ Thu ngân thì về Danh sách hóa đơn của Thu ngân. *@
 <section class="print-actions">
-    <a asp-action="HoaDons">← Danh sách hóa đơn</a><button onclick="window.print()">In hóa đơn</button></section>
+    @if(tuQuanLy){<a asp-controller="HoaDon" asp-action="Index">← Quản lý bán hàng › Hóa đơn</a>}else{<a asp-action="HoaDons">← Danh sách hóa đơn</a>}<button onclick="window.print()">In hóa đơn</button></section>
 <article class="receipt">
     @{ var nhaHang = ViewBag.NhaHang as CauHinhNhaHang; }
     <h2>@(string.IsNullOrWhiteSpace(nhaHang?.Ten) ? "NHÀ HÀNG ENKANOMIYA" : nhaHang!.Ten.ToUpper())</h2>

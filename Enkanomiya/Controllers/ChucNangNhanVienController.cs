@@ -42,6 +42,7 @@ public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
             trang.MaTheGoiY = TheNganHangUtil.MaTiepTheo(dsThe.Select(x => x.Ma));
             trang.ThuTuTheGoiY = dsThe.Count == 0 ? 1 : dsThe.Max(x => x.ThuTu) + 1;
             trang.CauHinhThuNgan = await TheNganHangUtil.LayCauHinhAsync(db);
+            trang.DsCa = await CaLamViecUtil.LayAsync(db);
         }
         return View(trang);
     }
@@ -80,6 +81,25 @@ public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
         await db.SaveChangesAsync();
         this.ThanhCong("Đã lưu thiết lập thu tiền.");
         return RedirectToAction(nameof(Index), new { vaiTro = "ThuNgan", tab = "thiet-lap" });
+    }
+
+    // Chức năng nhân viên › Thu ngân › Ca làm việc: lưu cả bảng ca (mảng song song theo dòng).
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LuuCaLamViec(string[]? ten, string[]? tu, string[]? den, string[]? dangDung)
+    {
+        var (ds, loi) = CaLamViecUtil.DocForm(ten, tu, den, dangDung);
+        if (loi != null)
+        {
+            this.BaoLoi(loi);
+            return RedirectToAction(nameof(Index), new { vaiTro = "ThuNgan", tab = "ca" });
+        }
+        if (await CaLamViecUtil.LuuAsync(db, ds, NhanVienId))
+        {
+            KhoUtil.GhiNhatKy(db, NhanVienId, "ThuNgan", "Cập nhật ca làm việc: " + string.Join(", ", ds.Select(x => $"{x.Ten} {x.Tu}-{x.Den}{(x.DangDung ? "" : " (ngừng dùng)")}")));
+            await db.SaveChangesAsync();
+        }
+        this.ThanhCong("Đã lưu danh sách ca làm việc.");
+        return RedirectToAction(nameof(Index), new { vaiTro = "ThuNgan", tab = "ca" });
     }
 
     // Lưu (thêm/sửa) một quy định giữ bàn. Khung giờ gửi lên dạng mảng song song:

@@ -106,7 +106,7 @@ public class NhaCungCapController(NhaHangDbContext db) : CoSoDanhMucExcelControl
         var n = await db.NhaCungCaps.FindAsync(id);
         if (n == null) return NotFound();
         // Mục 2: nhà cung cấp đã có phiếu nhập hàng (công nợ, lịch sử mua) thì không xóa được.
-        if (await db.PhieuNhapHangs.AnyAsync(x => x.NhaCungCapId == id))
+        if (await db.PhieuNhapHangs.AnyAsync(x => x.NhaCungCapId == id) || await db.PhieuKhos.AnyAsync(x => x.NhaCungCapId == id))
         {
             this.BaoLoi($"Nhà cung cấp {n.Ma} - {n.Ten} đã phát sinh phiếu nhập hàng, không xóa được. Có thể chọn Ngừng theo dõi.");
             return RedirectToAction(nameof(Index));

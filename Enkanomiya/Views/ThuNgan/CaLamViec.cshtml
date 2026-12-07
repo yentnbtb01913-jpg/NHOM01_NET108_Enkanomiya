@@ -3,6 +3,8 @@
     CaLamViec? ca=ViewBag.Ca;
     CaLamViec? cu=ViewBag.CaCu;
     List<CaLamViec> lich=ViewBag.LichSu;
+    List<QuanLyNhaHangMVC.Util.CaLamViecUtil.Ca> dsCa=ViewBag.DsCa;
+    string? caGoiY=ViewBag.CaGoiY;
 }
 <section class="section-head">
     <h1>Mở / Đóng ca làm việc</h1>
@@ -11,7 +13,7 @@
 <section class="panel">
     <h2>Mở ca làm việc</h2>
     <form asp-action="MoCa" method="post" class="form-grid">
-        <label>Ca làm việc<select name="tenCa"><option>Sáng</option><option>Chiều</option><option>Tối</option></select></label><label>Tiền quỹ đầu ca<input type="number" name="tienDauCa" min="0" value="@(cu?.TienThucDem??0)" required></label><label>Người bàn giao<input name="nguoiBanGiao" placeholder="Tên người bàn giao"></label><label>Số lượng hóa đơn<input type="number" name="soHoaDonNhan" min="0" value="0"></label><button class="primary">MỞ CA</button></form>
+        <label>Ca làm việc<select name="tenCa">@foreach(var c in dsCa){<option value="@c.Ten" selected="@(c.Ten==caGoiY)">@c.Ten (@c.Tu – @c.Den)</option>}</select></label><label>Tiền quỹ đầu ca<input type="number" name="tienDauCa" min="0" value="@(cu?.TienThucDem??0)" required></label><label>Người bàn giao<input name="nguoiBanGiao" placeholder="Tên người bàn giao"></label><label>Số lượng hóa đơn<input type="number" name="soHoaDonNhan" min="0" value="0"></label><button class="primary">MỞ CA</button></form>
     <p class="muted">Số dư đầu ca đề xuất là số tiền thực kiểm từ ca gần nhất; cần đối chiếu với bàn giao thực tế trước khi mở.</p></section>}
 else{
 <section class="panel">

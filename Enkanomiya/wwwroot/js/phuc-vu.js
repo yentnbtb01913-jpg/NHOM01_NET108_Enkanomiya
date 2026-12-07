@@ -431,4 +431,44 @@
         locMon();
     });
     locMon();
+
+    // ===================== QUÉT MÃ VẠCH (util/quet-ma) =====================
+    // Máy quét USB, gõ mã vạch rồi Enter ở ô tìm món, hoặc camera → thêm món giống như bấm vào thẻ món:
+    // Order mới: cộng ngay 1 suất vào phiếu nháp; Order đang phục vụ: mở popup Thêm món (quét tiếp cùng món thì tăng số lượng).
+    const oTimMon = document.getElementById('phuc-vu-tim-mon');
+    const thongBaoQuet = (nd, loai) => window.EnkaUtil?.thongBao(nd, loai);
+    const popupKhacDangMo = () => [...document.querySelectorAll('.enka-popup-chuan, .enka-modal')]
+        .some(hop => !hop.hidden && hop.id !== 'phuc-vu-them-mon' && !hop.classList.contains('enka-quet-camera'));
+    function themTheoMaVach(ma) {
+        const theMon = luoiMon?.querySelector(`[data-phuc-vu-ma-vach="${CSS.escape(ma)}"]`);
+        if (!theMon) { thongBaoQuet(`Không có món nào mang mã vạch ${ma} trong thực đơn đang bán.`, 'loi'); return; }
+        const ten = theMon.dataset.phucVuTen || 'Món';
+        if (theMon.disabled) { thongBaoQuet(`${ten}: đang hết món hoặc Order này không thêm món được nữa.`, 'loi'); return; }
+        if (dangNhapMoi) {
+            themMonNhap(theMon);
+            thongBaoQuet(`Đã thêm 1 × ${ten} vào phiếu Order.`, 'thanh-cong');
+            return;
+        }
+        const hopThem = document.getElementById('phuc-vu-them-mon');
+        if (hopThem && !hopThem.hidden && formThemMon?.elements.monId.value === theMon.dataset.phucVuMon) {
+            oSoLuongThem.value = Math.min(99, (docSoLuongThem() || 0) + 1);
+            capNhatThanhTienThem();
+            thongBaoQuet(`${ten}: số lượng ${oSoLuongThem.value}.`, 'thanh-cong');
+        } else moPopupThemMon(theMon);
+    }
+    window.EnkaQuetMa?.lang({ dangBat: () => !popupKhacDangMo(), khiQuet: themTheoMaVach });
+    // Gõ (hoặc dán) đủ mã vạch vào ô tìm món rồi Enter: thêm món, xóa ô tìm để lưới hiện lại đầy đủ.
+    oTimMon?.addEventListener('keydown', suKien => {
+        if (suKien.key !== 'Enter') return;
+        const ma = oTimMon.value.trim();
+        if (!window.EnkaQuetMa?.hopLe(ma)) return;
+        suKien.preventDefault();
+        oTimMon.value = '';
+        locMon();
+        themTheoMaVach(ma);
+    });
+    document.querySelector('[data-pv-quet-camera]')?.addEventListener('click', suKien => {
+        suKien.preventDefault();
+        window.EnkaQuetMa?.moCamera({ khiQuet: themTheoMaVach, lienTuc: dangNhapMoi });
+    });
 })();

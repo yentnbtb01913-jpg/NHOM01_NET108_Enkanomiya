@@ -444,6 +444,10 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
         ViewBag.Ca=await db.CaLamViecs.FirstOrDefaultAsync(x=>x.NhanVienId==NhanVienId && x.DongLuc==null);
         ViewBag.CaCu=await db.CaLamViecs.Where(x=>x.DongLuc!=null).OrderByDescending(x=>x.DongLuc).FirstOrDefaultAsync();
         ViewBag.LichSu=await db.CaLamViecs.Include(x=>x.NhanVien).OrderByDescending(x=>x.MoLuc).Take(15).ToListAsync();
+        // Danh sách ca do Quản lý thiết lập (Chức năng nhân viên › Thu ngân › Ca làm việc); chọn sẵn ca đúng giờ hiện tại.
+        var dsCa=await CaLamViecUtil.LayAsync(db);
+        ViewBag.DsCa=CaLamViecUtil.DangDung(dsCa);
+        ViewBag.CaGoiY=CaLamViecUtil.ChonTheoGio(dsCa,TimeOnly.FromDateTime(DateTime.Now))?.Ten;
         return View();
     }
     [HttpPost,ValidateAntiForgeryToken]
@@ -451,7 +455,10 @@ public class ThuNganController(NhaHangDbContext db):CoSoController
     public async Task<IActionResult> MoCa(string tenCa,decimal tienDauCa,int soHoaDonNhan=0,int soCuongTheNhan=0,int soVoucherNhan=0,string? nguoiBanGiao=null)
     {
         if(await db.CaLamViecs.AnyAsync(x=>x.NhanVienId==NhanVienId&&x.DongLuc==null))return BadRequest("Bạn đã có ca đang mở.");
-        if(!new[]{"Sáng","Chiều","Tối"}.Contains(tenCa)||tienDauCa<0||soHoaDonNhan<0||soCuongTheNhan<0||soVoucherNhan<0)return BadRequest();
+        // Chỉ nhận ca đang dùng trong danh sách Quản lý thiết lập.
+        var dsCaDung=CaLamViecUtil.DangDung(await CaLamViecUtil.LayAsync(db));
+        if(!dsCaDung.Any(x=>x.Ten==tenCa)){TempData["Loi"]="Ca làm việc không hợp lệ hoặc đã ngừng dùng, hãy chọn lại.";return RedirectToAction("CaLamViec");}
+        if(tienDauCa<0||soHoaDonNhan<0||soCuongTheNhan<0||soVoucherNhan<0)return BadRequest();
         db.CaLamViecs.Add(new CaLamViec
         {
             NhanVienId=NhanVienId,TenCa=tenCa,TienDauCa=tienDauCa,SoHoaDonNhan=soHoaDonNhan,SoCuongTheNhan=soCuongTheNhan,SoVoucherNhan=soVoucherNhan,NguoiBanGiao=nguoiBanGiao

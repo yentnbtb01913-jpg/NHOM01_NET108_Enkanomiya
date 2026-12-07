@@ -5,8 +5,6 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
 {
     public DbSet<NhanVien> NhanViens => Set<NhanVien>();
     public DbSet<VaiTro> VaiTros => Set<VaiTro>();
-    public DbSet<PhienNhanDienThucDon> PhienNhanDienThucDons => Set<PhienNhanDienThucDon>();
-    public DbSet<DongNhanDienThucDon> DongNhanDienThucDons => Set<DongNhanDienThucDon>();
     public DbSet<BanAn> BanAns => Set<BanAn>();
     public DbSet<MonAn> MonAns => Set<MonAn>();
     public DbSet<KhachHang> KhachHangs => Set<KhachHang>();
@@ -78,21 +76,6 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         b.Entity<BanAn>().Property(x => x.KhuVucId).IsRequired();
         b.Entity<BanAn>().ToTable(x => x.HasCheckConstraint(
             "CK_BanAns_PhaiCoKhuVuc", "[KhuVucId] IS NOT NULL"));
-        b.Entity<PhienNhanDienThucDon>().HasOne<NhanVien>().WithMany()
-            .HasForeignKey(x => x.NhanVienId).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<PhienNhanDienThucDon>().Property(x => x.PhienBan).IsRowVersion();
-        // Các điều kiện trong SQL cũng phải áp dụng khi tạo DB demo bằng EF Core.
-        b.Entity<PhienNhanDienThucDon>().ToTable(t =>
-        {
-            t.HasCheckConstraint("CK_PhienAi_TrangThai", "[TrangThai] IN (N'ChoDuyet',N'DaDuyet')");
-            t.HasCheckConstraint("CK_PhienAi_SoMon", "[SoMonLuu] >= 0");
-            t.HasCheckConstraint("CK_PhienAi_MaBam", "LEN([MaBamAnh]) = 64");
-        });
-        b.Entity<DongNhanDienThucDon>().ToTable(t =>
-        {
-            t.HasCheckConstraint("CK_DongAi_Gia", "[GiaDuKien] IS NULL OR [GiaDuKien] >= 0");
-            t.HasCheckConstraint("CK_DongAi_Loai", "[LoaiMon] IN (N'Món ăn',N'Đồ uống',N'Chưa rõ')");
-        });
         b.Entity<NguyenVatLieu>().ToTable(t =>
         {
             t.HasCheckConstraint("CK_NguyenVatLieux_TyLe", "[TyLeQuyDoi] > 0");
@@ -135,10 +118,6 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
             t.HasCheckConstraint("CK_ChiTietPhieuKho_SoLuong", "[SoLuong] > 0");
             t.HasCheckConstraint("CK_ChiTietPhieuKho_DonGia", "[DonGia] >= 0");
         });
-        b.Entity<DongNhanDienThucDon>().HasOne(x => x.PhienNhanDien).WithMany(x => x.CacDong)
-            .HasForeignKey(x => x.PhienNhanDienId).OnDelete(DeleteBehavior.Cascade);
-        b.Entity<DongNhanDienThucDon>().HasOne<MonAn>().WithMany()
-            .HasForeignKey(x => x.MonAnId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThanhPhanCombo>().HasIndex(x => new { x.ComboId, x.MonThanhPhanId }).IsUnique();
         b.Entity<MonAn>().HasIndex(x => x.MaMon).IsUnique().HasFilter("[MaMon] IS NOT NULL");
         b.Entity<MonAn>().HasIndex(x => x.MaVach).IsUnique().HasFilter("[MaVach] IS NOT NULL");
@@ -185,6 +164,8 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         // Mục 3 – Kho: kho nhập của dòng chuyển kho, tài liệu phiếu kho, hóa đơn đã xuất kho.
         b.Entity<ChiTietPhieuKho>().HasOne<Kho>().WithMany().HasForeignKey(x => x.KhoNhapId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<TepPhieuKho>().HasOne<PhieuKho>().WithMany().HasForeignKey(x => x.PhieuKhoId).OnDelete(DeleteBehavior.Cascade);
+        // Hóa đơn -> chương trình khuyến mại; khuyến mại đã dùng ở hóa đơn thì không xóa được.
+        b.Entity<HoaDon>().HasOne<KhuyenMai>().WithMany().HasForeignKey(x => x.KhuyenMaiId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<XuatKhoHoaDon>().HasOne<HoaDon>().WithMany().HasForeignKey(x => x.HoaDonId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<XuatKhoHoaDon>().HasOne<ChiTietDon>().WithMany().HasForeignKey(x => x.ChiTietDonId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<XuatKhoHoaDon>().HasOne<PhieuKho>().WithMany().HasForeignKey(x => x.PhieuKhoId).OnDelete(DeleteBehavior.SetNull);
@@ -272,5 +253,33 @@ public class NhaHangDbContext(DbContextOptions<NhaHangDbContext> options):DbCont
         b.Entity<GiaoDichQuy>().HasOne(x => x.TheNganHang).WithMany().HasForeignKey(x => x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThuTien>().HasOne(x=>x.TheNganHang).WithMany().HasForeignKey(x=>x.TheNganHangId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ThuTien>().HasIndex(x => new { x.DaDoiChieu, x.TaoLuc });
+
+        // Khóa ngoại bổ sung 07/12 (CSDL đã có được thêm ở NangCapCauTruc.ThemKhoaNgoaiAsync, cùng tên).
+        // Người làm trên chứng từ (người lập, mua hàng, vận chuyển, hủy, đối chiếu): nhân viên đã có chứng từ thì không xóa được.
+        b.Entity<GiaoDichQuy>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiLapId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhieuNhapHang>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NhanVienId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhieuNhapHang>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NhanVienMuaHangId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhieuKho>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiVanChuyenId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<KiemKeKho>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiLapId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<HoaDon>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiHuyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<ThuTien>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiDoiChieuId).OnDelete(DeleteBehavior.Restrict);
+        // Thông tin phụ: thành viên ban kiểm kê (đã lưu sẵn họ tên), người cập nhật số dư / thiết lập → xóa nhân viên thì để trống.
+        b.Entity<ThanhVienKiemKeKho>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NhanVienId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<SoDuBanDau>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiCapNhatId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<ThietLapHeThong>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NguoiCapNhatId).OnDelete(DeleteBehavior.SetNull);
+        // Mã OTP quên mật khẩu là dữ liệu tạm: xóa nhân viên thì xóa theo.
+        b.Entity<MaXacThuc>().HasOne<NhanVien>().WithMany().HasForeignKey(x => x.NhanVienId).OnDelete(DeleteBehavior.Cascade);
+        // Địa chỉ hành chính (mã tỉnh, mã xã); tên đơn vị vẫn lưu kèm để hồ sơ cũ hiển thị đúng khi danh mục đổi tên.
+        b.Entity<NhanVien>().HasOne<TinhThanh>().WithMany().HasForeignKey(x => x.MaTinh).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<NhanVien>().HasOne<PhuongXa>().WithMany().HasForeignKey(x => x.MaXa).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<GiaoDichQuy>().HasOne<TinhThanh>().WithMany().HasForeignKey(x => x.MaTinh).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<GiaoDichQuy>().HasOne<PhuongXa>().WithMany().HasForeignKey(x => x.MaXa).OnDelete(DeleteBehavior.Restrict);
+        // Liên kết giữa chứng từ / danh mục.
+        b.Entity<DonHang>().HasOne<DonHang>().WithMany().HasForeignKey(x => x.GhepVaoDonId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<NguyenVatLieu>().HasOne<MonAn>().WithMany().HasForeignKey(x => x.MonAnId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<PhieuKho>().HasOne<NhaCungCap>().WithMany().HasForeignKey(x => x.NhaCungCapId).OnDelete(DeleteBehavior.Restrict);
+        // Phiếu nhập kho, phiếu chi sinh kèm phiếu nhập hàng: xóa phiếu kèm thì EF để trống cột trên phiếu nhập (ClientSetNull).
+        b.Entity<PhieuNhapHang>().HasOne<PhieuKho>().WithMany().HasForeignKey(x => x.PhieuKhoId).OnDelete(DeleteBehavior.ClientSetNull);
+        b.Entity<PhieuNhapHang>().HasOne<GiaoDichQuy>().WithMany().HasForeignKey(x => x.GiaoDichQuyId).OnDelete(DeleteBehavior.ClientSetNull);
     }
 }

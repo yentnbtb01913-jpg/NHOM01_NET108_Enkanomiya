@@ -631,6 +631,13 @@ public static class NangCapCauTruc
                 CHECK (XuLyCoc IS NULL OR XuLyCoc IN (N'Giữ cọc', N'Chờ hoàn cọc', N'Đã hoàn cọc'));
             """);
 
+        // 07/12: bỏ chức năng AI nhận diện thực đơn (đã có Nhập thực đơn từ Excel). Xóa 2 bảng của chức năng này;
+        // xóa bảng dòng trước (có khóa ngoại tới phiên, món) rồi mới xóa bảng phiên.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.DongNhanDienThucDons', N'U') IS NOT NULL DROP TABLE dbo.DongNhanDienThucDons;
+            IF OBJECT_ID(N'dbo.PhienNhanDienThucDons', N'U') IS NOT NULL DROP TABLE dbo.PhienNhanDienThucDons;
+            """);
+
         await TaoThuTucThongKeAsync(db);
         await NangCapMuaHangAsync(db);
     }
@@ -901,5 +908,103 @@ public static class NangCapCauTruc
                 ORDER BY Ngay;
             END
             """);
+    }
+
+    // ===================== KHÓA NGOẠI BỔ SUNG (07/12) =====================
+    // Các cột Id trước đây chỉ nối "bằng lời" (thêm bằng ALTER TABLE ADD, chưa có ràng buộc) nay được gắn khóa ngoại.
+    // Tên khóa và chỉ mục theo quy ước của EF (FK_Bang_BangCha_Cot, IX_Bang_Cot) để trùng với CSDL tạo mới bằng EnsureCreated
+    // (khai báo tương ứng ở NhaHangDbContext). Mỗi khóa chạy riêng: lỗi ở một khóa không chặn các khóa còn lại.
+    // Cố ý KHÔNG nối: NhatKyTaiKhoans (giữ lịch sử khi xóa nhân viên, ghi cả đăng nhập sai bằng tên không tồn tại),
+    // PhieuKhos.NguonId / DoiTuongId (một cột trỏ nhiều bảng), các cột lưu tên lúc lập chứng từ (nhóm món, đơn vị tính...).
+    private enum XuLyMoCoi { DeTrong, Xoa, GiuNguyen }
+
+    // KhiXoa: hành động khi xóa dòng ở bảng cha. MoCoi: cách xử lý Id trỏ tới dòng không còn tồn tại trước khi thêm khóa
+    // (DeTrong = để trống, Xoa = xóa dòng con, GiuNguyen = không sửa dữ liệu và chưa thêm khóa, ghi log để người vận hành xem).
+    private sealed record KhoaNgoai(string Bang, string Cot, string BangCha, string KhiXoa, XuLyMoCoi MoCoi);
+
+    private static readonly KhoaNgoai[] DsKhoaNgoai =
+    [
+        new("HoaDons", "KhuyenMaiId", "KhuyenMais", "NO ACTION", XuLyMoCoi.DeTrong),
+        // Người làm trên chứng từ: nhân viên đã có chứng từ thì không xóa được (chỉ Ngừng làm việc).
+        new("GiaoDichQuys", "NguoiLapId", "NhanViens", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("PhieuNhapHangs", "NhanVienId", "NhanViens", "NO ACTION", XuLyMoCoi.GiuNguyen),
+        new("PhieuNhapHangs", "NhanVienMuaHangId", "NhanViens", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("PhieuKhos", "NguoiVanChuyenId", "NhanViens", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("KiemKeKhos", "NguoiLapId", "NhanViens", "NO ACTION", XuLyMoCoi.GiuNguyen),
+        new("HoaDons", "NguoiHuyId", "NhanViens", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("ThuTiens", "NguoiDoiChieuId", "NhanViens", "NO ACTION", XuLyMoCoi.DeTrong),
+        // Thông tin phụ: xóa nhân viên thì để trống (ban kiểm kê đã lưu sẵn họ tên).
+        new("ThanhVienKiemKeKhos", "NhanVienId", "NhanViens", "SET NULL", XuLyMoCoi.DeTrong),
+        new("SoDuBanDaus", "NguoiCapNhatId", "NhanViens", "SET NULL", XuLyMoCoi.DeTrong),
+        new("ThietLapHeThongs", "NguoiCapNhatId", "NhanViens", "SET NULL", XuLyMoCoi.DeTrong),
+        // Mã OTP là dữ liệu tạm: xóa theo nhân viên.
+        new("MaXacThucs", "NhanVienId", "NhanViens", "CASCADE", XuLyMoCoi.Xoa),
+        // Địa chỉ hành chính: mã không có trong danh mục thì giữ nguyên (tên đơn vị vẫn lưu kèm), chưa thêm khóa.
+        new("NhanViens", "MaTinh", "TinhThanhs", "NO ACTION", XuLyMoCoi.GiuNguyen),
+        new("NhanViens", "MaXa", "PhuongXas", "NO ACTION", XuLyMoCoi.GiuNguyen),
+        new("GiaoDichQuys", "MaTinh", "TinhThanhs", "NO ACTION", XuLyMoCoi.GiuNguyen),
+        new("GiaoDichQuys", "MaXa", "PhuongXas", "NO ACTION", XuLyMoCoi.GiuNguyen),
+        // Liên kết giữa chứng từ / danh mục.
+        new("DonHangs", "GhepVaoDonId", "DonHangs", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("NguyenVatLieux", "MonAnId", "MonAns", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("PhieuKhos", "NhaCungCapId", "NhaCungCaps", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("PhieuNhapHangs", "PhieuKhoId", "PhieuKhos", "NO ACTION", XuLyMoCoi.DeTrong),
+        new("PhieuNhapHangs", "GiaoDichQuyId", "GiaoDichQuys", "NO ACTION", XuLyMoCoi.DeTrong),
+    ];
+
+    // Gọi sau khi nạp danh mục địa chỉ (ChuongTrinh.cs). Trả về các khóa chưa thêm được kèm lý do để ghi log.
+    public static async Task<List<string>> ThemKhoaNgoaiAsync(NhaHangDbContext db)
+    {
+        var chuaThem = new List<string>();
+        foreach (var k in DsKhoaNgoai)
+        {
+            var ten = $"FK_{k.Bang}_{k.BangCha}_{k.Cot}";
+            try
+            {
+                // Bảng / cột chưa có, hoặc cột đã có khóa ngoại (kể cả khóa do EnsureCreated tạo) thì bỏ qua.
+                var sqlCanThem = $"""
+                    SELECT CASE WHEN OBJECT_ID(N'dbo.{k.Bang}', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.{k.BangCha}', N'U') IS NOT NULL
+                        AND COL_LENGTH('dbo.{k.Bang}', '{k.Cot}') IS NOT NULL
+                        AND NOT EXISTS (SELECT 1 FROM sys.foreign_key_columns f
+                            WHERE f.parent_object_id = OBJECT_ID(N'dbo.{k.Bang}')
+                              AND f.parent_column_id = COLUMNPROPERTY(OBJECT_ID(N'dbo.{k.Bang}'), '{k.Cot}', 'ColumnId'))
+                        THEN 1 ELSE 0 END AS Value
+                    """;
+                if (await db.Database.SqlQueryRaw<int>(sqlCanThem).FirstAsync() == 1)
+                {
+                    var dieuKienMoCoi = $"c.{k.Cot} IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.{k.BangCha} p WHERE p.Id = c.{k.Cot})";
+                    var sqlDem = $"SELECT COUNT(*) AS Value FROM dbo.{k.Bang} c WHERE {dieuKienMoCoi}";
+                    var soMoCoi = await db.Database.SqlQueryRaw<int>(sqlDem).FirstAsync();
+                    if (soMoCoi > 0 && k.MoCoi == XuLyMoCoi.GiuNguyen)
+                    {
+                        chuaThem.Add($"{ten}: {soMoCoi} dòng của {k.Bang}.{k.Cot} trỏ tới {k.BangCha} không còn tồn tại (giữ nguyên dữ liệu).");
+                        continue;
+                    }
+                    if (soMoCoi > 0)
+                    {
+                        var sqlDon = k.MoCoi == XuLyMoCoi.Xoa
+                            ? $"DELETE c FROM dbo.{k.Bang} c WHERE {dieuKienMoCoi}"
+                            : $"UPDATE c SET c.{k.Cot} = NULL FROM dbo.{k.Bang} c WHERE {dieuKienMoCoi}";
+                        await db.Database.ExecuteSqlRawAsync(sqlDon);
+                    }
+                    var sqlKhoa = $"ALTER TABLE dbo.{k.Bang} ADD CONSTRAINT {ten} FOREIGN KEY ({k.Cot}) REFERENCES dbo.{k.BangCha} (Id) ON DELETE {k.KhiXoa}";
+                    await db.Database.ExecuteSqlRawAsync(sqlKhoa);
+                }
+                // Chỉ mục cho cột khóa ngoại (như EF): chỉ tạo khi chưa có chỉ mục nào bắt đầu bằng cột này.
+                var sqlChiMuc = $"""
+                    IF COL_LENGTH('dbo.{k.Bang}', '{k.Cot}') IS NOT NULL
+                       AND NOT EXISTS (SELECT 1 FROM sys.index_columns ic
+                           WHERE ic.object_id = OBJECT_ID(N'dbo.{k.Bang}') AND ic.key_ordinal = 1
+                             AND ic.column_id = COLUMNPROPERTY(OBJECT_ID(N'dbo.{k.Bang}'), '{k.Cot}', 'ColumnId'))
+                        CREATE INDEX IX_{k.Bang}_{k.Cot} ON dbo.{k.Bang} ({k.Cot});
+                    """;
+                await db.Database.ExecuteSqlRawAsync(sqlChiMuc);
+            }
+            catch (Exception loi) when (loi is not OperationCanceledException)
+            {
+                chuaThem.Add($"{ten}: {loi.Message}");
+            }
+        }
+        return chuaThem;
     }
 }

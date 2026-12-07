@@ -48,6 +48,8 @@ public class ChucNangNhanVienTrang
     public CauHinhThuNgan CauHinhThuNgan { get; set; } = new();
     public string MaTheGoiY { get; set; } = "";
     public int ThuTuTheGoiY { get; set; } = 1;
+    // Chỉ dùng cho Thu ngân: danh sách ca làm việc (Thu ngân chọn khi mở ca).
+    public List<QuanLyNhaHangMVC.Util.CaLamViecUtil.Ca> DsCa { get; set; } = [];
 }
 
 public sealed record DongTheNganHang(int Id, string Ma, string Ten, string Loai, string? NganHang, string? SoTaiKhoan,

@@ -272,6 +272,11 @@
 #bang-thuc-don th:nth-child(7) { min-width: 120px; }
 #bang-thuc-don th:nth-child(8) { min-width: 115px; }
 #bang-thuc-don th:nth-child(9) { min-width: 110px; }
+#bang-thuc-don th:nth-child(10) { min-width: 140px; }
+/* Cột Mã vạch: hình mã vạch EAN-13 (util/ma-vach) + dãy số bên dưới. */
+#bang-thuc-don td.cot-ma-vach { padding-top: 3px; padding-bottom: 2px; line-height: 1; }
+#bang-thuc-don td.cot-ma-vach .enka-ma-vach { display: block; width: 116px; height: 16px; color: #111; }
+#bang-thuc-don td.cot-ma-vach .ma-vach-so { display: block; width: 116px; margin-top: 1px; font: 10px/1.1 Consolas, "Courier New", monospace; letter-spacing: 1px; text-align: center; color: #333; }
 #bang-thuc-don tbody tr { cursor: pointer; }
 #bang-thuc-don tbody tr.enka-dong-duoc-chon td { background: #cfe8f5 !important; }
 #bang-thuc-don tbody tr[hidden] { display: none; }
@@ -429,8 +434,23 @@
 .enka-nhom-chon { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 13px; padding: 3px 0; font-size: 11px; }
 .enka-nhom-chon label:has(input[type="number"]) { gap: 6px; }
 .enka-nhom-chon input[type="number"] { width: 70px; min-height: 29px; }
-.enka-hang-ai-mon { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: #5a6e7e; font-size: 10px; }
-.enka-hang-ai-mon .enka-nut { min-height: 25px; padding: 3px 6px; color: #075f9b; border-color: #8fc3df; background: #eef8fd; font-size: 11px; }
+/* Popup món: câu báo ngay dưới ô Mã món / Mã vạch (form-mon.js) – xanh khi hợp lệ, đỏ khi trùng / sai chuẩn. */
+.enka-form-mon-chinh > label > .enka-bao-truong-mon { grid-column: 2 / -1; grid-row: 2; display: block; margin-top: -2px; color: #23794b; font-size: 11.5px; line-height: 1.35; white-space: normal; }
+.enka-form-mon-chinh > label > .enka-bao-truong-mon.loi { color: #c62828; }
+.enka-form-mon-chinh > label > .enka-bao-truong-mon[hidden] { display: none; }
+.enka-form-mon-chinh > label > input.co-loi { border-color: #d32f2f; box-shadow: 0 0 0 1px #d32f2f33; }
+.enka-form-mon-chinh > label > input[readonly] { background: #f3f6f8; color: #455a64; }
+/* Ô Đơn vị tính có mũi tên như ô chọn (bấm vào hiện bảng đơn vị); ô Giá bán căn phải như số tiền. */
+.enka-form-mon-chinh .enka-o-co-mui-ten { padding-right: 22px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23455a64'/%3E%3C/svg%3E") no-repeat right 8px center; cursor: pointer; }
+.enka-form-mon-chinh .enka-o-tien { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Ô Mô tả món: nút "✦ AI gợi ý" nằm gọn trong góc phải dưới của ô (chừa chỗ cho tay kéo giãn ô). */
+.enka-form-mon-chinh > label > .enka-o-mo-ta { grid-column: 2; position: relative; display: block; min-width: 0; }
+.enka-form-mon-chinh .enka-o-mo-ta > textarea { display: block; width: 100%; min-height: 48px; padding: 3px 5px; font: inherit; }
+.enka-form-mon-chinh .enka-o-mo-ta.co-ai > textarea { min-height: 60px; padding-bottom: 26px; }
+.enka-nut-ai-mo-ta { position: absolute; right: 16px; bottom: 5px; padding: 1px 8px; border: 1px solid #b9dcef; border-radius: 10px; background: #f2f9fd; color: #075f9b; font-size: 11px; line-height: 17px; cursor: pointer; }
+.enka-nut-ai-mo-ta:hover, .enka-nut-ai-mo-ta:focus-visible { background: #e1f1fa; border-color: #8fc3df; }
+.enka-nut-ai-mo-ta:disabled { cursor: progress; opacity: .7; }
 .enka-anh-mon { display: flex; align-items: stretch; flex-direction: column; gap: 5px; padding: 6px; border: 1px solid #cedbe3; background: #fbfdff; font-size: 11px; }
 .enka-anh-mon strong { color: #254d66; }
 .enka-anh-mon .enka-nut { width: 100%; min-height: 26px; box-sizing: border-box; text-align: center; cursor: pointer; font-size: 11px; }
@@ -534,12 +554,6 @@
 .enka-menu-chinh { background: #fafcfe; border: 1px solid #d2e0e7; }
 .enka-nut:focus-visible, .enka-thanh-dau a:focus-visible { outline: 2px solid #0c7fb7; outline-offset: 2px; }
 
-
-/* Bảng duyệt AI: cuộn ngang trên màn hình nhỏ, không làm tràn các form hiện có. */
-.enka-ai-bang { min-width: 980px; }
-.enka-ai-bang td input, .enka-ai-bang td select { width: 100%; min-width: 92px; box-sizing: border-box; }
-.enka-ai-bang td:nth-child(2) input { min-width: 180px; }
-.enka-ai-bang td:first-child input { min-width: auto; width: 18px; }
 
 /* Header nội bộ theo ảnh CUKCUK: ba phần trái cố định và cụm thao tác ở mép phải. */
 .app-body .enka-thanh-dau { min-height: var(--enka-cao-tieu-de); height: var(--enka-cao-tieu-de); display: flex; align-items: stretch; gap: 0; background: #0a79b7; border-bottom: 1px solid #075a8c; box-sizing: border-box; }
@@ -1057,7 +1071,8 @@ main.enka-vung-noi-bo.enka-vung-quan-ly > :is(.enka-quan-ly, .qt, .tg) { margin:
 .enka-vung-quan-ly .qt-dau h1 { font-size: 24px; }
 
 /* Thanh thẻ: cao 28px, nền xám nhạt; thẻ đang chọn nền trắng, viền xanh trên. */
-.enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) { min-height: 28px; padding: 0; background: #f3f3f3; box-sizing: border-box; }
+/* overflow-y: hidden: thẻ đang chọn lấn xuống 1px (che viền dưới) làm Windows hiện thanh cuộn dọc có mũi tên ▲▼ ở cuối dải thẻ. */
+.enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) { min-height: 28px; padding: 0; background: #f3f3f3; box-sizing: border-box; overflow-y: hidden; }
 .enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) > :is(a, span) { padding: 4px 8px; font-size: 13px; line-height: 17px; }
 .enka-vung-quan-ly :is(.qt-the, .enka-the-muc-con) a.dang-chon { font-weight: 400; border-top: 2px solid #0972b8; padding-top: 2px; }
 

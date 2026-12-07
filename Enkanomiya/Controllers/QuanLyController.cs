@@ -483,6 +483,11 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         // Ô "Nhóm thực đơn" của popup món lấy từ Danh mục › Nhóm món (tự bổ sung nhóm đang có trong thực đơn).
         await NhomMonUtil.DongBoTuThucDonAsync(db);
         ViewBag.DsNhomMon = await NhomMonUtil.LayDanhSachTenAsync(db);
+        // Ô "Đơn vị tính" của popup món: đơn vị trong Danh mục kho (đang theo dõi) + đơn vị các món đang dùng.
+        var dvtDanhMuc = await db.DonViTinhs.AsNoTracking().Where(x => !x.NgungTheoDoi).Select(x => x.Ten).ToListAsync();
+        var dvtMon = await db.MonAns.AsNoTracking().Select(x => x.DonVi).Distinct().ToListAsync();
+        ViewBag.DsDonViMon = dvtDanhMuc.Concat(dvtMon).Select(x => x.Trim()).Where(x => x.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.Create(new CultureInfo("vi-VN"), true)).ToList();
         return View(new List<MonAn>());
     }
 
@@ -490,7 +495,7 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
     [HttpGet]
     public async Task<IActionResult> DuLieuThucDon(int trang = 1, string? maMon = null, string? ten = null,
         string? loaiMon = null, string? nhom = null, string? donVi = null, string? gia = null,
-        string? khuCheBien = null, string? dinhLuong = null, string? ngungBan = "Không", CancellationToken huy = default)
+        string? khuCheBien = null, string? dinhLuong = null, string? ngungBan = "Không", string? maVach = null, CancellationToken huy = default)
     {
         const int kichThuocTrang = 100;
         var truyVan = db.MonAns.AsNoTracking().Where(x => x.DangBan);
@@ -506,6 +511,8 @@ public class QuanLyController(NhaHangDbContext db):CoSoController
         if (!string.IsNullOrEmpty(tenDaChuanHoa)) truyVan = truyVan.Where(x => x.Ten.Contains(tenDaChuanHoa));
         if (!string.IsNullOrEmpty(nhomDaChuanHoa)) truyVan = truyVan.Where(x => x.Nhom.Contains(nhomDaChuanHoa));
         if (!string.IsNullOrEmpty(donViDaChuanHoa)) truyVan = truyVan.Where(x => x.DonVi.Contains(donViDaChuanHoa));
+        var maVachDaChuanHoa = TimKiemUtil.ChuanHoaTuKhoa(maVach);
+        if (!string.IsNullOrEmpty(maVachDaChuanHoa)) truyVan = truyVan.Where(x => (x.MaVach ?? "").Contains(maVachDaChuanHoa));
 
         var loaiHopLe = new[] { "Món ăn", "Đồ uống", "Combo", "Khác" };
         if (loaiHopLe.Contains(loaiMon)) truyVan = truyVan.Where(x => x.LoaiMon == loaiMon);

@@ -14,10 +14,60 @@
         cacTab.forEach(b => b.setAttribute('aria-selected', b.dataset.tnhTab === ten ? 'true' : 'false'));
         document.querySelectorAll('[data-tnh-noi-dung]').forEach(x => { x.hidden = x.dataset.tnhNoiDung !== ten; });
         const u = new URL(location.href);
-        if (ten === 'thiet-lap') u.searchParams.set('tab', ten); else u.searchParams.delete('tab');
+        if (ten === 'thiet-lap' || ten === 'ca') u.searchParams.set('tab', ten); else u.searchParams.delete('tab');
         history.replaceState(null, '', u);
     }
     cacTab.forEach(b => b.addEventListener('click', () => moTab(b.dataset.tnhTab)));
+
+    // ===================== CA LÀM VIỆC =====================
+    // Thêm / xóa dòng ca, đánh lại số thứ tự; kiểm tra nhanh trước khi gửi (máy chủ kiểm tra lại toàn bộ).
+    const formCa = document.getElementById('form-ca-lam-viec');
+    const thanCa = formCa?.querySelector('[data-ca-than]');
+    const mauCa = document.querySelector('[data-ca-mau]');
+    const loiCa = formCa?.querySelector('[data-ca-loi]');
+    const SO_CA_TOI_DA = 10;
+    function danhSoCa() { thanCa.querySelectorAll('[data-ca-stt]').forEach((o, i) => { o.textContent = i + 1; }); }
+    function baoLoiCa(noiDung, o) {
+        loiCa.textContent = noiDung; loiCa.hidden = !noiDung;
+        if (o) { o.classList.add('co-loi'); o.focus(); }
+    }
+    if (formCa && thanCa && mauCa) {
+        formCa.querySelector('[data-ca-them]').addEventListener('click', () => {
+            if (thanCa.rows.length >= SO_CA_TOI_DA) { baoLoiCa(`Tối đa ${SO_CA_TOI_DA} ca làm việc.`); return; }
+            thanCa.append(mauCa.content.cloneNode(true));
+            danhSoCa();
+            thanCa.lastElementChild.querySelector('input[name=ten]').focus();
+            formCa.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        thanCa.addEventListener('click', e => {
+            const nut = e.target.closest('[data-ca-xoa]');
+            if (!nut) return;
+            if (thanCa.rows.length <= 1) { baoLoiCa('Phải có ít nhất một ca.'); return; }
+            nut.closest('tr').remove();
+            danhSoCa();
+            formCa.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        formCa.addEventListener('input', e => { e.target.classList?.remove('co-loi'); baoLoiCa(''); });
+        formCa.addEventListener('reset', () => setTimeout(() => location.reload(), 0));
+        formCa.addEventListener('submit', e => {
+            if (formCa.dataset.daXacNhan === '1') return;
+            formCa.querySelectorAll('.co-loi').forEach(x => x.classList.remove('co-loi'));
+            const cacTen = [];
+            for (const dong of thanCa.rows) {
+                const ten = dong.querySelector('input[name=ten]'), tu = dong.querySelector('input[name=tu]'), den = dong.querySelector('input[name=den]');
+                const t = ten.value.trim();
+                if (!t) { e.preventDefault(); e.stopImmediatePropagation(); baoLoiCa('Hãy nhập tên ca.', ten); return; }
+                if (cacTen.includes(t.toLowerCase())) { e.preventDefault(); e.stopImmediatePropagation(); baoLoiCa(`Tên ca "${t}" bị trùng.`, ten); return; }
+                cacTen.push(t.toLowerCase());
+                if (!tu.value) { e.preventDefault(); e.stopImmediatePropagation(); baoLoiCa('Hãy nhập giờ bắt đầu.', tu); return; }
+                if (!den.value) { e.preventDefault(); e.stopImmediatePropagation(); baoLoiCa('Hãy nhập giờ kết thúc.', den); return; }
+                if (tu.value === den.value) { e.preventDefault(); e.stopImmediatePropagation(); baoLoiCa('Giờ bắt đầu và kết thúc phải khác nhau.', den); return; }
+            }
+            if (![...thanCa.querySelectorAll('select[name=dangDung]')].some(x => x.value === 'true')) {
+                e.preventDefault(); e.stopImmediatePropagation(); baoLoiCa('Phải có ít nhất một ca đang dùng.');
+            }
+        }, true);
+    }
 
     // Thiết lập thu tiền: kiểm tra mệnh giá trước khi gửi (máy chủ kiểm tra lại).
     const formTl = document.getElementById('form-thiet-lap-thu-ngan');

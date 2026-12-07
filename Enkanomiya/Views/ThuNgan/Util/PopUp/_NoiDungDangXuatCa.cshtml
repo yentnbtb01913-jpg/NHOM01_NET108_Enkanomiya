@@ -1,0 +1,15 @@
+@{
+    var ca = ViewData["CaDangMo"] as CaLamViec;
+}
+@* Thu ngân bấm Đăng xuất khi còn ca đang mở: hỏi Đóng ca (kiểm đếm tiền, lập biên bản) trước, như CUKCUK. *@
+<div class="enka-popup-than">
+    <p>Bạn đang có <strong>ca @ca?.TenCa</strong> mở từ <strong>@ca?.MoLuc.ToString("HH:mm dd/MM/yyyy")</strong>.</p>
+    <p>Bạn có muốn <strong>đóng ca làm việc</strong> (kiểm đếm tiền mặt, lập biên bản bàn giao) trước khi đăng xuất không?</p>
+    <p class="muted">Nếu vẫn đăng xuất, ca vẫn mở và sẽ hiện lại khi bạn đăng nhập.</p>
+</div>
+<div class="enka-popup-chan">
+    <span></span>
+    <a class="enka-nut enka-nut-chinh" asp-controller="ThuNgan" asp-action="CaLamViec">Đóng ca</a>
+    <button type="submit" class="enka-nut" form="form-dang-xuat-thu-ngan">Vẫn đăng xuất</button>
+    <button type="button" class="enka-nut" data-dong-popup="hop-dang-xuat-ca">Hủy bỏ</button>
+</div>

@@ -42,9 +42,10 @@
             <button type="button" data-phuc-vu-loai="combo">@BieuTuongUtil.Ve("layers") Combo</button>
             <button type="button" data-phuc-vu-loai="khac">@BieuTuongUtil.Ve("layout-grid") Khác</button>
         </div>
-        <label class="pv-tim-mon">
-            @BieuTuongUtil.Ve("scan-barcode", "lon")
-            <input id="phuc-vu-tim-mon" autocomplete="off" placeholder="Nhập mã/Tên món cần tìm..." aria-label="Tìm món">
+        @* Quét mã vạch (util/quet-ma): máy quét USB gõ thẳng, gõ mã vạch rồi Enter, hoặc bấm biểu tượng để quét bằng camera → thêm món như bấm thẻ món. *@
+        <label class="pv-tim-mon" for="phuc-vu-tim-mon">
+            <button type="button" class="pv-nut-quet" data-pv-quet-camera title="Quét mã vạch bằng camera" aria-label="Quét mã vạch bằng camera">@BieuTuongUtil.Ve("scan-barcode", "lon")</button>
+            <input id="phuc-vu-tim-mon" autocomplete="off" placeholder="Quét mã vạch hoặc nhập mã/Tên món cần tìm..." aria-label="Tìm món hoặc quét mã vạch">
             @BieuTuongUtil.Ve("search", "lon")
         </label>
         <div class="pv-vung-mon" data-pv-vung-mon>
@@ -68,7 +69,7 @@
                 var loai = mon.LoaiMon == "Combo" ? "combo"
                     : mon.LoaiMon == "Đồ uống" || mon.Nhom == "Đồ uống" ? "douong"
                     : mon.LoaiMon is "Khác" or "Món khác" || mon.Nhom == "Khác" ? "khac" : "monan";
-                <button type="button" class="pv-mon" data-phuc-vu-mon="@mon.Id" data-phuc-vu-loai-mon="@loai" data-phuc-vu-nhom="@TenNhom(mon.Nhom)" data-phuc-vu-dac-trung="@(mon.LaMonDacTrung ? "1" : "")" data-phuc-vu-ten="@mon.Ten" data-phuc-vu-tim="@mon.Ten @mon.MaMon @mon.Nhom" data-phuc-vu-gia="@mon.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-phuc-vu-don-vi="@mon.DonVi" @(mon.HetMon || !dangHoatDong ? "disabled" : null)>
+                <button type="button" class="pv-mon" data-phuc-vu-mon="@mon.Id" data-phuc-vu-loai-mon="@loai" data-phuc-vu-nhom="@TenNhom(mon.Nhom)" data-phuc-vu-dac-trung="@(mon.LaMonDacTrung ? "1" : "")" data-phuc-vu-ten="@mon.Ten" data-phuc-vu-tim="@mon.Ten @mon.MaMon @mon.Nhom" data-phuc-vu-gia="@mon.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-phuc-vu-don-vi="@mon.DonVi" data-phuc-vu-ma-vach="@mon.MaVach" @(mon.HetMon || !dangHoatDong ? "disabled" : null)>
                     <span class="pv-mon-anh">
                         @if (!string.IsNullOrWhiteSpace(mon.Anh))
                         {
@@ -158,7 +159,6 @@
         </div>
         <div class="pv-thanh-phu">
             <button type="button" class="pv-them-khac" data-toggle="phuc-vu-mon-khac" @(dangHoatDong ? null : "disabled")>@BieuTuongUtil.Ve("plus", "lon") Thêm món khác</button>
-            <button type="button" class="pv-nut-vuong" disabled title="Khuyến mại (chưa áp dụng)" aria-label="Khuyến mại">@BieuTuongUtil.Ve("gift", "lon")</button>
             <button type="button" class="pv-nut-vuong" disabled title="Giảm giá (Thu ngân áp dụng khi thanh toán)" aria-label="Giảm giá">@BieuTuongUtil.Ve("badge-percent", "lon")</button>
             <span></span>
             <button type="button" class="pv-nut-vuong" data-pv-cuon="phuc-vu-danh-sach-dong" data-huong="-1" aria-label="Cuộn lên">@BieuTuongUtil.Ve("chevron-up", "lon")</button>
@@ -291,6 +291,9 @@
 
 @section Scripts {
     <script src="~/util/tim-kiem.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/util/quet-ma/quet-ma.css" asp-append-version="true" />
+    <script src="~/util/ma-vach/ma-vach.js" asp-append-version="true"></script>
+    <script src="~/util/quet-ma/quet-ma.js" asp-append-version="true"></script>
     <script src="~/js/phuc-vu.js" asp-append-version="true"></script>
     <script src="~/js/phuc-vu-ghep.js" asp-append-version="true"></script>
     <script>

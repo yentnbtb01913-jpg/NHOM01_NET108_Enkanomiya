@@ -14,10 +14,11 @@
     var laManHinhPhucVu = tenController == "PhucVu" && tenAction is "Index" or "SoDo" or "TraMon";
     @* Bếp / Bar dùng màn hình Chế biến kiểu máy bán hàng. *@
     var laManHinhBep = tenController == "Bep" && tenAction == "Index";
-    @* Thu ngân dùng giao diện máy bán hàng (tab trên, không có menu trái), trừ các trang in.
+    @* Thu ngân dùng giao diện máy bán hàng (tab trên, không có menu trái), kể cả các trang in hóa đơn, phiếu tạm tính, biên bản ca.
+       Riêng trang in hóa đơn mở từ Quản lý bán hàng › Hóa đơn thì giữ giao diện Quản lý (Util/TrangInUtil).
        Thu ngân mở Sổ đặt chỗ của Lễ tân (chỉ xem) cũng giữ giao diện này. *@
     var laThuNganThuan = vaiTro.Contains("ThuNgan") && !vaiTro.Contains("QuanLy") && !vaiTro.Contains("LeTan");
-    var laManHinhThuNgan = daDangNhap && ((tenController == "ThuNgan" && tenAction is not ("InHoaDon" or "PhieuTamTinh" or "BienBan"))
+    var laManHinhThuNgan = daDangNhap && ((tenController == "ThuNgan" && !(tenAction == "InHoaDon" && QuanLyNhaHangMVC.Util.TrangInUtil.MoTuQuanLy(Context.Request)))
         || (tenController == "LeTan" && laThuNganThuan));
     @* Xác định mục chính đang mở để cột điều hướng chỉ tô sáng đúng màn hình hiện tại. *@
     var laTongQuanQuanLy = tenController == "QuanLy" && tenAction == "Index";
@@ -32,7 +33,6 @@
         || (tenController == "QuanLy" && (tenAction == "ThucDon" || tenAction == "NhanVien" || tenAction == "KhachHang"))
         || (tenController == "QuanLyMoRong" && tenAction == "NguyenLieu")
         || tenController is "NguyenVatLieu" or "DanhMucKho" or "KhachHang" or "NhaCungCap"
-        || tenController == "NhanDienThucDon"
         || (tenController == "NhomMon" && vaiTro.Contains("QuanLy"));
     // Fill full (Yên chốt 04/12): chỉ trang nội bộ của Quản lý trải hết vùng nội dung, không khung hẹp ở giữa.
     // Màn hình nhân viên (kể cả khi Quản lý mở) và website khách giữ nguyên bố cục.
@@ -204,7 +204,6 @@
                                     <ul>
                                         <li><a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a></li>
                                         <li><a class="@(tenController == "NhomMon" ? "dang-xem" : "")" asp-controller="NhomMon" asp-action="Index">Nhóm món</a></li>
-                                        <li><a asp-controller="NhanDienThucDon" asp-action="Index">AI nhận diện thực đơn</a></li>
                                     </ul>
                                 </section>
                                 <section class="enka-nhom-danh-muc">

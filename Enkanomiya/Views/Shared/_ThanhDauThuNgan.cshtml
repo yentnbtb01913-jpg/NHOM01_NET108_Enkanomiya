@@ -1,12 +1,19 @@
 @using QuanLyNhaHangMVC.Util
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject QuanLyNhaHangMVC.Data.NhaHangDbContext Db
 @{
     // Thanh đầu kiểu máy bán hàng cho Thu ngân: tab Order / Sơ đồ, nút tải lại, hóa đơn,
     // thông báo, menu 3 gạch và tài khoản. Menu đã bỏ các chức năng bên thứ 3
     // (Sổ giao hàng, Thu nợ, Thu khác, Chi tiền mặt, Danh sách nhập bù hóa đơn).
+    // Sửa/Hủy hóa đơn không có ở Thu ngân: hủy hóa đơn do Quản lý làm (Quản lý bán hàng › Hóa đơn, bắt buộc lý do).
+    // Đăng xuất khi đang có ca mở: hỏi Đóng ca trước (như CUKCUK) thay vì đăng xuất ngay.
     var tenAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
     var tenController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var tenNguoiDung = User.Identity?.Name ?? "";
     string Chon(string action) => tenController == "ThuNgan" && tenAction == action ? "dang-chon" : "";
+    var maNhanVien = int.TryParse(User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier), out var idNv) ? idNv : 0;
+    var caDangMo = maNhanVien == 0 ? null : await Db.CaLamViecs.AsNoTracking().FirstOrDefaultAsync(x => x.NhanVienId == maNhanVien && x.DongLuc == null);
 }
 <header class="tn-thanh-dau">
     <a class="tn-nut-home" asp-controller="ThuNgan" asp-action="SoDo" title="Màn hình chính" aria-label="Màn hình chính">@BieuTuongUtil.Ve("house", "lon")</a>
@@ -37,13 +44,11 @@
                     </div>
                 </details>
                 <hr />
-                <a asp-controller="ThuNgan" asp-action="HoaDons" asp-route-cheDo="sua-huy">@BieuTuongUtil.Ve("file-pen") Sửa/Hủy hóa đơn</a>
-                <hr />
                 <a asp-controller="ThuNgan" asp-action="LichSuBep">@BieuTuongUtil.Ve("chef-hat") Lịch sử Gửi bếp/bar - Nhắc bếp</a>
                 <a asp-controller="ThuNgan" asp-action="ThucDon">@BieuTuongUtil.Ve("utensils") Thực đơn</a>
                 <a asp-controller="ThuNgan" asp-action="NhomThucDon">@BieuTuongUtil.Ve("list") Nhóm thực đơn</a>
                 <hr />
-                <a asp-controller="ThuNgan" asp-action="CaLamViec">@BieuTuongUtil.Ve("settings") Thiết lập ca làm việc</a>
+                <a asp-controller="ThuNgan" asp-action="CaLamViec">@BieuTuongUtil.Ve("clock") Mở / Đóng ca</a>
             </nav>
         </details>
         <details class="tn-menu tn-tai-khoan">
@@ -55,10 +60,23 @@
                 {
                     <button type="button" data-mo-doi-mat-khau>@BieuTuongUtil.Ve("pencil") Đổi mật khẩu</button>
                 }
-                <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post">
-                    <button type="submit">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
+                <form asp-controller="TaiKhoan" asp-action="DangXuat" method="post" id="form-dang-xuat-thu-ngan">
+                    @if (caDangMo == null)
+                    {
+                        <button type="submit">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
+                    }
+                    else
+                    {
+                        <button type="button" data-mo-popup="hop-dang-xuat-ca">@BieuTuongUtil.Ve("log-out") Đăng xuất</button>
+                    }
                 </form>
             </div>
         </details>
     </div>
 </header>
+@if (caDangMo != null)
+{
+    ViewData["CaDangMo"] = caDangMo;
+    var cauHinhDangXuat = new QuanLyNhaHangMVC.Util.PopUp.PopUpCauHinh { Id = "hop-dang-xuat-ca", TieuDe = "Đăng xuất", DuongDanNoiDung = "~/Views/ThuNgan/Util/PopUp/_NoiDungDangXuatCa.cshtml", LopCuaSo = "nho" };
+    <partial name="~/Views/Shared/Util/PopUp/_KhungPopUp.cshtml" model="cauHinhDangXuat" view-data="ViewData" />
+}

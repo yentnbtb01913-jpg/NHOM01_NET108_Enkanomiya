@@ -247,6 +247,8 @@ public static class NhapThucDonUtil
             if (mon.MaVach != null)
             {
                 if (mon.MaVach.Length > 50) L("Mã vạch", "Mã vạch tối đa 50 ký tự.");
+                else if (!QuanLyNhaHangMVC.Util.BanHang.MaMonUtil.HopLe(mon.MaVach))
+                    L("Mã vạch", "Mã vạch phải là EAN-8, UPC-A hoặc EAN-13 (8, 12 hoặc 13 chữ số, đúng số kiểm tra).");
                 if (dsMon.Any(x => string.Equals(x.MaVach, mon.MaVach, StringComparison.OrdinalIgnoreCase) && x.Id != mon.Cu?.Id))
                     L("Mã vạch", $"Mã vạch \"{mon.MaVach}\" đã dùng cho món khác.");
                 if (maVachTrongFile.TryGetValue(mon.MaVach, out var dongTrung)) L("Mã vạch", $"Mã vạch trùng với dòng {dongTrung} trong file.");
@@ -747,9 +749,13 @@ public static class NhapThucDonUtil
             theoMa[m.Ma] = mon;
         }
         await db.SaveChangesAsync();
-        // Giống khi thêm món ở popup: chỉ món MỚI chưa có mã vạch mới được tự sinh.
-        foreach (var m in dsLuu.Where(x => x.Cu == null))
-            if (string.IsNullOrWhiteSpace(theoMa[m.Ma].MaVach)) theoMa[m.Ma].MaVach = "899" + theoMa[m.Ma].Id.ToString("0000000000");
+        // Giống popup Thêm/Sửa món: Đồ uống đóng chai / Mặt hàng khác giữ mã in trên bao bì; món khác (hoặc chưa có mã) dùng mã EAN-13 tự sinh.
+        foreach (var m in dsLuu)
+        {
+            var monLuu = theoMa[m.Ma];
+            monLuu.MaVach = QuanLyNhaHangMVC.Util.BanHang.MaMonUtil.GiuHoacBo(monLuu)
+                ?? await QuanLyNhaHangMVC.Util.BanHang.MaMonUtil.TaoChoMonAsync(db, monLuu.Id);
+        }
         // Thứ tự món trong nhóm không trùng: món có ghi "Thứ tự món" trong file giữ đúng số đó, món đang giữ số đó lùi 1.
         var monCoThuTu = dsLuu.Where(x => x.ThuTu != null).Select(x => theoMa[x.Ma]).ToList();
         foreach (var nhomMon in dsLuu.Select(x => theoMa[x.Ma].Nhom).Distinct().ToList())

@@ -49,7 +49,7 @@
                     <thead>
                         <tr>
                             <th>Mã món</th><th>Tên món</th><th>Loại</th><th>Nhóm thực đơn</th>
-                            <th>Đơn vị tính</th><th>Giá bán</th><th>Chế biến tại</th><th>Định lượng NVL</th><th>Ngừng bán</th><th>Thao tác</th>
+                            <th>Đơn vị tính</th><th>Giá bán</th><th>Chế biến tại</th><th>Định lượng NVL</th><th>Ngừng bán</th><th>Mã vạch</th>
                         </tr>
                         <tr class="enka-hang-loc">
                             <th><input type="search" aria-label="Lọc mã món" data-loc-cot="0" /></th>
@@ -61,7 +61,7 @@
                             <th><select aria-label="Lọc khu chế biến" data-loc-cot="6"><option value="">Tất cả</option><option>Bếp</option><option>Bar</option></select></th>
                             <th><select aria-label="Lọc định lượng nguyên vật liệu" data-loc-cot="7"><option value="">Tất cả</option><option>Đã thiết lập</option><option>Chưa thiết lập</option></select></th>
                             <th><select aria-label="Lọc ngừng bán" data-loc-cot="8"><option value="Tất cả">Tất cả</option><option value="Không" selected>Không</option><option value="Có">Có</option></select></th>
-                            <th><input type="search" aria-label="Lọc thao tác" data-loc-cot="9" /></th>
+                            <th><input type="search" aria-label="Lọc mã vạch" data-loc-cot="9" /></th>
                         </tr>
                     </thead>
                     <tbody></tbody>
@@ -152,6 +152,11 @@
     <link rel="stylesheet" href="~/util/luoi-popup/luoi-popup.css" asp-append-version="true" />
     <script src="~/util/luoi-popup/luoi-popup.js" asp-append-version="true"></script>
     <script src="~/js/dinh-luong-mon.js" asp-append-version="true"></script>
+    @* Popup món: ô chọn Đơn vị tính (o-chon), vẽ mã vạch (ma-vach), kiểm tra mã món / mã vạch, định dạng giá (form-mon). *@
+    <link rel="stylesheet" href="~/util/o-chon/o-chon.css" asp-append-version="true" />
+    <script src="~/util/o-chon/o-chon.js" asp-append-version="true"></script>
+    <script src="~/util/ma-vach/ma-vach.js" asp-append-version="true"></script>
+    <script src="~/js/form-mon.js" asp-append-version="true"></script>
     <script src="~/js/quan-ly.js" asp-append-version="true"></script>
     @* Nhập khẩu thực đơn từ Excel: xem trước rồi mới lưu. *@
     <link rel="stylesheet" href="~/css/nhap-thuc-don.css" asp-append-version="true" />

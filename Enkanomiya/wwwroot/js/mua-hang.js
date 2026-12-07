@@ -425,6 +425,26 @@
         o(sau, 'ma').focus();
     });
     $('[data-mhp-them-dong]', form).addEventListener('click', () => { const tr = themDong(); o(tr, 'ma').focus(); form.dataset.daThayDoi = 'true'; });
+
+    // ----- Quét mã vạch (util/quet-ma): thêm dòng NVL số lượng 1, hoặc cộng thêm 1 vào dòng cùng NVL đang tính theo ĐVT chính -----
+    // Chỉ NVL đồng bộ từ Thực đơn (đồ uống đóng chai, mặt hàng khác) mới có mã vạch (lấy theo mã vạch của món).
+    function quetMaNhapHang(ma) {
+        const n = dm.nvl.find(x => x.maVach === ma && !x.ngung);
+        if (!n) { thongBao(`Không có nguyên vật liệu mang mã vạch ${ma}. Chỉ đồ uống đóng chai / mặt hàng khác đồng bộ từ Thực đơn mới có mã vạch.`, 'loi'); return; }
+        let tr = [...thanDong.rows].find(k => Number(k.dataset.nvlId) === n.id && o(k, 'dvt').value === n.donVi);
+        if (tr) o(tr, 'sl').value = so((docSo(o(tr, 'sl').value) || 0) + 1);
+        else {
+            tr = [...thanDong.rows].find(k => !k.dataset.nvlId && !o(k, 'ma').value.trim()) ?? themDong();
+            apNvl(tr, n);
+            o(tr, 'sl').value = so(1);
+        }
+        tinh(tr, 'sl');
+        form.dataset.daThayDoi = 'true';
+        tr.scrollIntoView({ block: 'nearest' });
+        thongBao(`${n.ma} - ${n.ten}: số lượng ${o(tr, 'sl').value} ${n.donVi}.`, 'thanh-cong');
+    }
+    window.EnkaQuetMa?.lang({ dangBat: () => laSua() && !document.getElementById(tenHop)?.hidden, khiQuet: quetMaNhapHang });
+    $('[data-mhp-quet-ma]', form)?.addEventListener('click', () => { if (laSua()) window.EnkaQuetMa?.moCamera({ khiQuet: quetMaNhapHang, lienTuc: true }); });
     $('[data-mhp-xoa-dong]', form).addEventListener('click', () => { if (dongDangChon && laSua()) xoaDong(dongDangChon); });
     // Ngày nhập đổi → hạn sử dụng gợi ý của các dòng chưa sửa tay tính lại.
     let ngayCu = '';
@@ -542,6 +562,7 @@
         $('[data-mhp-in]', form).disabled = sua || !phieu;
         $('[data-mhp-them-ncc]', form).hidden = xem;
         $('[data-mhp-them-dong]', form).hidden = $('[data-mhp-xoa-dong]', form).hidden = xem;
+        if ($('[data-mhp-quet-ma]', form)) $('[data-mhp-quet-ma]', form).hidden = xem;
         $$('[data-mhp-xoa-1]', form).forEach(b => { b.hidden = xem; });
         const nguoiLap = $('[data-mhp-nguoi-lap]', form);
         nguoiLap.hidden = !(phieu && (cheDo === 'xem' || cheDo === 'sua') && phieu.nguoiLap);

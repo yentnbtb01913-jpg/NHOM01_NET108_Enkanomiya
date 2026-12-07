@@ -141,6 +141,8 @@
         hienThiGiaTheoGio();
         chuyenThe('mon-chung', false);
         (window.EnkaPopup?.mo || tienIch.moHopThoai)('hop-mon');
+        // form-mon.js: mã món tiếp theo, ô mã vạch, giá bán có dấu chấm (Sửa món gọi lại sau khi nạp dữ liệu món).
+        window.EnkaFormMon?.napLai(true);
     }
 
     // Khi sửa món, tải toàn bộ cấu hình con từ máy chủ thay vì dùng dữ liệu hình thức.
@@ -163,6 +165,7 @@
         document.getElementById('tieu-de-hop-mon').textContent = `Sửa món: ${mon.Ten}`;
         hienThiLoaiMon();
         hienThiGiaTheoGio();
+        window.EnkaFormMon?.napLai(false);
         try {
             const taiMoRong = fetch(`/QuanLyMoRong/ChiTietMoRongMon?monId=${encodeURIComponent(mon.Id)}`, { credentials: 'same-origin' });
             const taiCombo = mon.LoaiMon === 'Combo'
@@ -180,22 +183,27 @@
     }
 
     // Gemini tạo một gợi ý; hệ thống không tự ghi mô tả hay tự lưu món.
+    // Ô Mô tả đã có chữ thì hỏi trước khi thay; nút khóa trong lúc chờ để không gửi trùng.
     async function taoMoTaAi(nut) {
         const form = document.getElementById('form-mon');
-        if (!form) return;
-        const ten = form.elements.namedItem('ten');
+        if (!form || nut.disabled) return;
+        const truong = tenTruong => form.elements.namedItem(tenTruong);
+        const ten = truong('ten');
         if (!ten.value.trim()) { ten.reportValidity(); tienIch.thongBao('Hãy nhập tên món trước khi tạo mô tả.', 'loi'); return; }
+        const moTa = truong('moTa');
+        if (moTa.value.trim() && !tienIch.xacNhan('Ô Mô tả đã có nội dung. Thay bằng mô tả do Gemini gợi ý?')) return;
         nut.disabled = true;
         const noiDungCu = nut.textContent;
-        nut.textContent = 'Đang tạo mô tả...';
+        nut.textContent = 'Đang viết…';
         try {
             const ketQua = await tienIch.guiDuLieu('/QuanLyMoRong/TaoMoTaMon', {
-                ten: ten.value, loaiMon: form.elements.namedItem('loaiMon').value,
-                nhom: form.elements.namedItem('nhom').value
+                ten: ten.value, loaiMon: truong('loaiMon')?.value || '', nhom: truong('nhom')?.value || '',
+                donVi: truong('donVi')?.value || '', tenNgonNguKhac: truong('tenNgonNguKhac')?.value || ''
             });
             if (ketQua.thanhCong && ketQua.moTa) {
-                form.elements.namedItem('moTa').value = ketQua.moTa;
+                moTa.value = ketQua.moTa;
                 form.dataset.daThayDoi = 'true';
+                moTa.focus();
             }
         } catch { /* Thông báo lỗi đã do tiện ích chung hiển thị. */ }
         finally { nut.disabled = false; nut.textContent = noiDungCu; }
@@ -664,9 +672,18 @@
             oTick.type = 'checkbox'; oTick.disabled = true; oTick.checked = !!mon.ngungBan; oTick.setAttribute('aria-label', 'Ngừng bán');
             oNgungBan.appendChild(oTick);
             if (mon.ngungBan) dong.classList.add('mon-ngung-ban');
-            const oThaoTac = document.createElement('td');
-            oThaoTac.appendChild(taoNut('Sửa', { suaMon: '' }));
-            dong.append(oDinhLuong, oNgungBan, oThaoTac);
+            // Cột Mã vạch (thay cột Thao tác): hình mã vạch EAN-13 + dãy số. Sửa món: nhấp đúp dòng hoặc nút Sửa trên thanh công cụ.
+            const oMaVach = document.createElement('td');
+            oMaVach.className = 'cot-ma-vach';
+            if (mon.maVach) {
+                const hinh = window.EnkaMaVach?.tao(mon.maVach, { cao: 16 });
+                if (hinh) oMaVach.appendChild(hinh);
+                const so = document.createElement('span');
+                so.className = 'ma-vach-so';
+                so.textContent = mon.maVach;
+                oMaVach.appendChild(so);
+            }
+            dong.append(oDinhLuong, oNgungBan, oMaVach);
             return dong;
         }
 
@@ -712,7 +729,7 @@
 
         function taoThamSo(trangCanLay) {
             const thamSo = new URLSearchParams({ trang: String(trangCanLay) });
-            const tenThamSo = ['maMon', 'ten', 'loaiMon', 'nhom', 'donVi', 'gia', 'khuCheBien', 'dinhLuong', 'ngungBan'];
+            const tenThamSo = ['maMon', 'ten', 'loaiMon', 'nhom', 'donVi', 'gia', 'khuCheBien', 'dinhLuong', 'ngungBan', 'maVach'];
             cacOloc.slice(0, tenThamSo.length).forEach((oLoc, chiSo) => {
                 const giaTri = oLoc.value.trim();
                 if (giaTri) thamSo.set(tenThamSo[chiSo], giaTri);
@@ -764,8 +781,7 @@
             const dong = e.target.closest('tbody tr');
             if (!dong?.dataset.monId) return;
             chonDong(dong);
-            const nutSuaDong = dong.querySelector('[data-sua-mon]');
-            if (nutSuaDong) await suaMon(nutSuaDong);
+            await suaMon(dong);
         });
         phanTrang?.querySelectorAll('[data-chuyen-trang]').forEach(nut => nut.addEventListener('click', () => {
             const tongTrang = Math.max(1, Math.ceil(tongSo / kichThuocTrang));
@@ -776,8 +792,8 @@
         }));
         document.querySelector('[data-nap-thuc-don]')?.addEventListener('click', () => taiDuLieu(1));
         nutSua?.addEventListener('click', async () => {
-            const nutSuaDong = layDongChon()?.querySelector('[data-sua-mon]');
-            if (nutSuaDong) await suaMon(nutSuaDong);
+            const dong = layDongChon();
+            if (dong) await suaMon(dong);
         });
         // Nhân bản / Xóa hỏi xác nhận bằng popup chung của hệ thống (giao-dien.js), không dùng hộp thoại trình duyệt.
         const tenMonCuaDong = dong => dong.cells[1]?.textContent.trim() || 'đang chọn';

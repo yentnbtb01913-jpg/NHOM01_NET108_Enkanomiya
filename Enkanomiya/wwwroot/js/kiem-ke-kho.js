@@ -301,6 +301,30 @@
         else o(tr.nextElementSibling, 'ma')?.focus();
     });
     $('[data-kkp-them-dong]', form).addEventListener('click', () => { const tr = themDong(); o(tr, 'ma').focus(); });
+
+    // ----- Quét mã vạch (util/quet-ma): máy quét USB hoặc camera; mỗi lần quét = đếm thêm 1 đơn vị -----
+    // Lần quét đầu của một nguyên vật liệu đặt Kiểm kê = 1 (bắt đầu đếm thực tế, không cộng vào số Theo sổ điền sẵn); các lần sau +1.
+    // Chỉ NVL đồng bộ từ Thực đơn (đồ uống đóng chai, mặt hàng khác) mới có mã vạch (lấy theo mã vạch của món).
+    function quetMaKiemKe(ma) {
+        const x = dm.nvl.find(n => n.maVach === ma && !n.ngung);
+        if (!x) { thongBao(`Không có nguyên vật liệu mang mã vạch ${ma}. Chỉ đồ uống đóng chai / mặt hàng khác đồng bộ từ Thực đơn mới có mã vạch.`, 'loi'); return; }
+        chonTheBb('nvl');
+        let tr = [...thanDong.rows].find(k => Number(k.dataset.nvlId) === x.id);
+        if (!tr) {
+            tr = [...thanDong.rows].find(k => !k.dataset.nvlId && !o(k, 'ma').value.trim()) ?? themDong();
+            o(tr, 'ma').value = x.ma;
+            chonNvl(tr, x);
+        }
+        const dem = tr.dataset.demQuet === '1' ? (docSo(o(tr, 'kk').value) || 0) + 1 : 1;
+        tr.dataset.demQuet = '1';
+        o(tr, 'kk').value = so(dem);
+        tinhDong(tr);
+        form.dataset.daThayDoi = 'true';
+        tr.scrollIntoView({ block: 'nearest' });
+        thongBao(`${x.ma} - ${x.ten}: đã đếm ${so(dem)} ${x.donVi}.`, 'thanh-cong');
+    }
+    window.EnkaQuetMa?.lang({ dangBat: () => laSua() && !document.getElementById(tenHop)?.hidden, khiQuet: quetMaKiemKe });
+    $('[data-kkp-quet-ma]', form)?.addEventListener('click', () => { if (laSua()) window.EnkaQuetMa?.moCamera({ khiQuet: quetMaKiemKe, lienTuc: true }); });
     $('[data-kkp-xoa-dong]', form).addEventListener('click', () => { if (dongDangChon && laSua()) xoaDong(dongDangChon); });
 
     // ----- Thành viên tham gia -----
@@ -422,6 +446,7 @@
         $('[data-kkp-nhap-khau]', form).classList.toggle('mh-tat', xem);
         $('[data-kkp-nhap-khau] input', form).disabled = xem;
         $('[data-kkp-them-dong]', form).hidden = $('[data-kkp-xoa-dong]', form).hidden = $('[data-kkp-them-tv]', form).hidden = xem;
+        if ($('[data-kkp-quet-ma]', form)) $('[data-kkp-quet-ma]', form).hidden = xem;
         $$('[data-kkp-goi-y-sua]', form).forEach(x => { x.hidden = xem; });
         $$('[data-kkp-xoa-1], [data-kkp-xoa-tv]', form).forEach(b => { b.hidden = xem; });
         // Mộc ĐÃ XỬ LÝ + tham chiếu phiếu xử lý; nút Xử lý chỉ bấm được khi đã cất, có chênh lệch, chưa xử lý.

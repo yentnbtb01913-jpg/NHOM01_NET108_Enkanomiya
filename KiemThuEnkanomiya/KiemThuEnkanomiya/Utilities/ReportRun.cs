@@ -14,13 +14,16 @@ public sealed record TestRunRow(
     string Error,
     string Screenshot,
     double DurationSeconds,
-    DateTimeOffset CompletedAt);
+    DateTimeOffset CompletedAt,
+    string KiemChungSql = "");
 
 // Chi ghi trang thai that tu NUnit sau khi moi test chay xong.
 public static class ReportRun
 {
     private static readonly object Gate = new();
     private static readonly Dictionary<string, TestRunRow> Results = new();
+    // Các dòng kiểm chứng SQL của từng ca (khóa = FullName), ghi trong lúc ca đang chạy.
+    private static readonly Dictionary<string, List<string>> KiemChung = new();
     public static DateTimeOffset StartedAt { get; private set; } = DateTimeOffset.Now;
 
     public static void Start()
@@ -28,8 +31,24 @@ public static class ReportRun
         lock (Gate)
         {
             Results.Clear();
+            KiemChung.Clear();
             StartedAt = DateTimeOffset.Now;
         }
+    }
+
+    /// <summary>
+    /// Ghi một dòng kiểm chứng SQL cho ca đang chạy, VD "DonHangs #15: Đang phục vụ, Bàn 3 – khớp".
+    /// Dòng này hiện trong báo cáo và lưu vào bảng KiemThu_KetQuaCa.
+    /// </summary>
+    public static void GhiKiemChung(string noiDung)
+    {
+        var ten = TestContext.CurrentContext.Test.FullName;
+        lock (Gate)
+        {
+            if (!KiemChung.TryGetValue(ten, out var ds)) KiemChung[ten] = ds = new List<string>();
+            ds.Add(noiDung);
+        }
+        Log.Info("[SQL] Kiểm chứng: " + noiDung);
     }
 
     public static void Record(double seconds, string? screenshot, string? overrideOutcome = null,
@@ -39,11 +58,12 @@ public static class ReportRun
         string fullName = current.Test.FullName;
         string outcome = overrideOutcome ?? current.Result.Outcome.Status.ToString();
         string message = overrideError ?? current.Result.Message ?? "";
-        var row = new TestRunRow(
-            fullName, current.Test.Name, current.Test.ClassName ?? "", outcome,
-            message, screenshot ?? "", Math.Max(0, seconds), DateTimeOffset.Now);
         lock (Gate)
         {
+            var kiemChung = KiemChung.TryGetValue(fullName, out var ds) ? string.Join(Environment.NewLine, ds) : "";
+            var row = new TestRunRow(
+                fullName, current.Test.Name, current.Test.ClassName ?? "", outcome,
+                message, screenshot ?? "", Math.Max(0, seconds), DateTimeOffset.Now, kiemChung);
             // Loi SetUp da ghi truoc khong duoc bi lan TearDown ghi de thanh Passed.
             if (Results.TryGetValue(fullName, out var previous) &&
                 previous.Outcome == "Failed" && row.Outcome != "Failed")

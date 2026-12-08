@@ -1,16 +1,20 @@
 using KiemThuEnkanomiya.Config;
+using KiemThuEnkanomiya.Data;
 using KiemThuEnkanomiya.Utilities;
 
 namespace KiemThuEnkanomiya;
 
 /// <summary>
 /// SetUpFixture ở namespace gốc: áp dụng cho mọi test trong KiemThuEnkanomiya.Tests.
-/// Đầu lượt chạy: mở file nhật ký và KIỂM TRA web Enkanomiya đã bật chưa.
-/// Cuối lượt chạy: xuất TestReport (HTML/Excel/PDF).
+/// Đầu lượt chạy: mở file nhật ký, KIỂM TRA web Enkanomiya đã bật chưa và SQL Server kết nối được chưa.
+/// Cuối lượt chạy: xuất TestReport (HTML/Excel/PDF) và lưu lịch sử chạy vào SQL Server.
 /// </summary>
 [SetUpFixture]
 public sealed class VongDoiLuotChay
 {
+    /// <summary>Thông tin database đọc được lúc bắt đầu (máy chủ, tên database, số bản ghi nền).</summary>
+    public static ThongTinCoSoDuLieu? CoSoDuLieuDangDung { get; private set; }
+
     [OneTimeSetUp]
     public void BatDauLuotChay()
     {
@@ -35,6 +39,20 @@ public sealed class VongDoiLuotChay
             Log.Error(thongBao);
             Assert.Fail(thongBao);
         }
+
+        // Dữ liệu test lấy từ SQL Server: không kết nối được thì dừng ngay, báo rõ chuỗi kết nối đang dùng.
+        try
+        {
+            CoSoDuLieuDangDung = CoSoDuLieu.KiemTraKetNoi();
+        }
+        catch (Exception ex)
+        {
+            var thongBao = $"CHƯA KẾT NỐI ĐƯỢC SQL SERVER (database {CoSoDuLieu.TenDatabase(cfg.SqlServer)}): {ex.Message}. " +
+                           "Kiểm tra SQL Server đang chạy, tên máy chủ trong SqlServer (Config/appsettings.json) " +
+                           "và đã chạy ChayWebKiemThu.ps1 ít nhất 1 lần để tạo database.";
+            Log.Error(thongBao);
+            Assert.Fail(thongBao);
+        }
     }
 
     [OneTimeTearDown]
@@ -56,5 +74,8 @@ public sealed class VongDoiLuotChay
         {
             TestContext.Progress.WriteLine("LỖI XUẤT TESTREPORT: " + ex.Message);
         }
+
+        if (ConfigReader.Load().LuuLichSuVaoSql)
+            LichSuChaySql.Ghi(ketQua, ReportRun.StartedAt, Log.DuongDanFile);
     }
 }

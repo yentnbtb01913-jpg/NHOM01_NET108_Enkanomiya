@@ -137,7 +137,7 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 |---|---|---|---|---|
 | W05-N1 | Bếp mở `/QuanLy` | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/Bep` | TC_PQ_002 |
 | W05-N2 | Phục vụ mở `/ThuNgan` | Như trên | Bị đưa về `/PhucVu` | TC_PQ_003 |
-| W05-N3 | Thu ngân mở Mua hàng, Quỹ tiền, Nhân viên | Như trên | Bị đưa về `/ThuNgan` | TC_PQ_014 |
+| W05-N3 | Thu ngân mở Mua hàng, Quỹ tiền, Nhân viên | Như trên | Bị đưa về `/ThuNgan` | TC_PQ_013 |
 | W05-N4 | Thu ngân gửi lưu đặt chỗ | Như trên | Không lưu, bị đưa về `/ThuNgan` | TC_PQ_010 |
 
 ## W06 – Đổi mật khẩu

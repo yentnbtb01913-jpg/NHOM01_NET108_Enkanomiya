@@ -1,8 +1,0 @@
-# Kết quả build
-bin/
-obj/
-.vs/
-TestResults/
-ketqua/
-# File tạm của Excel khi đang mở báo cáo
-~$*

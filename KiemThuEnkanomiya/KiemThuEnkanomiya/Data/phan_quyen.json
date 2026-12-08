@@ -1,9 +1,0 @@
-[
-  { "Ma": "ChuaDangNhap_VaoQuanLy", "TenDangNhap": "",        "DuongDan": "/QuanLy",  "KyVongDuongDan": "/TaiKhoan/DangNhap", "GhiChu": "Chưa đăng nhập vào trang quản lý: bị đưa về trang đăng nhập (kèm ReturnUrl)" },
-  { "Ma": "Bep_VaoQuanLy",          "TenDangNhap": "bep",     "DuongDan": "/QuanLy",  "KyVongDuongDan": "/Bep",     "GhiChu": "Bếp không có quyền Quản lý: bị đưa về trang Bếp" },
-  { "Ma": "PhucVu_VaoThuNgan",      "TenDangNhap": "phucvu",  "DuongDan": "/ThuNgan", "KyVongDuongDan": "/PhucVu",  "GhiChu": "Phục vụ không có quyền Thu ngân" },
-  { "Ma": "ThuNgan_VaoBep",         "TenDangNhap": "thungan", "DuongDan": "/Bep",     "KyVongDuongDan": "/ThuNgan", "GhiChu": "Thu ngân không có quyền Bếp" },
-  { "Ma": "LeTan_VaoQuanLy",        "TenDangNhap": "letan",   "DuongDan": "/QuanLy",  "KyVongDuongDan": "/LeTan",   "GhiChu": "Lễ tân không có quyền Quản lý" },
-  { "Ma": "ChayBan_VaoQuanLy",      "TenDangNhap": "chayban", "DuongDan": "/QuanLy",  "KyVongDuongDan": "/ChayBan", "GhiChu": "Chạy bàn không có quyền Quản lý" },
-  { "Ma": "QuanLy_VaoBep",          "TenDangNhap": "quanly",  "DuongDan": "/Bep",     "KyVongDuongDan": "/Bep",     "GhiChu": "Quản lý được phép vào màn hình Bếp" }
-]

@@ -1,6 +1,0 @@
-[
-  { "Ma": "TrangChu",   "DuongDan": "/Khach",            "TieuDe": "Enkanomiya", "GhiChu": "Trang chủ website khách, không cần đăng nhập" },
-  { "Ma": "ThucDon",    "DuongDan": "/Khach/ThucDon",    "TieuDe": "Thực đơn",   "GhiChu": "Thực đơn hiển thị cho khách" },
-  { "Ma": "DatCho",     "DuongDan": "/Khach/DatCho",     "TieuDe": "Đặt chỗ",    "GhiChu": "Đặt chỗ trực tuyến" },
-  { "Ma": "VeChungToi", "DuongDan": "/Khach/VeChungToi", "TieuDe": "Về chúng tôi", "GhiChu": "Giới thiệu nhà hàng" }
-]

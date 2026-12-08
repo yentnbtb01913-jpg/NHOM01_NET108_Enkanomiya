@@ -40,5 +40,14 @@ public static class ConfigReader
             throw new InvalidDataException("EffectTimeoutSeconds phải trong khoảng 1–60.");
         if (cfg.WindowWidth < 640 || cfg.WindowHeight < 480)
             throw new InvalidDataException("WindowWidth/WindowHeight quá nhỏ.");
+        if (string.IsNullOrWhiteSpace(cfg.SqlServer))
+            throw new InvalidDataException("Chưa khai báo SqlServer (chuỗi kết nối) trong Config/appsettings.json.");
+        string tenDb;
+        try { tenDb = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cfg.SqlServer).InitialCatalog; }
+        catch (Exception ex) { throw new InvalidDataException("Chuỗi kết nối SqlServer không hợp lệ: " + ex.Message); }
+        if (!cfg.ChoPhepDatabaseThat && !tenDb.Contains("KiemThu", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(
+                $"Database '{tenDb}' không phải database kiểm thử. Bộ test sẽ tạo order, ghi lịch sử nên chỉ chạy trên " +
+                "database có chữ 'KiemThu' (VD Enkanomiya_KiemThu). Muốn chạy trên database khác thì đặt ChoPhepDatabaseThat = true.");
     }
 }

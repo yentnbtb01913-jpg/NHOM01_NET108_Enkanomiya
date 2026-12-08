@@ -388,3 +388,8 @@ label.pv-tim-mon { gap: 10px; }
 .pv-tim-mon .pv-nut-quet { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; padding: 0; border: 0; background: none; color: #555; cursor: pointer; }
 .pv-tim-mon .pv-nut-quet .bt { width: 22px; height: 22px; padding: 0; border: 0; background: none; }
 .pv-tim-mon .pv-nut-quet:hover, .pv-tim-mon .pv-nut-quet:focus-visible { color: #0b6fa4; }
+
+/* Nút nghiệp vụ bị khóa (hết thời gian hủy món, Order còn món đã gửi Bếp/Bar...). */
+.pv-the-menu > nav button:disabled, .pv-dong-menu > nav button:disabled { opacity: .45; cursor: not-allowed; background: none; }
+.pv-chu-huy { white-space: nowrap; }
+.pv-dem-huy { margin-left: 2px; color: #7a7a7a; font-size: 12.5px; font-variant-numeric: tabular-nums; }

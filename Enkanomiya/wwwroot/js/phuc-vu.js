@@ -472,3 +472,37 @@
         window.EnkaQuetMa?.moCamera({ khiQuet: themTheoMaVach, lienTuc: dangNhapMoi });
     });
 })();
+
+// Đếm ngược thời gian còn được hủy món đã gửi Bếp/Bar (số phút đặt tại Chức năng nhân viên › Phục vụ).
+// Hết giờ thì khóa nút Hủy món; máy chủ (HuyMonUtil) vẫn kiểm tra lại khi gửi.
+(() => {
+    'use strict';
+    const dsDem = [...document.querySelectorAll('[data-pv-con-giay]')];
+    if (!dsDem.length) return;
+    const batDau = Date.now();
+    const hai = n => String(n).padStart(2, '0');
+    function capNhat() {
+        const daQua = Math.floor((Date.now() - batDau) / 1000);
+        dsDem.forEach(o => {
+            const nut = o.closest('button');
+            const con = Number(o.dataset.pvConGiay) - daQua;
+            if (con > 0) {
+                o.textContent = ` (còn ${hai(Math.floor(con / 60))}:${hai(con % 60)})`;
+                return;
+            }
+            if (nut.disabled) return;
+            nut.disabled = true;
+            nut.title = `Đã quá ${nut.dataset.pvPhutHuy} phút kể từ lúc gửi Bếp/Bar, không được hủy món.`;
+            o.textContent = ' (hết thời gian hủy)';
+            // Popup Hủy món đang mở thì đóng lại để tránh gửi yêu cầu chắc chắn bị từ chối.
+            const hop = document.getElementById(nut.dataset.toggle);
+            if (hop && !hop.classList.contains('hidden')) {
+                hop.classList.add('hidden');
+                hop.classList.remove('enka-modal-thao-tac');
+                window.EnkaUtil?.thongBao(nut.title, 'loi');
+            }
+        });
+    }
+    capNhat();
+    setInterval(capNhat, 1000);
+})();

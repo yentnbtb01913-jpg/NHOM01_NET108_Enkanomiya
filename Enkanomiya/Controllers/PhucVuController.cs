@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using QuanLyNhaHangMVC.Data;
 using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Util;
+using QuanLyNhaHangMVC.Util.BanHang;
 namespace QuanLyNhaHangMVC.Controllers;
 [Authorize(Roles="PhucVu,QuanLy")]
 public class PhucVuController(NhaHangDbContext db):CoSoController
@@ -29,6 +30,8 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         };
         // Bàn của các Order đã ghép vào từng Order chính, để hiện "Bàn 2 + 8".
         ViewBag.BanGhep=await GhepOrderUtil.LayBanGhepAsync(db,danhSachDon.Select(x=>x.Id));
+        // Số phút cho phép hủy món sau khi gửi Bếp/Bar (Chức năng nhân viên › Phục vụ).
+        ViewBag.PhutHuyMon=await HuyMonUtil.LayPhutAsync(db);
         if(!donId.HasValue&&!taoMoi)return View(moHinh);
         // Bàn được chọn sẵn khi mở Order mới từ sơ đồ.
         ViewBag.BanChon=banId;
@@ -265,9 +268,16 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
         var dong=await db.ChiTietDons.FirstOrDefaultAsync(x=>x.Id==dongId&&x.DonHangId==id);
         if(dong==null)return NotFound();
         var trangThaiDon=await db.DonHangs.Where(x=>x.Id==id).Select(x=>x.TrangThai).FirstOrDefaultAsync();
-        if (trangThaiDon is "Đã thanh toán" or "Đã hủy" || dong.TrangThai is "Đã trả" or "Đã hủy")
+        if (trangThaiDon is "Đã thanh toán" or "Đã hủy")
         {
-            TempData["Loi"]="Không thể hủy món của Order đã đóng hoặc món đã trả.";
+            TempData["Loi"]="Không thể hủy món của Order đã đóng.";
+            return QuayVe(id);
+        }
+        // Món đã gửi Bếp/Bar chỉ hủy được trong N phút; món đã xong hoặc đã ra bàn thì cấm (HuyMonUtil).
+        var loiHuy=HuyMonUtil.LyDoKhongHuyMon(dong,await HuyMonUtil.LayPhutAsync(db),DateTime.Now);
+        if (loiHuy!=null)
+        {
+            TempData["Loi"]=loiHuy;
             return QuayVe(id);
         }
         if (string.IsNullOrWhiteSpace(lyDo))
@@ -457,7 +467,14 @@ public class PhucVuController(NhaHangDbContext db):CoSoController
     // Hủy toàn Order theo điều kiện nghiệp vụ.
     public async Task<IActionResult> HuyOrder(int id,string lyDo)
     {
-        var don=await db.DonHangs.FindAsync(id);if(don==null)return NotFound();if(don.TrangThai=="Đã thanh toán")return BadRequest();
+        var don=await db.DonHangs.Include(x=>x.ChiTiets).FirstOrDefaultAsync(x=>x.Id==id);if(don==null)return NotFound();
+        // Không hủy cả Order khi còn món đã gửi Bếp/Bar (đang nấu hoặc khách đang dùng).
+        var loiHuy=HuyMonUtil.LyDoKhongHuyOrder(don.TrangThai,don.ChiTiets);
+        if(loiHuy!=null)
+        {
+            TempData["Loi"]=loiHuy;
+            return QuayVe(id);
+        }
         don.TrangThai="Đã hủy";
         don.LyDoHuy=string.IsNullOrWhiteSpace(lyDo)?"Khác":lyDo.Trim();
         await db.SaveChangesAsync();

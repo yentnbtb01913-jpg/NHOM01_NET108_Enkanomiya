@@ -2,7 +2,7 @@ namespace KiemThuEnkanomiya.Utilities;
 
 /// <summary>
 /// Ghi log có dấu thời gian và mức độ (Bài 6). Mỗi dòng in ra TestContext.Progress
-/// và ghi vào TestReport/NhatKy_&lt;thời_gian&gt;.log — mỗi lượt chạy một file, không ghi đè.
+/// và ghi vào TestReport/NhatKy_yyyyMMdd_HHmmss.log (năm tháng ngày _ giờ phút giây) — mỗi lượt chạy một file, không ghi đè.
 /// Có khóa (lock) vì các class test chạy song song cùng ghi một file.
 /// </summary>
 public static class Log
@@ -17,7 +17,7 @@ public static class Log
             try
             {
                 var thuMuc = ProjectPaths.EnsureOutputDirectory("TestReport");
-                var goc = "NhatKy_" + batDau.ToString("yyyyMMdd_HHmmss_fff");
+                var goc = "NhatKy_" + batDau.ToString("yyyyMMdd_HHmmss");
                 var path = Path.Combine(thuMuc, goc + ".log");
                 for (var i = 1; File.Exists(path); i++)
                     path = Path.Combine(thuMuc, $"{goc}_{i}.log");
@@ -32,6 +32,9 @@ public static class Log
             }
         }
     }
+
+    /// <summary>Đường dẫn file nhật ký của lượt chạy hiện tại (null nếu không tạo được file).</summary>
+    public static string? DuongDanFile { get { lock (Khoa) return duongDanFile; } }
 
     public static void Info(string thongDiep)  => Ghi("INFO", thongDiep);
     public static void Error(string thongDiep) => Ghi("ERROR", thongDiep);

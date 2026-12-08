@@ -1,6 +1,7 @@
 using KiemThuEnkanomiya.Core;
 using KiemThuEnkanomiya.Data;
 using KiemThuEnkanomiya.Pages;
+using KiemThuEnkanomiya.Utilities;
 
 namespace KiemThuEnkanomiya.Tests;
 
@@ -30,6 +31,10 @@ public class DangNhapTests : BaseTest
     [TestCaseSource(nameof(CacTaiKhoan))]
     public void DangNhap_ThanhCong(TaiKhoan tk)
     {
+        // Trước khi đăng nhập: tài khoản phải có thật trong SQL Server, đang làm việc, đúng vai trò.
+        var sql = DuLieuTest.KiemChungTaiKhoan(tk);
+        ReportRun.GhiKiemChung($"NhanViens '{sql.TenDangNhap}' ({sql.HoTen}): vai trò [{string.Join(", ", sql.VaiTro)}], đang làm việc");
+
         var trang = new DangNhapPage(driver).Mo();
         trang.DangNhap(tk.TenDangNhap, tk.MatKhau);
 
@@ -56,6 +61,26 @@ public class DangNhapTests : BaseTest
                 $"Ô '{ca.OTrong}' bỏ trống phải bị trình duyệt nhắc nhập.");
         }
         Assert.That(trang.DuongDanHienTai(), Does.StartWith("/TaiKhoan/DangNhap"), "Đăng nhập lỗi không được rời trang đăng nhập.");
+    }
+
+    /// <summary>
+    /// Luồng Nghịch W03-N4: tài khoản đã Ngừng làm việc không đăng nhập được.
+    /// Tài khoản lấy TRỰC TIẾP từ SQL Server (không viết cứng): database chưa có thì bỏ qua ca, ghi rõ lý do.
+    /// </summary>
+    [Test]
+    public void DN_12_Loi_TaiKhoanNgungLamViec_LayTuSql()
+    {
+        var ten = CoSoDuLieu.TaiKhoanNgungLamViec();
+        if (string.IsNullOrEmpty(ten))
+            Assert.Ignore("Database kiểm thử chưa có tài khoản Ngừng làm việc (NhanViens.DangLamViec = 0).");
+        ReportRun.GhiKiemChung($"NhanViens '{ten}': DangLamViec = 0 (lấy từ SQL Server)");
+
+        var trang = new DangNhapPage(driver).Mo();
+        trang.DangNhap(ten!, "Demo@123456");
+
+        Assert.That(trang.ThongBaoLoi(), Is.EqualTo("Tên đăng nhập hoặc mật khẩu không đúng."),
+            "Tài khoản Ngừng làm việc phải nhận thông báo chung, không lộ lý do.");
+        Assert.That(trang.DuongDanHienTai(), Does.StartWith("/TaiKhoan/DangNhap"), "Tài khoản Ngừng làm việc không được rời trang đăng nhập.");
     }
 
     [Test]

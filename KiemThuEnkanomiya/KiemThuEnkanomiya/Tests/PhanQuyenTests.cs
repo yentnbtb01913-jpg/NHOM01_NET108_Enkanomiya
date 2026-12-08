@@ -1,6 +1,7 @@
 using KiemThuEnkanomiya.Core;
 using KiemThuEnkanomiya.Data;
 using KiemThuEnkanomiya.Pages;
+using KiemThuEnkanomiya.Utilities;
 
 namespace KiemThuEnkanomiya.Tests;
 
@@ -21,6 +22,9 @@ public class PhanQuyenTests : BaseTest
         if (!string.IsNullOrEmpty(ca.TenDangNhap))
         {
             var tk = DuLieuTest.Doc<List<TaiKhoan>>("users.json").First(x => x.TenDangNhap == ca.TenDangNhap);
+            // Vai trò thật của tài khoản lấy từ SQL Server: kết quả phân quyền đối chiếu với dữ liệu này.
+            var sql = DuLieuTest.KiemChungTaiKhoan(tk);
+            ReportRun.GhiKiemChung($"NhanViens '{sql.TenDangNhap}': vai trò [{string.Join(", ", sql.VaiTro)}], đang làm việc");
             new DangNhapPage(driver).DangNhapThanhCong(tk.TenDangNhap, tk.MatKhau);
         }
 

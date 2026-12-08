@@ -25,10 +25,38 @@ public static class DuLieuTest
     /// <summary>Dữ liệu chung: tài khoản theo vai trò, số khách, câu xác nhận gửi bếp.</summary>
     public static DuLieuChung Chung => Doc<DuLieuChung>("du_lieu_test.json");
 
-    /// <summary>Lấy tài khoản theo mã vai trò (QuanLy, PhucVu, Bep...) trong users.json.</summary>
-    public static TaiKhoan TaiKhoanCua(string vaiTro) =>
-        Doc<List<TaiKhoan>>("users.json").FirstOrDefault(x => x.VaiTro == vaiTro)
-        ?? throw new InvalidDataException($"Data/users.json chưa có tài khoản vai trò '{vaiTro}'.");
+    /// <summary>
+    /// Lấy tài khoản theo mã vai trò (QuanLy, PhucVu, Bep...) trong users.json,
+    /// rồi KIỂM CHỨNG trong SQL Server: tài khoản phải có thật, đang làm việc và có đúng vai trò.
+    /// </summary>
+    public static TaiKhoan TaiKhoanCua(string vaiTro)
+    {
+        var tk = Doc<List<TaiKhoan>>("users.json").FirstOrDefault(x => x.VaiTro == vaiTro)
+                 ?? throw new InvalidDataException($"Data/users.json chưa có tài khoản vai trò '{vaiTro}'.");
+        KiemChungTaiKhoan(tk);
+        return tk;
+    }
+
+    private static readonly ConcurrentDictionary<string, TaiKhoanSql> DaKiemChung = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Đối chiếu tài khoản trong users.json với bảng NhanViens (SQL Server). Sai lệch thì báo rõ để sửa dữ liệu,
+    /// không để ca test rớt vì "đăng nhập không được" mà không biết lý do. Mỗi tài khoản chỉ đọc SQL 1 lần.
+    /// </summary>
+    public static TaiKhoanSql KiemChungTaiKhoan(TaiKhoan tk) =>
+        DaKiemChung.GetOrAdd(tk.TenDangNhap, _ =>
+        {
+            var sql = CoSoDuLieu.DocTaiKhoan(tk.TenDangNhap)
+                      ?? throw new InvalidDataException(
+                          $"Tài khoản '{tk.TenDangNhap}' (users.json) không có trong bảng NhanViens của SQL Server. " +
+                          "Chạy ChayWebKiemThu.ps1 để nạp dữ liệu demo, hoặc sửa users.json.");
+            if (!sql.DangLamViec)
+                throw new InvalidDataException($"Tài khoản '{tk.TenDangNhap}' đang Ngừng làm việc trong SQL Server.");
+            if (!sql.VaiTro.Contains(tk.VaiTro))
+                throw new InvalidDataException(
+                    $"Tài khoản '{tk.TenDangNhap}' trong SQL Server có vai trò [{string.Join(", ", sql.VaiTro)}], không có '{tk.VaiTro}'.");
+            return sql;
+        });
 }
 
 /// <summary>Một tài khoản nhân viên (users.json): đăng nhập đúng thì về TrangChu, tab có TieuDe.</summary>

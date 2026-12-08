@@ -50,6 +50,9 @@ public class ChucNangNhanVienTrang
     public int ThuTuTheGoiY { get; set; } = 1;
     // Chỉ dùng cho Thu ngân: danh sách ca làm việc (Thu ngân chọn khi mở ca).
     public List<QuanLyNhaHangMVC.Util.CaLamViecUtil.Ca> DsCa { get; set; } = [];
+    // Chỉ dùng cho Phục vụ: số phút cho phép hủy món sau khi gửi Bếp/Bar và lần cập nhật cuối.
+    public int PhutHuyMon { get; set; } = QuanLyNhaHangMVC.Util.BanHang.HuyMonUtil.PhutMacDinh;
+    public DateTime? PhutHuyMonCapNhatLuc { get; set; }
 }
 
 public sealed record DongTheNganHang(int Id, string Ma, string Ten, string Loai, string? NganHang, string? SoTaiKhoan,

@@ -1,5 +1,6 @@
 @model PhucVuPos
 @using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.BanHang
 @{
     ViewData["Title"] = "Order đang phục vụ";
     var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
@@ -32,6 +33,8 @@
             var tong = don.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien);
             var phut = Math.Max(0, (int)(DateTime.Now - don.TaoLuc).TotalMinutes);
             var choThanhToan = don.TrangThai == "Chờ thanh toán";
+            // Order còn món đã gửi Bếp/Bar thì không được hủy cả Order (HuyMonUtil).
+            var loiHuyOrder = HuyMonUtil.LyDoKhongHuyOrder(don.TrangThai, don.ChiTiets);
             <article class="pv-the @(choThanhToan ? "cho-tt" : "")" data-pv-don="@don.Id" data-pv-ma="@don.Ma" data-pv-ban="@TenBan(don)" data-pv-ban-id="@don.BanAnId" data-pv-so-khach="@don.SoNguoi" data-pv-trang-thai="@don.TrangThai" data-pv-tim="@TimKiemUtil.BoDau($"{don.Ma} {TenBan(don)} ban {don.BanAn?.SoBan}")">
                 <header>
                     <strong>@TenBan(don)</strong>
@@ -52,7 +55,7 @@
                             <button type="button" data-pv-nghiep-vu="gui-bep">@BieuTuongUtil.Ve("chef-hat") Gửi Bếp &amp; Bar</button>
                             <button type="button" data-pv-nghiep-vu="chuyen-ban">@BieuTuongUtil.Ve("arrow-left-right") Chuyển bàn</button>
                             <button type="button" data-pv-nghiep-vu="ghep">@BieuTuongUtil.Ve("merge") Ghép order</button>
-                            <button type="button" data-pv-nghiep-vu="huy" class="pv-do">@BieuTuongUtil.Ve("x") Hủy order</button>
+                            <button type="button" data-pv-nghiep-vu="huy" class="pv-do" disabled="@(loiHuyOrder != null)" title="@loiHuyOrder">@BieuTuongUtil.Ve("x") Hủy order</button>
                         </nav>
                     </details>
                 </footer>

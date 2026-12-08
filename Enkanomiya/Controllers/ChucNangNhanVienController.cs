@@ -5,13 +5,15 @@ using Microsoft.EntityFrameworkCore;
 using QuanLyNhaHangMVC.Data;
 using QuanLyNhaHangMVC.Models;
 using QuanLyNhaHangMVC.Util;
+using QuanLyNhaHangMVC.Util.BanHang;
 using QuanLyNhaHangMVC.Util.HeThong;
 
 namespace QuanLyNhaHangMVC.Controllers;
 
 // Danh mục › Chức năng nhân viên: một trang, mỗi vai trò là một thẻ ngang (CayMucUtil.ChucNangNhanVien).
 // Mỗi thẻ có các màn hình làm việc của vai trò (Quản lý mở được hết) và quy định riêng Quản lý đặt cho vai trò:
-// Lễ tân › Quy định giữ bàn; Thu ngân › Hình thức thanh toán, Thiết lập thu tiền; vai trò khác chưa có thiết lập riêng.
+// Lễ tân › Quy định giữ bàn; Phục vụ › Thời gian cho phép hủy món; Thu ngân › Hình thức thanh toán, Thiết lập thu tiền;
+// vai trò khác chưa có thiết lập riêng.
 [Authorize(Roles = "QuanLy")]
 public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
 {
@@ -31,6 +33,12 @@ public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
             trang.DsQuyDinhGiuBan = await db.QuyDinhGiuBans.AsNoTracking().Include(x => x.CacKhungGio)
                 .OrderByDescending(x => x.LaMacDinh).ThenBy(x => x.Ten).ToListAsync();
         }
+        else if (vt.Ma == "PhucVu")
+        {
+            trang.PhutHuyMon = await HuyMonUtil.LayPhutAsync(db);
+            trang.PhutHuyMonCapNhatLuc = await db.ThietLapHeThongs.AsNoTracking().Where(x => x.Ma == HuyMonUtil.KhoaPhutHuyMon)
+                .Select(x => (DateTime?)x.CapNhatLuc).FirstOrDefaultAsync();
+        }
         else if (vt.Ma == "ThuNgan")
         {
             await TheNganHangUtil.DamBaoMacDinhAsync(db);
@@ -45,6 +53,22 @@ public class ChucNangNhanVienController(NhaHangDbContext db) : CoSoController
             trang.DsCa = await CaLamViecUtil.LayAsync(db);
         }
         return View(trang);
+    }
+
+    // Chức năng nhân viên › Phục vụ › Thời gian cho phép hủy món sau khi gửi Bếp/Bar.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LuuThietLapPhucVu(string? phutHuyMon)
+    {
+        if (!int.TryParse((phutHuyMon ?? "").Trim(), out var phut) || phut < HuyMonUtil.PhutToiThieu || phut > HuyMonUtil.PhutToiDa)
+        {
+            this.BaoLoi($"Thời gian cho phép hủy món phải là số nguyên từ {HuyMonUtil.PhutToiThieu} đến {HuyMonUtil.PhutToiDa} phút.");
+            return RedirectToAction(nameof(Index), new { vaiTro = "PhucVu" });
+        }
+        var doi = await ThietLapUtil.GhiAsync(db, new Dictionary<string, string> { [HuyMonUtil.KhoaPhutHuyMon] = phut.ToString() }, NhanVienId);
+        if (doi.Count > 0) KhoUtil.GhiNhatKy(db, NhanVienId, "PhucVu", "Cập nhật thiết lập Phục vụ: " + string.Join("; ", doi));
+        await db.SaveChangesAsync();
+        this.ThanhCong($"Đã lưu: món đã gửi Bếp/Bar chỉ được hủy trong {phut} phút.");
+        return RedirectToAction(nameof(Index), new { vaiTro = "PhucVu" });
     }
 
     // Chức năng nhân viên › Thu ngân › Thiết lập thu tiền.

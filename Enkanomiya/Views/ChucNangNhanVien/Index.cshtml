@@ -6,6 +6,7 @@
     ViewData["Title"] = "Chức năng nhân viên · " + Model.TenVaiTro;
     var laLeTan = Model.VaiTro == "LeTan";
     var laThuNgan = Model.VaiTro == "ThuNgan";
+    var laPhucVu = Model.VaiTro == "PhucVu";
     // Dữ liệu từng quy định cho JavaScript (mở popup Sửa, kiểm tra trùng khung giờ trước khi gửi).
     var duLieu = Model.DsQuyDinhGiuBan.Select(q => new
     {
@@ -19,6 +20,10 @@
 @if (laThuNgan)
 {
     <link rel="stylesheet" href="~/util/phan-trang/phan-trang.css" asp-append-version="true" />
+}
+@if (laThuNgan || laPhucVu)
+{
+    @* Kiểu khung thiết lập (tl-than, tl-nhom, tl-dong) dùng chung cho Thu ngân và Phục vụ. *@
     <link rel="stylesheet" href="~/css/the-ngan-hang.css" asp-append-version="true" />
 }
 
@@ -149,12 +154,16 @@
             {
                 <partial name="_ThuNgan" model="Model" />
             }
+            else if (laPhucVu)
+            {
+                <partial name="_PhucVu" model="Model" />
+            }
             else
             {
                 <div class="cnnv-chua-co">
                     @BieuTuongUtil.Ve("list-checks", "lon")
                     <h2>Vai trò @Model.TenVaiTro chưa có thiết lập riêng</h2>
-                    <p>Khi nhà hàng có quy định dành cho vai trò này, Quản lý sẽ chỉnh tại đây. Hiện tại có thiết lập cho <a asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a> và <a asp-action="Index" asp-route-vaiTro="ThuNgan">Thu ngân</a>.</p>
+                    <p>Khi nhà hàng có quy định dành cho vai trò này, Quản lý sẽ chỉnh tại đây. Hiện tại có thiết lập cho <a asp-action="Index" asp-route-vaiTro="LeTan">Lễ tân</a>, <a asp-action="Index" asp-route-vaiTro="PhucVu">Phục vụ</a> và <a asp-action="Index" asp-route-vaiTro="ThuNgan">Thu ngân</a>.</p>
                 </div>
             }
         </div>

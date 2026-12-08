@@ -53,7 +53,8 @@
                                 <input type="number" name="soLuong" min="1" max="@conLai" value="@conLai" aria-label="Số phần trả @dong.MonAn.Ten">
                                 <button type="submit" class="pv-tm-tra">@BieuTuongUtil.Ve("circle-check", "lon") Trả món</button>
                             </form>
-                            <button type="button" class="pv-tm-huy" data-pv-huy-mon="@dong.Id" data-pv-don="@don.Id" data-pv-ten="@dong.MonAn.Ten">@BieuTuongUtil.Ve("x") Hủy</button>
+                            @* Món Bếp/Bar đã làm xong thì không được hủy (HuyMonUtil), nên không còn nút Hủy ở đây. *@
+                            <span></span>
                         }
                         else
                         {
@@ -67,34 +68,10 @@
     <footer class="pv-tm-chan"><a asp-action="Index">@BieuTuongUtil.Ve("chevron-left") Quay lại</a></footer>
 </section>
 
-@* Hủy món đã làm xong (khách không dùng nữa) – phải chọn lý do. *@
-<div class="enka-popup-chuan" id="pv-popup-huy-mon" hidden>
-    <div class="enka-popup-cua-so nho" role="dialog" aria-modal="true" aria-labelledby="pv-td-huy-mon">
-        <div class="enka-popup-dau"><h2 id="pv-td-huy-mon">Hủy món</h2><button type="button" class="enka-popup-dong" data-dong-popup="pv-popup-huy-mon" aria-label="Đóng">×</button></div>
-        <form asp-action="HuyMon" method="post" data-confirm="Hủy món đã chọn khỏi Order?">
-            <input type="hidden" name="id"><input type="hidden" name="dongId"><input type="hidden" name="traVe" value="tra-mon">
-            <div class="enka-popup-than sd-bieu-mau">
-                <p class="toan-dong" data-pv-ten-mon></p>
-                <label class="toan-dong">Lý do<select name="lyDo"><option>Khách không dùng nữa</option><option>Khách đổi món</option><option>Món làm sai yêu cầu</option><option>Khác</option></select></label>
-            </div>
-            <div class="enka-popup-chan"><button type="button" class="enka-nut" data-dong-popup="pv-popup-huy-mon">Quay lại</button><button type="submit" class="enka-nut enka-nut-nguy-hiem">Hủy món</button></div>
-        </form>
-    </div>
-</div>
-
 @section Scripts {
     <script>
-        // Mở popup Hủy món đúng dòng; tự tải lại mỗi 10 giây để thấy món Bếp vừa làm xong.
+        // Tự tải lại mỗi 10 giây để thấy món Bếp vừa làm xong.
         (() => {
-            document.addEventListener('click', e => {
-                const nut = e.target.closest('[data-pv-huy-mon]');
-                if (!nut) return;
-                const form = document.querySelector('#pv-popup-huy-mon form');
-                form.elements.id.value = nut.dataset.pvDon;
-                form.elements.dongId.value = nut.dataset.pvHuyMon;
-                document.querySelector('[data-pv-ten-mon]').textContent = nut.dataset.pvTen;
-                window.EnkaPopup.mo('pv-popup-huy-mon');
-            });
             setInterval(() => {
                 const dangThaoTac = document.querySelector('.enka-popup-chuan:not([hidden]), #hop-xac-nhan-nghiep-vu:not([hidden])')
                     || document.activeElement?.matches('input');

@@ -80,6 +80,9 @@ public static class ThietLapUtil
         new(NhanThe, "bh-tien-ht", "Thẻ ngân hàng", "bool", "true", true, GoiY: "Bỏ chọn thì popup Thu tiền không có các nút thẻ (Tiền mặt và chuyển khoản/QR vẫn dùng được)."),
         new("TT.NhanVoucher", "bh-tien-ht", "Voucher", "bool", "true", false),
         new("TT.NhanNo", "bh-tien-ht", "Cho khách nợ", "bool", "true", false),
+        // ----- Phục vụ (Danh mục › Chức năng nhân viên › Phục vụ) -----
+        new(BanHang.HuyMonUtil.KhoaPhutHuyMon, "pv", "Thời gian cho phép hủy món sau khi gửi Bếp/Bar", "so", "15", true, DonVi: "phút",
+            GoiY: "Quá số phút này thì không ai được hủy món (kể cả Quản lý). Món Bếp/Bar đã làm xong hoặc đã ra bàn luôn không được hủy."),
         // ----- Website khách hàng › Chân trang (dùng chung mọi trang web khách) -----
         new("WEB.CT.HienDiaChi", "web-ct", "Hiện cột Địa chỉ", "bool", "true", true),
         new("WEB.CT.HienGio", "web-ct", "Hiện cột Thời gian mở cửa", "bool", "true", true),

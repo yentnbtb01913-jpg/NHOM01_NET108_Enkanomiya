@@ -1,5 +1,6 @@
 @model PhucVuPos
 @using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.BanHang
 @{
     ViewData["Title"] = "Order";
     var vn = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
@@ -12,6 +13,10 @@
         .Concat(banGhep.Values.SelectMany(x => x).Select(x => x.Id)).ToHashSet();
     var tongTien = donHienTai?.ChiTiets.Where(x => x.TrangThai != "Đã hủy").Sum(x => x.ThanhTien) ?? 0;
     var banChon = ViewBag.BanChon as int?;
+    // Quy tắc hủy món / hủy Order (HuyMonUtil): số phút cho phép hủy sau khi gửi Bếp/Bar.
+    var phutHuyMon = ViewBag.PhutHuyMon as int? ?? HuyMonUtil.PhutMacDinh;
+    var bayGio = DateTime.Now;
+    var loiHuyOrder = donHienTai == null ? null : HuyMonUtil.LyDoKhongHuyOrder(donHienTai.TrangThai, donHienTai.ChiTiets);
     // Cột nhóm món bên trái: theo thứ tự ở Danh mục › Nhóm món, chỉ giữ nhóm có món đang hiện trên thực đơn.
     // Món mang tên nhóm chưa có trong danh mục (hiếm) vẫn có nút nhóm ở cuối cột.
     string TenNhom(string? ten) => QuanLyNhaHangMVC.Util.KiemTraUtil.ChuanHoa(ten, 60);
@@ -133,6 +138,8 @@
                 {
                     var (icon, lopIcon) = IconDong(dong.TrangThai);
                     var daHuy = dong.TrangThai == "Đã hủy";
+                    var loiHuyMon = HuyMonUtil.LyDoKhongHuyMon(dong, phutHuyMon, bayGio);
+                    var hanHuy = loiHuyMon == null ? HuyMonUtil.HanHuy(dong, phutHuyMon) : null;
                     <div class="pv-dong @(daHuy ? "da-huy" : "")" data-pv-dong-tim="@dong.MonAn.Ten @dong.MonAn.MaMon">
                         <span class="pv-dong-icon @lopIcon" title="@dong.TrangThai">@BieuTuongUtil.Ve(icon)</span>
                         <button type="button" class="pv-dong-ten" data-toggle="sua-mon-@dong.Id">
@@ -150,7 +157,16 @@
                                 {
                                     <button type="button" data-toggle="tra-mon-@dong.Id">@BieuTuongUtil.Ve("hand-platter") Trả món</button>
                                 }
-                                <button type="button" class="pv-do" data-toggle="huy-mon-@dong.Id" @(daHuy || dong.TrangThai == "Đã trả" ? "disabled" : null)>@BieuTuongUtil.Ve("x") Hủy món</button>
+                                @* Món đã gửi Bếp/Bar: đếm ngược thời gian còn được hủy; hết giờ thì khóa nút (máy chủ vẫn kiểm tra lại). *@
+                                <button type="button" class="pv-do" data-toggle="huy-mon-@dong.Id" disabled="@(loiHuyMon != null)" title="@(loiHuyMon ?? (hanHuy.HasValue ? $"Được hủy đến {hanHuy:HH:mm}" : null))" data-pv-phut-huy="@phutHuyMon">
+                                    @BieuTuongUtil.Ve("x")
+                                    <span class="pv-chu-huy">Hủy món
+                                        @if (hanHuy.HasValue)
+                                        {
+                                            <small class="pv-dem-huy" data-pv-con-giay="@((int)Math.Max(0, (hanHuy.Value - bayGio).TotalSeconds))"></small>
+                                        }
+                                    </span>
+                                </button>
                             </nav>
                         </details>
                     </div>
@@ -194,7 +210,7 @@
             <div class="pv-nut-phieu">
                 <form asp-action="GuiBep" method="post" data-confirm="Gửi các món chưa gửi đến Bếp/Bar?"><input type="hidden" name="id" value="@donHienTai.Id"><button type="submit" class="pv-nut-gui" disabled="@(!dangHoatDong)">@BieuTuongUtil.Ve("chef-hat", "lon") Gửi bếp/bar</button></form>
                 <button type="button" disabled>@BieuTuongUtil.Ve("bell-ring", "lon") Nhắc bếp</button>
-                <button type="button" class="pv-nut-huy" data-toggle="huy-order-@donHienTai.Id" disabled="@(!dangHoatDong)">@BieuTuongUtil.Ve("x", "lon") Hủy bỏ</button>
+                <button type="button" class="pv-nut-huy" data-toggle="huy-order-@donHienTai.Id" disabled="@(!dangHoatDong || loiHuyOrder != null)" title="@loiHuyOrder">@BieuTuongUtil.Ve("x", "lon") Hủy bỏ</button>
                 <a asp-action="Index">@BieuTuongUtil.Ve("save", "lon") Cất</a>
                 <a class="pv-nut-cat-them" asp-action="Index" asp-route-taoMoi="true">@BieuTuongUtil.Ve("plus", "lon") Cất &amp; Thêm</a>
                 <button type="button" class="pv-nut-tt" data-toggle="phuc-vu-thanh-toan" disabled="@(donHienTai.TrangThai != "Đang phục vụ")">@BieuTuongUtil.Ve("calculator", "lon") Thanh toán</button>

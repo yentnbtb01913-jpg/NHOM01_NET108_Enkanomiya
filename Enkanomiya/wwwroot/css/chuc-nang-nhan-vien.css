@@ -114,3 +114,8 @@
 .cnnv-ds-man-hinh a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid #b9d3e4; border-radius: 4px; background: #fff; color: #0972b8; font-size: 13px; text-decoration: none; }
 .cnnv-ds-man-hinh a:hover { background: #eaf4fb; border-color: #0972b8; }
 .cnnv-ds-man-hinh a .bt { width: 13px; height: 13px; opacity: .75; }
+
+/* ===== Phục vụ › Thời gian cho phép hủy món ===== */
+.pv-thiet-lap { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.pv-quy-tac { max-width: 600px; margin: 10px 0 0; padding-left: 18px; color: #2c3e48; font-size: 13px; line-height: 1.6; }
+.pv-loi { margin: 8px 0 0; color: #c0392b; font-size: 13px; }

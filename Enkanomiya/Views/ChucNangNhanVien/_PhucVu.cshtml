@@ -1,0 +1,50 @@
+@model ChucNangNhanVienTrang
+@using QuanLyNhaHangMVC.Util
+@using QuanLyNhaHangMVC.Util.BanHang
+@* Chức năng nhân viên › Phục vụ: thời gian cho phép hủy món sau khi gửi Bếp/Bar (chống thất thoát nguyên liệu).
+   Dùng lại kiểu giao diện tab Thiết lập thu tiền (the-ngan-hang.css: tl-than, tl-nhom, tl-dong). *@
+<section class="tnh-tab-noi-dung tnh-thiet-lap pv-thiet-lap" aria-label="Thiết lập Phục vụ">
+    <form asp-controller="ChucNangNhanVien" asp-action="LuuThietLapPhucVu" method="post" id="form-thiet-lap-phuc-vu" novalidate
+          data-confirm="Lưu thiết lập Phục vụ? Thay đổi áp dụng ngay cho các món đang ở Bếp/Bar." data-canh-bao-thay-doi>
+        @Html.AntiForgeryToken()
+        <div class="enka-thanh-cong-cu enka-thanh-cong-cu-thuc-don" role="toolbar" aria-label="Nghiệp vụ thiết lập Phục vụ">
+            <button class="enka-nut-chinh" type="submit">@BieuTuongUtil.Ve("save") Cất</button>
+            <button type="reset">@BieuTuongUtil.Ve("undo-2") Hoàn tác</button>
+        </div>
+        <div class="tl-than">
+            <fieldset class="tl-nhom">
+                <legend>Hủy món</legend>
+                <label class="tl-dong"><span class="tl-nhan">Cho phép hủy món trong (phút) <span class="enka-goi-y" tabindex="0" data-goi-y="Tính từ lúc Phục vụ bấm Gửi Bếp/Bar. Quá số phút này thì không ai được hủy món, kể cả Quản lý. Từ @HuyMonUtil.PhutToiThieu đến @HuyMonUtil.PhutToiDa phút, mặc định @HuyMonUtil.PhutMacDinh.">?</span></span>
+                    <input type="number" name="phutHuyMon" id="pv-phut-huy-mon" min="@HuyMonUtil.PhutToiThieu" max="@HuyMonUtil.PhutToiDa" step="1" value="@Model.PhutHuyMon" required /></label>
+                <ul class="pv-quy-tac">
+                    <li>Món <strong>chưa gửi</strong> Bếp/Bar: hủy bất cứ lúc nào.</li>
+                    <li>Món <strong>đã gửi</strong>, Bếp/Bar chưa làm xong: chỉ hủy được trong <strong data-pv-so-phut>@Model.PhutHuyMon</strong> phút kể từ lúc gửi.</li>
+                    <li>Món Bếp/Bar <strong>đã làm xong</strong> hoặc <strong>đã mang ra bàn</strong>: không được hủy.</li>
+                    <li><strong>Hủy cả Order</strong>: chỉ được khi Order không còn món nào đã gửi Bếp/Bar (đang nấu hoặc khách đang dùng).</li>
+                </ul>
+                <p class="pv-loi" data-pv-loi hidden></p>
+            </fieldset>
+            <p class="tl-cap-nhat">@(Model.PhutHuyMonCapNhatLuc.HasValue ? "Cập nhật lần cuối: " + Model.PhutHuyMonCapNhatLuc.Value.ToString("dd/MM/yyyy HH:mm") : "Đang dùng giá trị mặc định " + HuyMonUtil.PhutMacDinh + " phút.")</p>
+        </div>
+    </form>
+</section>
+<script>
+    // Kiểm tra số phút ngay trên trình duyệt trước khi gửi; máy chủ vẫn kiểm tra lại.
+    (() => {
+        const form = document.getElementById('form-thiet-lap-phuc-vu');
+        if (!form) return;
+        const o = form.elements.phutHuyMon, loi = form.querySelector('[data-pv-loi]'), soPhut = form.querySelector('[data-pv-so-phut]');
+        const kiemTra = () => {
+            const v = o.value.trim(), so = Number(v);
+            const sai = !/^\d+$/.test(v) || so < Number(o.min) || so > Number(o.max);
+            o.classList.toggle('co-loi', sai);
+            loi.hidden = !sai;
+            loi.textContent = sai ? `Thời gian cho phép hủy món phải là số nguyên từ ${o.min} đến ${o.max} phút.` : '';
+            if (!sai) soPhut.textContent = so;
+            return !sai;
+        };
+        o.addEventListener('input', kiemTra);
+        form.addEventListener('submit', e => { if (!kiemTra()) { e.preventDefault(); e.stopImmediatePropagation(); o.focus(); } }, true);
+        form.addEventListener('reset', () => setTimeout(kiemTra));
+    })();
+</script>

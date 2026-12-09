@@ -314,7 +314,7 @@
     // ===================== POPUP THU TIỀN =====================
     const hopThu = document.getElementById('hop-thu-tien');
     const oNhap = $('[data-tht-nhap]', hopThu), oBot = $('[data-tht-bot]', hopThu);
-    const thanDong = $('[data-tht-dong]', hopThu), vungHt = $('[data-tht-hinh-thuc]', hopThu);
+    const thanDong = $('[data-tht-than]', hopThu), vungHt = $('[data-tht-hinh-thuc]', hopThu);
     const vungQr = $('[data-tht-qr]', hopThu);
     let dsThu = [], dongChon = -1, canThuGoc = 0;
     const htTheoKhoa = k => dl.hinhThuc.find(h => h.khoa === k);

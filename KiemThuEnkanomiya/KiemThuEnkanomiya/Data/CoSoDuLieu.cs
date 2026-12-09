@@ -57,7 +57,10 @@ public static class CoSoDuLieu
         return ds;
     }
 
-    /// <summary>Chạy câu lệnh không trả dữ liệu (INSERT/CREATE). Chỉ dùng cho bảng lịch sử kiểm thử.</summary>
+    /// <summary>
+    /// Chạy câu lệnh không trả dữ liệu. Chỉ dùng cho bảng lịch sử kiểm thử và để lùi giờ dòng món do chính ca test tạo
+    /// (LuiGioGuiBep); không sửa dữ liệu nghiệp vụ khác.
+    /// </summary>
     public static int ThucThi(string sql, params (string Ten, object? GiaTri)[] thamSo)
     {
         using var ketNoi = MoKetNoi();
@@ -165,6 +168,140 @@ public static class CoSoDuLieu
 
     /// <summary>Giờ hiện tại của máy chủ SQL (mốc so sánh, tránh lệch giờ giữa máy test và máy chủ).</summary>
     public static DateTime GioMayChu() => GiaTri<DateTime>("Giờ máy chủ SQL", "SELECT GETDATE()");
+
+    // ===================== Workflow W00: đặt bàn → order → bếp → thanh toán =====================
+
+    // Order đang chiếm bàn: giống GhepOrderUtil.DonChiemBan của web (order chưa đóng, hoặc đã ghép vào order chính chưa đóng).
+    private const string DieuKienBanCoKhach = """
+        EXISTS (SELECT 1 FROM dbo.DonHangs d WHERE d.BanAnId = b.Id AND (
+                    d.TrangThai NOT IN (N'Đã thanh toán', N'Đã hủy', N'Đặt trước', N'Đã ghép')
+                 OR (d.TrangThai = N'Đã ghép' AND EXISTS (SELECT 1 FROM dbo.DonHangs p WHERE p.Id = d.GhepVaoDonId
+                                                          AND p.TrangThai NOT IN (N'Đã thanh toán', N'Đã hủy')))))
+        """;
+
+    // Bàn không bị đặt chỗ khác giữ quanh giờ đến (rộng 5 giờ hai phía cho chắc).
+    private const string DieuKienKhongBiGiu = """
+        NOT EXISTS (SELECT 1 FROM dbo.DatChos dc WHERE dc.BanAnId = b.Id AND dc.TrangThai = N'Đã xếp bàn'
+                    AND dc.GioDen BETWEEN DATEADD(MINUTE, -300, @gio) AND DATEADD(MINUTE, 300, @gio))
+        """;
+
+    /// <summary>
+    /// Bàn trống (không có khách, không bị đặt chỗ khác giữ quanh giờ đến), đủ chỗ.
+    /// Lấy số bàn LỚN nhất để tránh tranh bàn với các ca Order chạy song song (các ca đó lấy bàn trống đầu tiên).
+    /// </summary>
+    public static BanSql? BanTrong(int soNguoi, DateTime gioDen) => DocBan("Bàn trống để xếp cho khách",
+        $"SELECT TOP 1 b.Id, b.SoBan, b.Tang, b.KhuVucId FROM dbo.BanAns b WHERE b.SoCho >= @so AND NOT {DieuKienBanCoKhach} AND {DieuKienKhongBiGiu} ORDER BY b.SoBan DESC",
+        ("@so", soNguoi), ("@gio", gioDen));
+
+    /// <summary>Bàn đang có khách (order chưa thanh toán) và không bị đặt chỗ khác giữ quanh giờ đến.</summary>
+    public static BanSql? BanDangCoKhach(int soNguoi, DateTime gioDen) => DocBan("Bàn đang có khách phục vụ",
+        $"SELECT TOP 1 b.Id, b.SoBan, b.Tang, b.KhuVucId FROM dbo.BanAns b WHERE b.SoCho >= @so AND {DieuKienBanCoKhach} AND {DieuKienKhongBiGiu} ORDER BY b.SoBan DESC",
+        ("@so", soNguoi), ("@gio", gioDen));
+
+    private static BanSql? DocBan(string moTa, string sql, params (string, object?)[] thamSo)
+    {
+        var ds = DanhSach(moTa, sql, thamSo);
+        if (ds.Count == 0) return null;
+        var d = ds[0];
+        return new BanSql(Convert.ToInt32(d["Id"]), Convert.ToInt32(d["SoBan"]), Convert.ToInt32(d["Tang"]),
+            d["KhuVucId"] is null ? null : Convert.ToInt32(d["KhuVucId"]));
+    }
+
+    /// <summary>Phiếu đặt chỗ mới nhất của khách có số điện thoại này.</summary>
+    public static DatChoSql? DocDatChoTheoSdt(string dienThoai)
+    {
+        var ds = DanhSach($"Phiếu đặt chỗ của SĐT {dienThoai}",
+            """
+            SELECT TOP 1 d.Id, d.TrangThai, d.NguonDat, d.GioDen, d.SoNguoi, d.NhanBanLuc, d.BanAnId, k.Ten
+            FROM dbo.DatChos d JOIN dbo.KhachHangs k ON k.Id = d.KhachHangId
+            WHERE k.DienThoai = @sdt ORDER BY d.Id DESC
+            """, ("@sdt", dienThoai));
+        if (ds.Count == 0) return null;
+        var d = ds[0];
+        return new DatChoSql(Convert.ToInt32(d["Id"]), Convert.ToString(d["TrangThai"]) ?? "", Convert.ToString(d["NguonDat"]) ?? "",
+            (DateTime)d["GioDen"]!, Convert.ToInt32(d["SoNguoi"]), d["NhanBanLuc"] as DateTime?,
+            d["BanAnId"] is null ? null : Convert.ToInt32(d["BanAnId"]), Convert.ToString(d["Ten"]) ?? "");
+    }
+
+    /// <summary>Order mở từ phiếu đặt chỗ (khi Lễ tân nhận bàn); null nếu chưa có.</summary>
+    public static int? DonHangCuaDatCho(int datChoId) =>
+        GiaTri<int?>($"Order của đặt chỗ #{datChoId}",
+            "SELECT TOP 1 Id FROM dbo.DonHangs WHERE DatChoId = @id AND TrangThai <> N'Đã hủy' ORDER BY Id DESC", ("@id", datChoId));
+
+    /// <summary>Các dòng món của order (kèm mã dòng để thao tác đúng dòng trên Bếp / Trả món).</summary>
+    public static List<DongMonSql> DocDongMon(int donId) =>
+        DanhSach($"Các dòng món của order #{donId}",
+            """
+            SELECT c.Id, c.MonAnId, m.Ten, c.SoLuong, c.DaTra, c.TrangThai, c.GuiBepLuc, c.DonGia
+            FROM dbo.ChiTietDons c JOIN dbo.MonAns m ON m.Id = c.MonAnId
+            WHERE c.DonHangId = @id ORDER BY c.Id
+            """, ("@id", donId))
+        .Select(d => new DongMonSql(Convert.ToInt32(d["Id"]), Convert.ToInt32(d["MonAnId"]), Convert.ToString(d["Ten"]) ?? "",
+            Convert.ToInt32(d["SoLuong"]), Convert.ToInt32(d["DaTra"]), Convert.ToString(d["TrangThai"]) ?? "",
+            d["GuiBepLuc"] as DateTime?, Convert.ToDecimal(d["DonGia"]))).ToList();
+
+    /// <summary>Hóa đơn của order kèm tổng tiền đã thu trong bảng ThuTiens; null nếu chưa lập hóa đơn.</summary>
+    public static HoaDonSql? DocHoaDon(int donId)
+    {
+        var ds = DanhSach($"Hóa đơn của order #{donId}",
+            """
+            SELECT h.Id, h.PhaiThu, h.DaThu, h.TrangThai,
+                   (SELECT ISNULL(SUM(t.SoTien), 0) FROM dbo.ThuTiens t WHERE t.HoaDonId = h.Id) AS TongThu,
+                   (SELECT ISNULL(SUM(t.SoTien), 0) FROM dbo.ThuTiens t WHERE t.HoaDonId = h.Id
+                       AND CAST(t.TaoLuc AS date) = CAST(GETDATE() AS date)) AS ThuHomNay
+            FROM dbo.HoaDons h WHERE h.DonHangId = @id
+            """, ("@id", donId));
+        if (ds.Count == 0) return null;
+        var d = ds[0];
+        return new HoaDonSql(Convert.ToInt32(d["Id"]), Convert.ToDecimal(d["PhaiThu"]), Convert.ToDecimal(d["DaThu"]),
+            Convert.ToString(d["TrangThai"]) ?? "", Convert.ToDecimal(d["TongThu"]), Convert.ToDecimal(d["ThuHomNay"]));
+    }
+
+    /// <summary>Tổng tiền đã thu bán hàng trong ngày hôm nay (doanh thu thu được).</summary>
+    public static decimal DoanhThuHomNay() =>
+        GiaTri<decimal>("Tổng tiền thu bán hàng hôm nay",
+            "SELECT ISNULL(SUM(SoTien), 0) FROM dbo.ThuTiens WHERE HoaDonId IS NOT NULL AND CAST(TaoLuc AS date) = CAST(GETDATE() AS date)");
+
+    /// <summary>Tài khoản đang có ca thu ngân mở (chưa đóng).</summary>
+    public static bool CoCaDangMo(string tenDangNhap) =>
+        GiaTri<int>($"Số ca đang mở của '{tenDangNhap}'",
+            """
+            SELECT COUNT(*) FROM dbo.CaLamViecs c JOIN dbo.NhanViens n ON n.Id = c.NhanVienId
+            WHERE n.TenDangNhap = @ten AND c.DongLuc IS NULL
+            """, ("@ten", tenDangNhap)) > 0;
+
+    /// <summary>Số phút được hủy món sau khi gửi Bếp/Bar (Chức năng nhân viên › Phục vụ), mặc định 15.</summary>
+    public static int PhutHuyMon()
+    {
+        var chu = GiaTri<string>("Thiết lập PV.PhutHuyMon", "SELECT TOP 1 GiaTri FROM dbo.ThietLapHeThongs WHERE Ma = N'PV.PhutHuyMon'");
+        return int.TryParse(chu, out var phut) && phut is >= 1 and <= 120 ? phut : 15;
+    }
+
+    /// <summary>Món còn bán, chưa báo hết, có trên thực đơn; lấy món mã lớn nhất (ít bị ca khác chọn trùng).</summary>
+    public static (int Id, string Ten)? MonDangBanCuoi()
+    {
+        var ds = DanhSach("Món đang bán (mã lớn nhất)",
+            """
+            SELECT TOP 1 Id, Ten FROM dbo.MonAns
+            WHERE DangBan = 1 AND NgungBan = 0 AND HetMon = 0 AND KhongHienThiTrenThucDon = 0 ORDER BY Id DESC
+            """);
+        return ds.Count == 0 ? null : (Convert.ToInt32(ds[0]["Id"]), Convert.ToString(ds[0]["Ten"]) ?? "");
+    }
+
+    /// <summary>Món đang ở trạng thái Hết món hay không.</summary>
+    public static bool MonDangHet(int monId) =>
+        GiaTri<bool>($"Món #{monId} đang báo hết", "SELECT HetMon FROM dbo.MonAns WHERE Id = @id", ("@id", monId));
+
+    /// <summary>
+    /// Lùi giờ gửi Bếp/Bar của MỘT dòng món do chính ca test vừa tạo (thay cho việc ngồi chờ quá số phút được hủy).
+    /// Chỉ đổi dòng đang Chờ chế biến; không đụng dữ liệu khác.
+    /// </summary>
+    public static void LuiGioGuiBep(int dongId, DateTime gioMoi)
+    {
+        var so = ThucThi("UPDATE dbo.ChiTietDons SET GuiBepLuc = @gio WHERE Id = @id AND TrangThai = N'Chờ chế biến'",
+            ("@gio", gioMoi), ("@id", dongId));
+        Log.Info($"[SQL] Lùi giờ gửi Bếp/Bar của dòng món #{dongId} về {gioMoi:HH:mm}: {so} dòng");
+    }
 }
 
 /// <summary>Thông tin database lấy được lúc bắt đầu lượt chạy.</summary>
@@ -179,3 +316,17 @@ public sealed record DonHangSql(int Id, string Ma, string TrangThai, int? SoBan,
 
 /// <summary>Một dòng món của order (bảng ChiTietDons).</summary>
 public sealed record MonTrongDonSql(string Ten, int SoLuong, string TrangThai, DateTime? GuiBepLuc);
+
+/// <summary>Một bàn (bảng BanAns).</summary>
+public sealed record BanSql(int Id, int SoBan, int Tang, int? KhuVucId);
+
+/// <summary>Một phiếu đặt chỗ (bảng DatChos) kèm tên khách.</summary>
+public sealed record DatChoSql(int Id, string TrangThai, string NguonDat, DateTime GioDen, int SoNguoi,
+    DateTime? NhanBanLuc, int? BanAnId, string TenKhach);
+
+/// <summary>Một dòng món của order có mã dòng (dùng cho Bếp, Trả món, Hủy món).</summary>
+public sealed record DongMonSql(int Id, int MonAnId, string Ten, int SoLuong, int DaTra, string TrangThai,
+    DateTime? GuiBepLuc, decimal DonGia);
+
+/// <summary>Hóa đơn (bảng HoaDons) và số tiền đã thu (bảng ThuTiens).</summary>
+public sealed record HoaDonSql(int Id, decimal PhaiThu, decimal DaThu, string TrangThai, decimal TongThu, decimal ThuHomNay);

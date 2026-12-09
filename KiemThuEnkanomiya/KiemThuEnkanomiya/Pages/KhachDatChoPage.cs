@@ -36,6 +36,6 @@ public sealed class KhachDatChoPage : BasePage
         var trangCu = driver.FindElement(By.TagName("html"));
         TimCoTheClick(NutGui).Click();
         wait.Until(_ => DaBiThay(trangCu));
-        TieuDeTrang();
+        ChoHtmlSanSang();
     }
 }

@@ -81,9 +81,16 @@ public abstract class BasePage
 
     private static readonly By TheThongBao = By.CssSelector("[data-thong-bao-tu-may-chu], .enka-tb[data-noi-dung], .login-error li, .validation-summary-errors li");
 
+    /// <summary>
+    /// Chờ HTML của trang đã đọc xong (readyState interactive hoặc complete), KHÔNG chờ ảnh / âm thanh tải xong.
+    /// Thông báo (toast) chỉ hiện khoảng 5 giây ngay khi HTML xong; trang nặng có thể "complete" sau khi toast đã ẩn.
+    /// </summary>
+    protected void ChoHtmlSanSang() =>
+        wait.Until(d => ((IJavaScriptExecutor)d).ExecuteScript("return document.readyState")?.ToString() is "interactive" or "complete");
+
     private string DocThongBaoCho(HashSet<IWebElement> boQua)
     {
-        TieuDeTrang();   // chờ trang tải xong
+        ChoHtmlSanSang();   // đọc thông báo ngay khi HTML xong, không chờ cả trang
         // Explicit Wait ngắn (1,5 giây, đọc lại mỗi 150 ms): trang không có thông báo thì trả "" chứ không báo lỗi.
         var cho = new WebDriverWait(driver, TimeSpan.FromSeconds(1.5)) { PollingInterval = TimeSpan.FromMilliseconds(150) };
         cho.IgnoreExceptionTypes(typeof(StaleElementReferenceException));   // JS vừa đổi thẻ ẩn thành toast: đọc lại
@@ -126,7 +133,7 @@ public abstract class BasePage
         var trangCu = driver.FindElement(By.TagName("html"));
         TimCoTheClick(NutDongYXacNhan).Click();
         wait.Until(_ => DaBiThay(trangCu));
-        TieuDeTrang();   // chờ trang mới tải xong
+        ChoHtmlSanSang();   // trang mới đã có HTML (thông báo của máy chủ nằm sẵn trong HTML)
     }
 
     /// <summary>Phần tử cũ không còn trên trang (trang đã tải lại / chuyển trang).</summary>

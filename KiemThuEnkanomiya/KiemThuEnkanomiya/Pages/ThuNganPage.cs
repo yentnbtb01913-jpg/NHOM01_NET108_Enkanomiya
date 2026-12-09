@@ -36,7 +36,7 @@ public sealed class ThuNganPage : BasePage
         var trangCu = driver.FindElement(By.TagName("html"));
         TimCoTheClick(NutMoCa).Click();
         wait.Until(_ => DaBiThay(trangCu));
-        TieuDeTrang();
+        ChoHtmlSanSang();
     }
 
     public ThuNganPage MoTinhTien(int donId)

@@ -17,7 +17,8 @@ public static class Log
             try
             {
                 var thuMuc = ProjectPaths.EnsureOutputDirectory("TestReport");
-                var goc = "NhatKy_" + batDau.ToString("yyyyMMdd_HHmmss");
+                MocThoiGian = batDau.ToString("yyyyMMdd_HHmmss");
+                var goc = "NhatKy_" + MocThoiGian;
                 var path = Path.Combine(thuMuc, goc + ".log");
                 for (var i = 1; File.Exists(path); i++)
                     path = Path.Combine(thuMuc, $"{goc}_{i}.log");
@@ -33,21 +34,51 @@ public static class Log
         }
     }
 
+    /// <summary>Mốc thời gian của lượt chạy (yyyyMMdd_HHmmss), dùng chung cho tên file nhật ký và báo cáo.</summary>
+    public static string MocThoiGian { get; private set; } = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
     /// <summary>Đường dẫn file nhật ký của lượt chạy hiện tại (null nếu không tạo được file).</summary>
     public static string? DuongDanFile { get { lock (Khoa) return duongDanFile; } }
 
     public static void Info(string thongDiep)  => Ghi("INFO", thongDiep);
     public static void Error(string thongDiep) => Ghi("ERROR", thongDiep);
 
+    /// <summary>Ghi một BƯỚC thao tác của ca (hiện thành dòng "Bước" trong quá trình chạy của báo cáo).</summary>
+    public static void Buoc(string thongDiep) => Ghi("BUOC", thongDiep);
+
     private static void Ghi(string mucDo, string thongDiep)
     {
-        var dong = $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff zzz}] [{mucDo}] {thongDiep}";
+        var ten = TenCaHienTai();
+        var dong = $"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss.fff zzz}] [{mucDo}]{(ten is null ? "" : " [" + ten + "]")} {thongDiep}";
         lock (Khoa)
         {
             TestContext.Progress.WriteLine(dong);
-            if (duongDanFile is null) return;
-            try { File.AppendAllText(duongDanFile, dong + Environment.NewLine); }
-            catch (IOException) { /* file đang bị mở khóa ghi: bỏ qua, console vẫn có log */ }
+            if (duongDanFile is not null)
+            {
+                try { File.AppendAllText(duongDanFile, dong + Environment.NewLine); }
+                catch (IOException) { /* file đang bị mở khóa ghi: bỏ qua, console vẫn có log */ }
+            }
         }
+        // Đưa cùng dòng vào "quá trình chạy" của ca đang chạy (báo cáo HTML / Excel / PDF đối chiếu được với file log).
+        var loai = mucDo switch
+        {
+            "ERROR" => "LỖI",
+            "BUOC" => "BƯỚC",
+            _ when thongDiep.StartsWith("[SQL]") => "SQL",
+            _ when thongDiep.StartsWith("[SO SÁNH]") => "SO SÁNH",
+            _ => "INFO"
+        };
+        ReportRun.GhiQuaTrinh(loai, thongDiep);
+    }
+
+    // Tên ca đang chạy (để mỗi dòng log biết thuộc ca nào khi các class chạy song song); null nếu ngoài ca test.
+    private static string? TenCaHienTai()
+    {
+        try
+        {
+            var t = TestContext.CurrentContext.Test;
+            return t.Method is null ? null : t.Name;
+        }
+        catch { return null; }
     }
 }

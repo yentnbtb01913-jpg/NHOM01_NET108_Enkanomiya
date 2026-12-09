@@ -23,6 +23,7 @@ public abstract class BaseTest
     {
         dongHo = Stopwatch.StartNew();
         driver = null!;   // NUnit dùng lại 1 đối tượng class cho các ca: xóa driver của ca trước
+        ReportRun.BatDauCa();   // bắt đầu ghi quá trình chạy, ảnh, so sánh KQ của ca này
         var ten = TestContext.CurrentContext.Test.Name;
         try
         {
@@ -70,6 +71,17 @@ public abstract class BaseTest
 
             ReportRun.Record(dongHo.Elapsed.TotalSeconds, anh);
         }
+    }
+
+    /// <summary>Ghi một bước thao tác vào nhật ký và quá trình chạy của ca.</summary>
+    protected static void Buoc(string moTa) => Log.Buoc(moTa);
+
+    /// <summary>Ghi bước + chụp ảnh màn hình ngay lúc đó (ảnh "lúc test đang chạy", nhúng vào báo cáo).</summary>
+    protected void ChupBuoc(string moTa)
+    {
+        Log.Buoc(moTa);
+        try { ScreenshotHelper.Capture(driver, moTa); }
+        catch (Exception ex) { Log.Error("Không chụp được ảnh bước: " + ex.Message); }
     }
 
     private void DongTrinhDuyet()

@@ -38,6 +38,11 @@ public static class LichSuChaySql
             AnhChup      nvarchar(400)  NULL,
             KiemChungSql nvarchar(max)  NULL
         );
+        -- Giai đoạn 2: thêm workflow, luồng, KQ mong đợi / thực tế (bảng đã tạo từ trước thì bổ sung cột).
+        IF COL_LENGTH(N'dbo.KiemThu_KetQuaCa', N'Workflow') IS NULL ALTER TABLE dbo.KiemThu_KetQuaCa ADD Workflow nvarchar(20) NULL;
+        IF COL_LENGTH(N'dbo.KiemThu_KetQuaCa', N'Luong') IS NULL ALTER TABLE dbo.KiemThu_KetQuaCa ADD Luong nvarchar(20) NULL;
+        IF COL_LENGTH(N'dbo.KiemThu_KetQuaCa', N'KetQuaMongDoi') IS NULL ALTER TABLE dbo.KiemThu_KetQuaCa ADD KetQuaMongDoi nvarchar(max) NULL;
+        IF COL_LENGTH(N'dbo.KiemThu_KetQuaCa', N'KetQuaThucTe') IS NULL ALTER TABLE dbo.KiemThu_KetQuaCa ADD KetQuaThucTe nvarchar(max) NULL;
         """;
 
     /// <summary>Ghi 1 lượt chạy và toàn bộ kết quả ca. Trả về mã lượt chạy (Id) hoặc null nếu không ghi được.</summary>
@@ -62,14 +67,19 @@ public static class LichSuChaySql
                 CoSoDuLieu.ThucThi(
                     """
                     INSERT dbo.KiemThu_KetQuaCa
-                        (LuotChayId, TenCa, LopTest, TenDayDu, KetQua, ThoiGianGiay, HoanThanhLuc, Loi, AnhChup, KiemChungSql)
-                    VALUES (@id, @ten, @lop, @full, @kq, @giay, @luc, @loi, @anh, @sql)
+                        (LuotChayId, TenCa, LopTest, TenDayDu, KetQua, ThoiGianGiay, HoanThanhLuc, Loi, AnhChup, KiemChungSql,
+                         Workflow, Luong, KetQuaMongDoi, KetQuaThucTe)
+                    VALUES (@id, @ten, @lop, @full, @kq, @giay, @luc, @loi, @anh, @sql, @wf, @luong, @mongDoi, @thucTe)
                     """,
                     ("@id", luotChayId), ("@ten", ca.TestName), ("@lop", ca.TestClass), ("@full", ca.FullName),
                     ("@kq", ca.Outcome), ("@giay", ca.DurationSeconds), ("@luc", ca.CompletedAt),
                     ("@loi", string.IsNullOrEmpty(ca.Error) ? null : ca.Error),
                     ("@anh", string.IsNullOrEmpty(ca.Screenshot) ? null : Path.GetFileName(ca.Screenshot)),
-                    ("@sql", string.IsNullOrEmpty(ca.KiemChungSql) ? null : ca.KiemChungSql));
+                    ("@sql", string.IsNullOrEmpty(ca.KiemChungSql) ? null : ca.KiemChungSql),
+                    ("@wf", string.IsNullOrEmpty(ca.WorkflowMa) ? null : ca.WorkflowMa),
+                    ("@luong", string.IsNullOrEmpty(ca.Luong) ? null : ca.Luong),
+                    ("@mongDoi", ca.SoSanh.Count == 0 ? null : string.Join(" || ", ca.SoSanh.Select(x => $"{x.MongDoiThongBao} / {x.MongDoiHanhDong}"))),
+                    ("@thucTe", ca.SoSanh.Count == 0 ? null : string.Join(" || ", ca.SoSanh.Select(x => $"{x.ThucTeThongBao} / {x.ThucTeHanhDong}"))));
 
             Log.Info($"[SQL] Đã lưu lượt chạy #{luotChayId} ({ketQua.Count} ca) vào KiemThu_LuotChay / KiemThu_KetQuaCa");
             return luotChayId;

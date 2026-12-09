@@ -107,6 +107,7 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 | W03-N2 | Tài khoản không tồn tại | "Tên đăng nhập hoặc mật khẩu không đúng." (không lộ tài khoản có hay không) | Ở lại trang | TC_DN_008 |
 | W03-N3 | Bỏ trống tên đăng nhập | Trình duyệt nhắc nhập ô (required) | Không gửi form | TC_DN_009 |
 | W03-N4 | Tài khoản đã Ngừng làm việc | "Tên đăng nhập hoặc mật khẩu không đúng." | Ở lại trang | TC_DN_011 |
+| W03-N5 | Bỏ trống mật khẩu | Trình duyệt nhắc nhập ô (required) | Không gửi form | TC_DN_010 |
 
 ## W04 – Quên mật khẩu (OTP qua email)
 
@@ -135,9 +136,9 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W05-N1 | Bếp mở `/QuanLy` | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/Bep` | TC_PQ_002 |
-| W05-N2 | Phục vụ mở `/ThuNgan` | Như trên | Bị đưa về `/PhucVu` | TC_PQ_003 |
-| W05-N3 | Thu ngân mở Mua hàng, Quỹ tiền, Nhân viên | Như trên | Bị đưa về `/ThuNgan` | TC_PQ_013 |
+| W05-N1 | Nhân viên (Bếp, Lễ tân, Chạy bàn) mở `/QuanLy` | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/Bep` | TC_PQ_002 |
+| W05-N2 | Nhân viên mở màn hình của vai trò khác (Phục vụ → `/ThuNgan`, Thu ngân → `/Bep`) | Như trên | Bị đưa về `/PhucVu` | TC_PQ_003 |
+| W05-N3 | Nhân viên mở trang quản lý (Nhóm món, Chức năng nhân viên, Mua hàng, Quỹ tiền…) | Như trên | Bị đưa về `/ThuNgan` | TC_PQ_013 |
 | W05-N4 | Thu ngân gửi lưu đặt chỗ | Như trên | Không lưu, bị đưa về `/ThuNgan` | TC_PQ_010 |
 
 ## W06 – Đổi mật khẩu
@@ -192,6 +193,7 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 | W08-N3 | Chọn bàn đang có order | "Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món." | Không lưu | TC_PV_008 |
 | W08-N4 | Gửi bếp khi không có món mới | "Không có món mới để gửi." | Không đổi | TC_PV_015 |
 | W08-N5 | Chuyển sang bàn đang có order | "Bàn đã có Order. Hãy dùng Ghép order." | Order vẫn ở bàn cũ | TC_PV_025 |
+| W08-N6 | Bấm Hủy bỏ ở hộp xác nhận "Cất và gửi bếp" | (không có) | Ở lại màn hình gọi món, không lưu order, Bếp không nhận món | TC_PV_004 (tự động: OD_02) |
 
 ## W09 – Hủy món và hủy Order (giới hạn thời gian)
 
@@ -476,12 +478,12 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 | W00 Một lượt khách | UC03, 07–13, 19 | 5 | Sâu (demo chính) |
 | W01 Xem thực đơn | UC01, 02 | 2 | Cơ bản |
 | W02 Đặt bàn web | UC03 | 4 | Sâu |
-| W03 Đăng nhập | UC04, 05 | 4 | Sâu |
+| W03 Đăng nhập | UC04, 05 | 5 | Sâu |
 | W04 Quên mật khẩu | UC04 | 4 | Cơ bản |
 | W05 Phân quyền | UC04 | 4 | Sâu |
 | W06 Đổi mật khẩu | UC04 | 4 | Cơ bản |
 | W07 Lễ tân | UC07 | 6 | Sâu |
-| W08 Order | UC08 | 5 | Sâu |
+| W08 Order | UC08 | 6 | Sâu |
 | W09 Hủy món / Order | UC08 | 6 | Sâu |
 | W10 Kiểm đồ, yêu cầu TT | UC09 | 4 | Sâu |
 | W11 Bếp | UC10 | 3 | Sâu |
@@ -498,7 +500,7 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 | W22 Mua hàng, trả nợ | UC23 | 5 | Cơ bản |
 | W23 Báo cáo, hóa đơn | UC19, 13 | 4 | Cơ bản |
 | W24 Website, thiết lập | UC20, 21 | 4 | Cơ bản |
-| **Tổng** | **22 use case** | **25 luồng Thuận + 100 luồng Nghịch** | |
+| **Tổng** | **22 use case** | **25 luồng Thuận + 102 luồng Nghịch** | |
 
 **Ghi chú cho sơ đồ use case:**
 - Bỏ **UC06 Quản lý liên hệ khách hàng**, vì chức năng Hội thoại / Nhắn tin đã gỡ khỏi web.

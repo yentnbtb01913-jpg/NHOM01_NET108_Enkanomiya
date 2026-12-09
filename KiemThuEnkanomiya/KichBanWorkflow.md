@@ -44,7 +44,7 @@ Ví dụ: mong đợi "Số điện thoại phải có 9 đến 11 chữ số." 
 2. Lễ tân xác nhận phiếu, xếp bàn trống ("Đã xếp bàn N.").
 3. Khách đến, Lễ tân bấm Nhận bàn. Hệ thống báo "Khách … đã nhận bàn N lúc HH:mm. Order phục vụ đã mở."
 4. Phục vụ mở order của bàn, gọi 2 món, bấm Gửi bếp/bar. Hệ thống báo "Đã gửi 2 món đến Bếp/Bar." ⏸ *AI hỏi: "Có thêm món mới không?"*
-5. Bếp thấy món, bấm Hoàn thành. Hệ thống báo "Đã xong 2 phần. Chạy bàn đã nhận thông báo mang món ra."
+5. Bếp lọc theo bàn, bấm Xong từng món. Mỗi món hệ thống báo "Đã xong 1 phần. Chạy bàn đã nhận thông báo mang món ra."
 6. Màn hình Chạy bàn hiện món kèm tên bàn. Phục vụ ghi nhận mang ra ("Đã ghi nhận món mang ra bàn.").
 7. Phục vụ kiểm đồ, bấm Yêu cầu thanh toán. Hệ thống báo "Đã chuyển yêu cầu thanh toán tới Thu ngân." ⏸ *AI hỏi: "Tiếp tục luồng thanh toán không?"*
 8. Thu ngân (đã mở ca) mở Tính tiền, nhập tiền khách đưa, bấm ĐÓNG (F8). Hóa đơn chuyển Đã thanh toán, bàn trở về trống. ⏸ *AI hỏi: "Có sửa đổi gì trước khi thanh toán không?"*
@@ -62,7 +62,7 @@ Ví dụ: mong đợi "Số điện thoại phải có 9 đến 11 chữ số." 
 | W00-N2 | 4 | Gọi món Bếp đã báo hết | Món hiện trạng thái hết. Nếu vẫn cất được thì báo "Một món đã chọn không còn được phép bán." | Không gửi món đó | TC_PV_012 |
 | W00-N3 | 4 | Hủy món đã gửi bếp quá thời gian cho phép | "Đã quá N phút kể từ lúc gửi Bếp/Bar …, không được hủy món." | Nút Hủy món bị khóa, món vẫn Chờ chế biến | TC_PV_020 |
 | W00-N4 | 8 | Thu ngân chưa mở ca | "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)." | Order không đổi | TC_TN_004 |
-| W00-N5 | 8 | Khách trả thiếu | "Khách trả chưa đủ: còn thiếu …đ." | Ở lại popup thu tiền, chưa đóng hóa đơn | TC_TN_011 |
+| W00-N5 | 8 | Khách trả thiếu | Popup Thu tiền hiện "Còn thiếu …đ.", nút ĐÓNG bị khóa | Ở lại popup thu tiền, chưa đóng hóa đơn | TC_TN_011 |
 
 ---
 

@@ -60,7 +60,7 @@
     "Ma": "W00-N5",
     "Loai": "Nghịch",
     "DieuKien": "Khách trả thiếu",
-    "ThongBao": "Khách trả chưa đủ: còn thiếu …đ.",
+    "ThongBao": "Popup Thu tiền hiện \"Còn thiếu …đ.\", nút ĐÓNG bị khóa",
     "HanhDong": "Ở lại popup thu tiền, chưa đóng hóa đơn",
     "TestCase": "TC_TN_011"
    }

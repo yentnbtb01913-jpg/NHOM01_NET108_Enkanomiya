@@ -18,7 +18,7 @@
 | **Page Object Model** | `BasePage` → `DangNhapPage`, `TrangNoiBoPage`, `PhucVuPage`, `BepPage` |
 | **Microsoft.Data.SqlClient** | Đọc dữ liệu test và kiểm chứng kết quả trong SQL Server (database `Enkanomiya_KiemThu`), lưu lịch sử chạy |
 | **Microsoft.Extensions.Configuration** | Đọc `Config/appsettings.json`, cho phép ghi đè bằng biến môi trường `TEST_*` |
-| **QuestPDF · ClosedXML** | Xuất `TestReport.pdf` và `TestReport.xlsx` sau mỗi lượt chạy |
+| **QuestPDF · ClosedXML** | Xuất `TestReport_yyyyMMdd_HHmmss.pdf` và `.xlsx` sau mỗi lượt chạy |
 
 ## 2. Cấu trúc thư mục
 
@@ -37,8 +37,8 @@ NHOM01_NET108_Enkanomiya/
     │   ├── Utilities/              Log, ScreenshotHelper, ReportExporter, ReportRun, ProjectPaths, EvidenceNames
     │   ├── AssemblyInfo.cs         Chạy song song (3 luồng)
     │   └── VongDoiLuotChay.cs      Đầu lượt: kiểm tra web đã bật và SQL Server kết nối được; cuối lượt: xuất báo cáo, lưu lịch sử vào SQL
-    ├── screenshots/                Ảnh test tự chụp sau mỗi ca (tên ảnh = mã ca + Passed/Failed)
-    └── TestReport/                 TestReport.html/.xlsx/.pdf + NhatKy_yyyyMMdd_HHmmss.log (mỗi lượt một bộ mới)
+    ├── screenshots/                Ảnh PNG cuối mỗi ca (mã ca + Passed/Failed) và ảnh JPG từng bước
+    └── TestReport/                 TestReport_yyyyMMdd_HHmmss.html/.xlsx/.pdf + NhatKy_yyyyMMdd_HHmmss.log (cùng mốc giờ, mỗi lượt một bộ)
 ```
 
 ## 3. Cách chạy
@@ -90,8 +90,14 @@ Thêm ca chỉ cần thêm dòng vào file JSON trong `Data/`, không phải s�
 
 - `TestReport/NhatKy_yyyyMMdd_HHmmss.log`: BẮT ĐẦU / OK / RỚT từng ca, có thời gian; mỗi truy vấn SQL ghi một dòng `[SQL]` kèm kết quả để đối chiếu.
 - SQL Server: bảng `KiemThu_LuotChay` (mỗi lượt chạy một dòng) và `KiemThu_KetQuaCa` (kết quả, lỗi, ảnh, dòng kiểm chứng SQL của từng ca). Xem lịch sử: `SELECT TOP 10 * FROM KiemThu_LuotChay ORDER BY Id DESC`.
-- `TestReport/TestReport*.html|xlsx|pdf`: mã ca, nhóm, các bước, kết quả mong đợi, kết quả thực tế (lấy từ NUnit), thời gian chạy, đường dẫn ảnh.
-- `screenshots/`: ảnh trang web thật ngay khi ca kết thúc.
+- `TestReport/TestReport_yyyyMMdd_HHmmss.html|xlsx|pdf` (cùng mốc giờ với file nhật ký):
+  - **Tổng quan:** số ca, Pass / Fail / Bỏ qua, biểu đồ tròn, kết quả theo phần, số ca luồng Thuận / Nghịch, dòng thời gian chạy từng ca.
+  - **Kết quả chi tiết:** Kết quả mong đợi và Kết quả thực tế tách 2 phần **Thông báo** và **Hành động**. Ca chỉ Pass khi cả hai khớp (`Core/KiemTra.cs`).
+  - **Từng ca:** điều kiện trước, quá trình chạy có giờ (BƯỚC, SQL, SO SÁNH, ẢNH, LỖI), kiểm chứng SQL Server, ảnh từng bước nhúng thẳng vào báo cáo.
+  - **Kịch bản test của workflow:** 25 workflow, mỗi luồng Thuận / Nghịch kèm thông báo, hành động mong đợi và ca tự động đã chạy (đọc từ `Config/Workflow.json`, sinh từ `KichBanWorkflow.md`).
+  - **Excel:** đủ cột như ASM02, thêm cột Workflow, Luồng, Use case, KQ mong đợi / thực tế (Thông báo, Hành động), Kiểm chứng SQL, ảnh, 3 cột AI (Phân tích – đánh giá, Hướng khắc phục, Đối chiếu log). Các sheet: TongQuan, TestCases, KichBanWorkflow, QuaTrinhChay, NhatKy.
+- Gắn ca vào workflow: thuộc tính `[Workflow("W08", "W08-T", "UC08")]` trên ca, hoặc cột `Luong` trong file `Data/*.json` với ca chạy theo dữ liệu.
+- `screenshots/`: ảnh PNG trang web thật khi ca kết thúc + ảnh JPG nhỏ từng bước (`ChupBuoc`).
 
 ## 6. Nguyên tắc của framework
 

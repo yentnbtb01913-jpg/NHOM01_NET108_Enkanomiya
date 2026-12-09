@@ -102,6 +102,44 @@ public abstract class BasePage
             .Distinct()
             .ToList();
 
+    // ===================== Hộp xác nhận nghiệp vụ (#hop-xac-nhan-nghiep-vu) =====================
+    // Mọi form có data-confirm đều hỏi lại qua hộp này trước khi gửi lên máy chủ.
+
+    private static readonly By HopXacNhanMo    = By.CssSelector("#hop-xac-nhan-nghiep-vu:not([hidden])");
+    private static readonly By CauHoiXacNhan   = By.CssSelector("#hop-xac-nhan-nghiep-vu .enka-than-modal p");
+    private static readonly By NutDongYXacNhan = By.CssSelector("#hop-xac-nhan-nghiep-vu [data-dong-y]");
+
+    /// <summary>Bấm nút rồi chờ hộp xác nhận hiện ra; trả về câu hỏi trong hộp.</summary>
+    protected string BamVaDocXacNhan(By nut)
+    {
+        ClickChoDenKhi(nut, d => d.FindElement(HopXacNhanMo).Displayed);
+        return DocChu(CauHoiXacNhan);
+    }
+
+    /// <summary>Câu hỏi của hộp xác nhận nếu hộp đang mở; null nếu không có hộp nào.</summary>
+    protected string? CauHoiXacNhanNeuCo() =>
+        driver.FindElements(HopXacNhanMo).Any(e => e.Displayed) ? DocChu(CauHoiXacNhan) : null;
+
+    /// <summary>Bấm Đồng ý trong hộp xác nhận và chờ máy chủ xử lý xong (trang được tải lại).</summary>
+    public void DongYVaChoTaiTrang()
+    {
+        var trangCu = driver.FindElement(By.TagName("html"));
+        TimCoTheClick(NutDongYXacNhan).Click();
+        wait.Until(_ => DaBiThay(trangCu));
+        TieuDeTrang();   // chờ trang mới tải xong
+    }
+
+    /// <summary>Phần tử cũ không còn trên trang (trang đã tải lại / chuyển trang).</summary>
+    protected static bool DaBiThay(IWebElement e)
+    {
+        try { _ = e.TagName; return false; }
+        catch (StaleElementReferenceException) { return true; }
+    }
+
+    /// <summary>Gán giá trị bằng JavaScript cho ô ngày / giờ (gõ phím vào input date phụ thuộc ngôn ngữ của Windows).</summary>
+    protected void GanGiaTri(By by, string giaTri) =>
+        ((IJavaScriptExecutor)driver).ExecuteScript(JsGanGiaTriKieuReact, Tim(by), giaTri);
+
     /// <summary>Xóa cookie đăng nhập: dùng khi một ca cần đổi tài khoản (vd phục vụ rồi bếp).</summary>
     public void XoaPhienDangNhap() => driver.Manage().Cookies.DeleteAllCookies();
 

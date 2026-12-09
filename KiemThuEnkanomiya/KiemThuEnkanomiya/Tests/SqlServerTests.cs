@@ -18,6 +18,8 @@ public class SqlServerTests
     public void BatDau()
     {
         dongHo = Stopwatch.StartNew();
+        ReportRun.BatDauCa();
+        ReportRun.GanWorkflow("DL", "DL-T");
         Log.Info($"BẮT ĐẦU: {TestContext.CurrentContext.Test.Name}");
     }
 

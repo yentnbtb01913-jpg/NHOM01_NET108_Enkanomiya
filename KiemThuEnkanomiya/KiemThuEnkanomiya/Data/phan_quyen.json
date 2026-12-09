@@ -1,14 +1,14 @@
 [
-  { "Ma": "ChuaDangNhap_VaoQuanLy", "TenDangNhap": "",        "DuongDan": "/QuanLy",  "KyVongDuongDan": "/TaiKhoan/DangNhap", "GhiChu": "Chưa đăng nhập vào trang quản lý: bị đưa về trang đăng nhập (kèm ReturnUrl)" },
-  { "Ma": "Bep_VaoQuanLy",          "TenDangNhap": "bep",     "DuongDan": "/QuanLy",  "KyVongDuongDan": "/Bep",     "GhiChu": "Bếp không có quyền Quản lý: bị đưa về trang Bếp" },
-  { "Ma": "PhucVu_VaoThuNgan",      "TenDangNhap": "phucvu",  "DuongDan": "/ThuNgan", "KyVongDuongDan": "/PhucVu",  "GhiChu": "Phục vụ không có quyền Thu ngân" },
-  { "Ma": "ThuNgan_VaoBep",         "TenDangNhap": "thungan", "DuongDan": "/Bep",     "KyVongDuongDan": "/ThuNgan", "GhiChu": "Thu ngân không có quyền Bếp" },
-  { "Ma": "LeTan_VaoQuanLy",        "TenDangNhap": "letan",   "DuongDan": "/QuanLy",  "KyVongDuongDan": "/LeTan",   "GhiChu": "Lễ tân không có quyền Quản lý" },
-  { "Ma": "ChayBan_VaoQuanLy",      "TenDangNhap": "chayban", "DuongDan": "/QuanLy",  "KyVongDuongDan": "/ChayBan", "GhiChu": "Chạy bàn không có quyền Quản lý" },
-  { "Ma": "QuanLy_VaoBep",          "TenDangNhap": "quanly",  "DuongDan": "/Bep",     "KyVongDuongDan": "/Bep",     "GhiChu": "Quản lý được phép vào màn hình Bếp" },
-  { "Ma": "QuanLy_VaoThuNgan",      "TenDangNhap": "quanly",  "DuongDan": "/ThuNgan", "KyVongDuongDan": "/ThuNgan", "GhiChu": "Quản lý vào được mọi màn hình nhân viên (Thu ngân)" },
-  { "Ma": "QuanLy_VaoChucNangNV",   "TenDangNhap": "quanly",  "DuongDan": "/ChucNangNhanVien", "KyVongDuongDan": "/ChucNangNhanVien", "GhiChu": "Quản lý mở Danh mục › Chức năng nhân viên" },
-  { "Ma": "ThuNgan_VaoNhomMon",     "TenDangNhap": "thungan", "DuongDan": "/NhomMon", "KyVongDuongDan": "/ThuNgan", "GhiChu": "Nhân viên không vào được màn hình quản lý (Danh mục › Nhóm món)" },
-  { "Ma": "Bep_VaoNhomMon",         "TenDangNhap": "bep",     "DuongDan": "/NhomMon", "KyVongDuongDan": "/Bep",     "GhiChu": "Nhân viên không vào được màn hình quản lý (Danh mục › Nhóm món)" },
-  { "Ma": "PhucVu_VaoChucNangNV",   "TenDangNhap": "phucvu",  "DuongDan": "/ChucNangNhanVien", "KyVongDuongDan": "/PhucVu", "GhiChu": "Nhân viên không vào được Danh mục › Chức năng nhân viên" }
+  { "Ma": "ChuaDangNhap_VaoQuanLy", "Luong": "W01-N2", "TenDangNhap": "",        "DuongDan": "/QuanLy",  "KyVongDuongDan": "/TaiKhoan/DangNhap", "GhiChu": "Chưa đăng nhập vào trang quản lý: bị đưa về trang đăng nhập (kèm ReturnUrl)" },
+  { "Ma": "Bep_VaoQuanLy", "Luong": "W05-N1",          "TenDangNhap": "bep",     "DuongDan": "/QuanLy",  "KyVongDuongDan": "/Bep",     "GhiChu": "Bếp không có quyền Quản lý: bị đưa về trang Bếp" },
+  { "Ma": "PhucVu_VaoThuNgan", "Luong": "W05-N2",      "TenDangNhap": "phucvu",  "DuongDan": "/ThuNgan", "KyVongDuongDan": "/PhucVu",  "GhiChu": "Phục vụ không có quyền Thu ngân" },
+  { "Ma": "ThuNgan_VaoBep", "Luong": "W05-N2",         "TenDangNhap": "thungan", "DuongDan": "/Bep",     "KyVongDuongDan": "/ThuNgan", "GhiChu": "Thu ngân không có quyền Bếp" },
+  { "Ma": "LeTan_VaoQuanLy", "Luong": "W05-N1",        "TenDangNhap": "letan",   "DuongDan": "/QuanLy",  "KyVongDuongDan": "/LeTan",   "GhiChu": "Lễ tân không có quyền Quản lý" },
+  { "Ma": "ChayBan_VaoQuanLy", "Luong": "W05-N1",      "TenDangNhap": "chayban", "DuongDan": "/QuanLy",  "KyVongDuongDan": "/ChayBan", "GhiChu": "Chạy bàn không có quyền Quản lý" },
+  { "Ma": "QuanLy_VaoBep", "Luong": "W05-T",          "TenDangNhap": "quanly",  "DuongDan": "/Bep",     "KyVongDuongDan": "/Bep",     "GhiChu": "Quản lý được phép vào màn hình Bếp" },
+  { "Ma": "QuanLy_VaoThuNgan", "Luong": "W05-T",      "TenDangNhap": "quanly",  "DuongDan": "/ThuNgan", "KyVongDuongDan": "/ThuNgan", "GhiChu": "Quản lý vào được mọi màn hình nhân viên (Thu ngân)" },
+  { "Ma": "QuanLy_VaoChucNangNV", "Luong": "W05-T",   "TenDangNhap": "quanly",  "DuongDan": "/ChucNangNhanVien", "KyVongDuongDan": "/ChucNangNhanVien", "GhiChu": "Quản lý mở Danh mục › Chức năng nhân viên" },
+  { "Ma": "ThuNgan_VaoNhomMon", "Luong": "W05-N3",     "TenDangNhap": "thungan", "DuongDan": "/NhomMon", "KyVongDuongDan": "/ThuNgan", "GhiChu": "Nhân viên không vào được màn hình quản lý (Danh mục › Nhóm món)" },
+  { "Ma": "Bep_VaoNhomMon", "Luong": "W05-N3",         "TenDangNhap": "bep",     "DuongDan": "/NhomMon", "KyVongDuongDan": "/Bep",     "GhiChu": "Nhân viên không vào được màn hình quản lý (Danh mục › Nhóm món)" },
+  { "Ma": "PhucVu_VaoChucNangNV", "Luong": "W05-N3",   "TenDangNhap": "phucvu",  "DuongDan": "/ChucNangNhanVien", "KyVongDuongDan": "/PhucVu", "GhiChu": "Nhân viên không vào được Danh mục › Chức năng nhân viên" }
 ]

@@ -1,6 +1,7 @@
 using KiemThuEnkanomiya.Core;
 using KiemThuEnkanomiya.Data;
 using KiemThuEnkanomiya.Pages;
+using KiemThuEnkanomiya.Utilities;
 
 namespace KiemThuEnkanomiya.Tests;
 
@@ -18,11 +19,18 @@ public class TrangQuanLyTests : BaseTest
     [TestCaseSource(nameof(CacTrang))]
     public void QuanLy_MoTrang(CaMoTrang ca)
     {
+        ReportRun.GanWorkflow(ca.Luong.Split('-')[0], ca.Luong);
         var tk = DuLieuTest.TaiKhoanCua("QuanLy");
+        Buoc("Đăng nhập Quản lý");
         new DangNhapPage(driver).DangNhapThanhCong(tk.TenDangNhap, tk.MatKhau);
+        new TrangNoiBoPage(driver).ThongBaoMayChu();   // bỏ qua toast đăng nhập của trang chủ
 
+        Buoc($"Mở {ca.DuongDan} ({ca.GhiChu})");
         var trang = new TrangNoiBoPage(driver).Mo(ca.DuongDan);
-        Assert.That(trang.ChoDuongDan(ca.DuongDan), Is.True, $"Không ở lại {ca.DuongDan}, thực tế: {trang.DuongDanHienTai()}");
+        trang.ChoDuongDan(ca.DuongDan);
+        ChupBuoc($"Trang {ca.TieuDe} đã mở");
+        KiemTra.ThongBaoVaHanhDong("", HanhDong.OLai(ca.DuongDan),
+            trang.ThongBaoMayChu(), HanhDong.TuDuongDan(ca.DuongDan, trang.DuongDanHienTai(), ca.DuongDan));
         Assert.That(trang.TieuDeTrang(), Does.StartWith(ca.TieuDe), "Tiêu đề tab không đúng (có thể trang lỗi).");
     }
 }
@@ -41,8 +49,13 @@ public class TrangKhachTests : BaseTest
     [TestCaseSource(nameof(CacTrang))]
     public void Khach_MoTrang(CaMoTrang ca)
     {
+        ReportRun.GanWorkflow(ca.Luong.Split('-')[0], ca.Luong, ca.Luong.StartsWith("W02") ? "UC03" : "UC01, UC02");
+        Buoc($"Khách (chưa đăng nhập) mở {ca.DuongDan}");
         var trang = new TrangNoiBoPage(driver).Mo(ca.DuongDan);
-        Assert.That(trang.ChoDuongDan(ca.DuongDan), Is.True, $"Không ở lại {ca.DuongDan}, thực tế: {trang.DuongDanHienTai()}");
+        trang.ChoDuongDan(ca.DuongDan);
+        ChupBuoc($"Trang {ca.TieuDe} của khách");
+        KiemTra.ThongBaoVaHanhDong("", HanhDong.OLai(ca.DuongDan),
+            trang.ThongBaoMayChu(), HanhDong.TuDuongDan(ca.DuongDan, trang.DuongDanHienTai(), ca.DuongDan));
         Assert.That(trang.TieuDeTrang(), Does.StartWith(ca.TieuDe), "Tiêu đề tab không đúng (có thể trang lỗi).");
     }
 }

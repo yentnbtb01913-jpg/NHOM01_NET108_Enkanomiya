@@ -74,6 +74,8 @@ public sealed class TaiKhoan
 public sealed class CaDangNhapLoi
 {
     public string Ma          { get; set; } = "";
+    /// <summary>Luồng workflow của ca (VD "W03-N1"), xem Config/Workflow.json.</summary>
+    public string Luong { get; set; } = "";
     public string TenDangNhap { get; set; } = "";
     public string MatKhau     { get; set; } = "";
     public string OTrong      { get; set; } = "";
@@ -86,6 +88,8 @@ public sealed class CaDangNhapLoi
 public sealed class CaPhanQuyen
 {
     public string Ma             { get; set; } = "";
+    /// <summary>Luồng workflow của ca (VD "W03-N1"), xem Config/Workflow.json.</summary>
+    public string Luong { get; set; } = "";
     public string TenDangNhap    { get; set; } = "";
     public string DuongDan       { get; set; } = "";
     public string KyVongDuongDan { get; set; } = "";
@@ -97,6 +101,8 @@ public sealed class CaPhanQuyen
 public sealed class CaMoTrang
 {
     public string Ma       { get; set; } = "";
+    /// <summary>Luồng workflow của ca (VD "W03-N1"), xem Config/Workflow.json.</summary>
+    public string Luong { get; set; } = "";
     public string DuongDan { get; set; } = "";
     public string TieuDe   { get; set; } = "";
     public string GhiChu   { get; set; } = "";

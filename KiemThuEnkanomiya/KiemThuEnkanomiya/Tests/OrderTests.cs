@@ -14,6 +14,7 @@ namespace KiemThuEnkanomiya.Tests;
 public class OrderTests : BaseTest
 {
     [Test]
+    [Workflow("W08", "W08-T", "UC08, UC10")]
     public void OD_01_PhucVuGuiBep_BepNhanDuocMon()
     {
         var bep    = DuLieuTest.TaiKhoanCua("Bep");
@@ -21,21 +22,31 @@ public class OrderTests : BaseTest
         var chung  = DuLieuTest.Chung;
 
         // 1. Bếp: đếm số thẻ order trước khi gửi.
+        Buoc("Bếp đăng nhập, đếm số thẻ order đang chờ");
         new DangNhapPage(driver).DangNhapThanhCong(bep.TenDangNhap, bep.MatKhau);
         var manHinhBep = new BepPage(driver).Mo();
         var soTheTruoc = manHinhBep.SoTheOrder();
+        ChupBuoc($"Màn hình Bếp trước khi gửi: {soTheTruoc} thẻ order");
         manHinhBep.XoaPhienDangNhap();
 
         // 2. Phục vụ: chọn món, chọn bàn trống, cất và gửi bếp.
+        Buoc("Phục vụ đăng nhập, tạo order mới");
         new DangNhapPage(driver).DangNhapThanhCong(phucVu.TenDangNhap, phucVu.MatKhau);
         var order  = new PhucVuPage(driver).MoOrderMoi();
         var tenMon = order.ChonMonDauTien();
         var tenBan = order.ChonBanTrongDauTien(chung.SoKhach);
-        TestContext.Out.WriteLine($"Món: {tenMon}; Bàn: {tenBan}");
+        ChupBuoc($"Đã chọn món '{tenMon}', {tenBan}, {chung.SoKhach} khách");
 
-        Assert.That(order.BamCatVaGuiBep(), Is.EqualTo(chung.CauXacNhanGuiBep), "Phải hỏi xác nhận trước khi gửi bếp.");
+        var cauHoi = order.BamCatVaGuiBep();
+        ChupBuoc("Hộp xác nhận \"Cất và gửi bếp\"");
+        Assert.That(cauHoi, Is.EqualTo(chung.CauXacNhanGuiBep), "Phải hỏi xác nhận trước khi gửi bếp.");
+        var truoc = order.DuongDanHienTai();
         order.XacNhan();
-        Assert.That(order.DuongDanHienTai(), Does.Contain("donId="), "Sau khi xác nhận phải mở order vừa lưu.");
+        ChupBuoc("Order đã lưu và gửi bếp");
+        KiemTra.ThongBaoVaHanhDong(
+            "Đã cất Order và gửi món đến Bếp/Bar.", HanhDong.ChuyenToi("/PhucVu (mở order vừa lưu)"),
+            order.ThongBaoMayChu(),
+            order.DuongDanHienTai().Contains("donId=") ? HanhDong.ChuyenToi("/PhucVu (mở order vừa lưu)") : HanhDong.TuDuongDan(truoc, order.DuongDanHienTai()));
 
         // Kiểm chứng SQL: order vừa lưu có thật trong DonHangs, đúng bàn, đúng số khách; món đã vào hàng chờ Bếp.
         var donId = int.Parse(Regex.Match(order.DuongDanHienTai(), @"donId=(\d+)", RegexOptions.IgnoreCase).Groups[1].Value);
@@ -57,8 +68,10 @@ public class OrderTests : BaseTest
         order.XoaPhienDangNhap();
 
         // 3. Bếp: thấy thêm đúng 1 thẻ order và có món vừa gửi.
+        Buoc("Bếp đăng nhập lại, kiểm tra món vừa gửi");
         new DangNhapPage(driver).DangNhapThanhCong(bep.TenDangNhap, bep.MatKhau);
         manHinhBep = new BepPage(driver).Mo();
+        ChupBuoc("Màn hình Bếp sau khi Phục vụ gửi món");
         Assert.Multiple(() =>
         {
             Assert.That(manHinhBep.SoTheOrder(), Is.EqualTo(soTheTruoc + 1), "Bếp phải thấy thêm 1 thẻ order.");
@@ -67,6 +80,7 @@ public class OrderTests : BaseTest
     }
 
     [Test]
+    [Workflow("W08", "W08-N6", "UC08")]
     public void OD_02_HuyXacNhan_KhongGuiOrder()
     {
         var phucVu = DuLieuTest.TaiKhoanCua("PhucVu");
@@ -76,11 +90,18 @@ public class OrderTests : BaseTest
         var moc = CoSoDuLieu.GioMayChu();
         var monChoBepTruoc = CoSoDuLieu.DemMonChoBep();
 
+        Buoc("Phục vụ tạo order mới, chọn món và bàn");
         var order = new PhucVuPage(driver).MoOrderMoi();
         order.ChonMonDauTien();
         order.ChonBanTrongDauTien(DuLieuTest.Chung.SoKhach);
         order.BamCatVaGuiBep();
-        order.HuyXacNhan();
+        ChupBuoc("Hộp xác nhận hiện ra, chuẩn bị bấm Hủy bỏ");
+        var truoc = order.DuongDanHienTai();
+        // Chỉ tính thông báo MỚI sau khi bấm Hủy bỏ (toast "Đã cập nhật thông tin phục vụ." của bước chọn bàn vẫn còn hiện).
+        var thongBaoMoi = order.ThongBaoSau(order.HuyXacNhan);
+        ChupBuoc("Sau khi bấm Hủy bỏ");
+        KiemTra.ThongBaoVaHanhDong("", HanhDong.OLai(truoc),
+            thongBaoMoi, HanhDong.TuDuongDan(truoc, order.DuongDanHienTai()));
 
         // Kiểm chứng SQL (luồng Nghịch): hủy xác nhận thì KHÔNG có order mới, hàng chờ Bếp không đổi.
         var soDonMoi = CoSoDuLieu.DemDonHangTaoTu(moc);

@@ -1,0 +1,1205 @@
+[
+ {
+  "Ma": "DL",
+  "Ten": "Chuẩn bị: dữ liệu nền trong SQL Server",
+  "UseCase": "",
+  "Luong": [
+   {
+    "Ma": "DL-T",
+    "Loai": "Thuận",
+    "DieuKien": "Database kiểm thử kết nối được, đủ tài khoản, món, bàn"
+   }
+  ]
+ },
+ {
+  "Ma": "W00",
+  "Ten": "Một lượt khách trọn vẹn (xuyên suốt)",
+  "UseCase": "UC03, UC07, UC08, UC09, UC10, UC11, UC12, UC13, UC19",
+  "Luong": [
+   {
+    "Ma": "W00-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Khách gửi yêu cầu đặt bàn trên website. Hệ thống báo \"Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên hệ xác nhận trong thời gian sớm nhất.\" 2. Lễ tân xác nhận phiếu, xếp bàn trống (\"Đã xếp bàn N.\"). 3. Khách đến, Lễ tân bấm Nhận bàn. Hệ thống báo \"Khách … đã nhận …",
+    "ThongBao": "Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên hệ xác nhận trong thời gian sớm nhất.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W00-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Bàn đã xếp vẫn còn khách cũ",
+    "ThongBao": "Bàn N vẫn còn khách đang phục vụ. Hãy xếp bàn khác cho khách.",
+    "HanhDong": "Không mở order, phiếu giữ trạng thái Đã xếp bàn",
+    "TestCase": "TC_LT_019"
+   },
+   {
+    "Ma": "W00-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Gọi món Bếp đã báo hết",
+    "ThongBao": "Món hiện trạng thái hết. Nếu vẫn cất được thì báo \"Một món đã chọn không còn được phép bán.\"",
+    "HanhDong": "Không gửi món đó",
+    "TestCase": "TC_PV_012"
+   },
+   {
+    "Ma": "W00-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy món đã gửi bếp quá thời gian cho phép",
+    "ThongBao": "Đã quá N phút kể từ lúc gửi Bếp/Bar …, không được hủy món.",
+    "HanhDong": "Nút Hủy món bị khóa, món vẫn Chờ chế biến",
+    "TestCase": "TC_PV_020"
+   },
+   {
+    "Ma": "W00-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Thu ngân chưa mở ca",
+    "ThongBao": "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca).",
+    "HanhDong": "Order không đổi",
+    "TestCase": "TC_TN_004"
+   },
+   {
+    "Ma": "W00-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Khách trả thiếu",
+    "ThongBao": "Khách trả chưa đủ: còn thiếu …đ.",
+    "HanhDong": "Ở lại popup thu tiền, chưa đóng hóa đơn",
+    "TestCase": "TC_TN_011"
+   }
+  ]
+ },
+ {
+  "Ma": "W01",
+  "Ten": "Xem thực đơn và thông tin nhà hàng",
+  "UseCase": "UC01, UC02",
+  "Luong": [
+   {
+    "Ma": "W01-T",
+    "Loai": "Thuận",
+    "DieuKien": "Khách mở /Khach, /Khach/ThucDon, /Khach/VeChungToi. Cả 3 trang mở được, không cần đăng nhập. Thực đơn hiện đúng nhóm, đúng thứ tự, chỉ món được chọn lên web.",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W01-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Món đã tick Ngừng bán",
+    "ThongBao": "(không có)",
+    "HanhDong": "Món B không có trên trang Thực đơn",
+    "TestCase": "TC_WK_005"
+   },
+   {
+    "Ma": "W01-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Mở trang nội bộ khi chưa đăng nhập (/QuanLy)",
+    "ThongBao": "(không có)",
+    "HanhDong": "Chuyển về /TaiKhoan/DangNhap?ReturnUrl=/QuanLy",
+    "TestCase": "TC_PQ_001"
+   }
+  ]
+ },
+ {
+  "Ma": "W02",
+  "Ten": "Đặt bàn trực tuyến",
+  "UseCase": "UC03",
+  "Luong": [
+   {
+    "Ma": "W02-T",
+    "Loai": "Thuận",
+    "DieuKien": "Khách mở Đặt chỗ, nhập họ tên, email, SĐT, giờ đến (sau ít nhất 30 phút), số khách, rồi Gửi. Hệ thống báo \"Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên hệ xác nhận trong thời gian sớm nhất.\" Lễ tân thấy yêu cầu chờ xác nhận.",
+    "ThongBao": "Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên hệ xác nhận trong thời gian sớm nhất.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W02-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Giờ đến còn dưới 30 phút",
+    "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
+    "HanhDong": "Ở lại trang, không tạo phiếu",
+    "TestCase": "TC_WK_007"
+   },
+   {
+    "Ma": "W02-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Email sai định dạng (hoa@gmail)",
+    "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
+    "HanhDong": "Ở lại trang, không tạo phiếu",
+    "TestCase": "TC_WK_008"
+   },
+   {
+    "Ma": "W02-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Số khách vượt 50",
+    "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
+    "HanhDong": "Ở lại trang, không tạo phiếu",
+    "TestCase": "TC_WK_009"
+   },
+   {
+    "Ma": "W02-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Họ tên 1 ký tự",
+    "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
+    "HanhDong": "Ở lại trang, không tạo phiếu",
+    "TestCase": "TC_WK_010"
+   }
+  ]
+ },
+ {
+  "Ma": "W03",
+  "Ten": "Đăng nhập theo vai trò, đăng xuất",
+  "UseCase": "UC04, UC05",
+  "Luong": [
+   {
+    "Ma": "W03-T",
+    "Loai": "Thuận",
+    "DieuKien": "Nhập tài khoản và mật khẩu đúng, bấm Đăng nhập. Hệ thống báo \"Đăng nhập thành công. Chào mừng đến với Enkanomiya.\" và chuyển tới trang chủ của vai trò: /QuanLy Tổng quan, /LeTan, /PhucVu, /Bep, /ChayBan, /ThuNgan. Sau đó bấm Đăng xuất thì về trang đăng nhập; m…",
+    "ThongBao": "Đăng nhập thành công. Chào mừng đến với Enkanomiya.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W03-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Sai mật khẩu",
+    "ThongBao": "Tên đăng nhập hoặc mật khẩu không đúng.",
+    "HanhDong": "Ở lại trang đăng nhập, ô tên giữ giá trị",
+    "TestCase": "TC_DN_007"
+   },
+   {
+    "Ma": "W03-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Tài khoản không tồn tại",
+    "ThongBao": "\"Tên đăng nhập hoặc mật khẩu không đúng.\" (không lộ tài khoản có hay không)",
+    "HanhDong": "Ở lại trang",
+    "TestCase": "TC_DN_008"
+   },
+   {
+    "Ma": "W03-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống tên đăng nhập",
+    "ThongBao": "Trình duyệt nhắc nhập ô (required)",
+    "HanhDong": "Không gửi form",
+    "TestCase": "TC_DN_009"
+   },
+   {
+    "Ma": "W03-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Tài khoản đã Ngừng làm việc",
+    "ThongBao": "Tên đăng nhập hoặc mật khẩu không đúng.",
+    "HanhDong": "Ở lại trang",
+    "TestCase": "TC_DN_011"
+   },
+   {
+    "Ma": "W03-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống mật khẩu",
+    "ThongBao": "Trình duyệt nhắc nhập ô (required)",
+    "HanhDong": "Không gửi form",
+    "TestCase": "TC_DN_010"
+   }
+  ]
+ },
+ {
+  "Ma": "W04",
+  "Ten": "Quên mật khẩu (OTP qua email)",
+  "UseCase": "UC04",
+  "Luong": [
+   {
+    "Ma": "W04-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Bấm Quên mật khẩu, nhập tên đăng nhập và email đúng hồ sơ. 2. Chuyển sang trang Nhập OTP, email hiện dạng che. Thư \"[Tên nhà hàng] Mã OTP cấp lại mật khẩu: xxxxxx\" về hộp thư. 3. Nhập đúng OTP, sang trang \"Đã cấp lại mật khẩu\", thư chứa mật khẩu mới. 4. Đăn…",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W04-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống tên hoặc email",
+    "ThongBao": "Hãy nhập tên đăng nhập và email đã khai trong hồ sơ nhân viên.",
+    "HanhDong": "Ở lại trang",
+    "TestCase": "TC_DN_027"
+   },
+   {
+    "Ma": "W04-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Nhập sai OTP",
+    "ThongBao": "Mã OTP không đúng. Bạn còn 4 lần thử.",
+    "HanhDong": "Ở lại trang OTP",
+    "TestCase": "TC_DN_032"
+   },
+   {
+    "Ma": "W04-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Sai OTP lần thứ 5",
+    "ThongBao": "Bạn đã nhập sai 5 lần, mã OTP này đã bị khóa. Hãy yêu cầu mã mới.",
+    "HanhDong": "Mã bị khóa, nhập đúng cũng không nhận",
+    "TestCase": "TC_DN_033"
+   },
+   {
+    "Ma": "W04-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Xin mã mới trong 60 giây",
+    "ThongBao": "Mã OTP vừa được gửi. Vui lòng chờ N giây rồi thử lại.",
+    "HanhDong": "Không gửi thư mới",
+    "TestCase": "TC_DN_035"
+   }
+  ]
+ },
+ {
+  "Ma": "W05",
+  "Ten": "Phân quyền truy cập",
+  "UseCase": "UC04 (kiểm tra quyền)",
+  "Luong": [
+   {
+    "Ma": "W05-T",
+    "Loai": "Thuận",
+    "DieuKien": "Quản lý mở được /Bep, /PhucVu, /ThuNgan, /LeTan. Phục vụ mở được /ChayBan. Thu ngân xem được Sổ tay lễ tân.",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W05-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Nhân viên (Bếp, Lễ tân, Chạy bàn) mở /QuanLy",
+    "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
+    "HanhDong": "Bị đưa về /Bep",
+    "TestCase": "TC_PQ_002"
+   },
+   {
+    "Ma": "W05-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Nhân viên mở màn hình của vai trò khác (Phục vụ → /ThuNgan, Thu ngân → /Bep)",
+    "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
+    "HanhDong": "Bị đưa về /PhucVu",
+    "TestCase": "TC_PQ_003"
+   },
+   {
+    "Ma": "W05-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Nhân viên mở trang quản lý (Nhóm món, Chức năng nhân viên, Mua hàng, Quỹ tiền…)",
+    "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
+    "HanhDong": "Bị đưa về /ThuNgan",
+    "TestCase": "TC_PQ_013"
+   },
+   {
+    "Ma": "W05-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Thu ngân gửi lưu đặt chỗ",
+    "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
+    "HanhDong": "Không lưu, bị đưa về /ThuNgan",
+    "TestCase": "TC_PQ_010"
+   }
+  ]
+ },
+ {
+  "Ma": "W06",
+  "Ten": "Đổi mật khẩu",
+  "UseCase": "UC04",
+  "Luong": [
+   {
+    "Ma": "W06-T",
+    "Loai": "Thuận",
+    "DieuKien": "Menu tài khoản › Đổi mật khẩu. Nhập mật khẩu hiện tại, mật khẩu mới và nhập lại, rồi Lưu và Xác nhận. Hệ thống báo \"Đã đổi mật khẩu thành công. Lần đăng nhập sau dùng mật khẩu mới.\" Đăng nhập lại: mật khẩu mới vào được, mật khẩu cũ bị từ chối.",
+    "ThongBao": "Đã đổi mật khẩu thành công. Lần đăng nhập sau dùng mật khẩu mới.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W06-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Mật khẩu hiện tại sai",
+    "ThongBao": "Mật khẩu hiện tại không đúng.",
+    "HanhDong": "Ở lại popup, mật khẩu không đổi",
+    "TestCase": "TC_DN_021"
+   },
+   {
+    "Ma": "W06-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Mật khẩu mới dưới 8 ký tự",
+    "ThongBao": "Mật khẩu mới phải có ít nhất 8 ký tự.",
+    "HanhDong": "Ở lại popup, mật khẩu không đổi",
+    "TestCase": "TC_DN_022"
+   },
+   {
+    "Ma": "W06-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Nhập lại không khớp",
+    "ThongBao": "Nhập lại mật khẩu mới không khớp.",
+    "HanhDong": "Ở lại popup, mật khẩu không đổi",
+    "TestCase": "TC_DN_025"
+   },
+   {
+    "Ma": "W06-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Mật khẩu mới trùng mật khẩu cũ",
+    "ThongBao": "Mật khẩu mới phải khác mật khẩu hiện tại.",
+    "HanhDong": "Ở lại popup, mật khẩu không đổi",
+    "TestCase": "TC_DN_026"
+   }
+  ]
+ },
+ {
+  "Ma": "W07",
+  "Ten": "Lễ tân: đặt chỗ → xếp bàn → nhận bàn / hủy",
+  "UseCase": "UC07",
+  "Luong": [
+   {
+    "Ma": "W07-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Thêm đặt chỗ hợp lệ. Hệ thống báo \"Đã thêm đặt chỗ.\" 2. Xếp bàn 3. Hệ thống báo \"Đã xếp bàn 3.\", bàn 3 hiện vàng. 3. Đặt 2 món trước, gửi Bếp. Hệ thống báo \"Đã gửi món đặt trước vào hàng chờ chế biến của Bếp/Bar.\" 4. Khách đến, bấm Nhận bàn. Hệ thống báo \"K…",
+    "ThongBao": "Đã thêm đặt chỗ.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W07-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống tên khách",
+    "ThongBao": "Vui lòng nhập tên khách hàng.",
+    "HanhDong": "Không lưu, ở lại popup",
+    "TestCase": "TC_LT_002"
+   },
+   {
+    "Ma": "W07-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "SĐT sai độ dài",
+    "ThongBao": "Số điện thoại phải có 9 đến 11 chữ số.",
+    "HanhDong": "Không lưu, ở lại popup",
+    "TestCase": "TC_LT_004"
+   },
+   {
+    "Ma": "W07-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Giờ đến đã qua",
+    "ThongBao": "Giờ đến đã qua. Vui lòng kiểm tra lại ngày và giờ.",
+    "HanhDong": "Không lưu, ở lại popup",
+    "TestCase": "TC_LT_007"
+   },
+   {
+    "Ma": "W07-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Xếp vào bàn đang có khách",
+    "ThongBao": "Bàn N đang có khách phục vụ, chưa thể giữ cho giờ HH:mm.",
+    "HanhDong": "Không xếp",
+    "TestCase": "TC_LT_010"
+   },
+   {
+    "Ma": "W07-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Gửi bếp khi chưa xếp bàn",
+    "ThongBao": "Cần xếp bàn trước khi gửi Bếp/Bar.",
+    "HanhDong": "Món không vào Bếp",
+    "TestCase": "TC_LT_013"
+   },
+   {
+    "Ma": "W07-N6",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy phiếu rồi thao tác tiếp",
+    "ThongBao": "Phiếu đang ở trạng thái \"Đã hủy\", không thể …",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_LT_022"
+   }
+  ]
+ },
+ {
+  "Ma": "W08",
+  "Ten": "Lập order, gửi Bếp/Bar, gọi thêm, chuyển và ghép bàn",
+  "UseCase": "UC08",
+  "Luong": [
+   {
+    "Ma": "W08-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Tạo order, chọn món, chọn bàn trống, bấm Cất và gửi bếp, Xác nhận. Hệ thống báo \"Đã cất Order và gửi món đến Bếp/Bar.\" 2. Nếu trả lời có: thêm món, bấm Gửi bếp. Hệ thống báo \"Đã gửi N món đến Bếp/Bar.\" 3. Chuyển sang bàn trống. Hệ thống báo \"Đã chuyển bàn c…",
+    "ThongBao": "Đã cất Order và gửi món đến Bếp/Bar.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W08-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Cất khi chưa chọn món",
+    "ThongBao": "Cần chọn ít nhất một món trước khi cất Order.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_PV_004"
+   },
+   {
+    "Ma": "W08-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Không chọn bàn, không chọn mang về",
+    "ThongBao": "Phải chọn bàn hoặc chọn hình thức mang về.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_PV_005"
+   },
+   {
+    "Ma": "W08-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Chọn bàn đang có order",
+    "ThongBao": "Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_PV_008"
+   },
+   {
+    "Ma": "W08-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Gửi bếp khi không có món mới",
+    "ThongBao": "Không có món mới để gửi.",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_PV_015"
+   },
+   {
+    "Ma": "W08-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Chuyển sang bàn đang có order",
+    "ThongBao": "Bàn đã có Order. Hãy dùng Ghép order.",
+    "HanhDong": "Order vẫn ở bàn cũ",
+    "TestCase": "TC_PV_025"
+   },
+   {
+    "Ma": "W08-N6",
+    "Loai": "Nghịch",
+    "DieuKien": "Bấm Hủy bỏ ở hộp xác nhận \"Cất và gửi bếp\"",
+    "ThongBao": "(không có)",
+    "HanhDong": "Ở lại màn hình gọi món, không lưu order, Bếp không nhận món",
+    "TestCase": "TC_PV_004 (tự động: OD_02)"
+   }
+  ]
+ },
+ {
+  "Ma": "W09",
+  "Ten": "Hủy món và hủy Order (giới hạn thời gian)",
+  "UseCase": "UC08",
+  "Luong": [
+   {
+    "Ma": "W09-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Gửi món X đến Bếp. Bấm ⋮ ở món X, thấy \"Hủy món (còn mm:ss)\". 2. Bấm Hủy món, chọn lý do, Xác nhận. Hệ thống báo \"Đã hủy món với lý do: Khách đổi món\"; món rời màn hình Bếp. 3. Khi order không còn món đã gửi, bấm Hủy bỏ, nhập lý do, Xác nhận. Hệ thống báo \"…",
+    "ThongBao": "Đã hủy món với lý do: Khách đổi món",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W09-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy món không có lý do",
+    "ThongBao": "Hủy món phải nhập hoặc chọn lý do.",
+    "HanhDong": "Món không bị hủy",
+    "TestCase": "TC_PV_018"
+   },
+   {
+    "Ma": "W09-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Món đã gửi quá N phút",
+    "ThongBao": "Đã quá N phút kể từ lúc gửi Bếp/Bar, không được hủy món.",
+    "HanhDong": "Nút Hủy món tự khóa, popup đang mở tự đóng",
+    "TestCase": "TC_PV_020"
+   },
+   {
+    "Ma": "W09-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Quản lý hủy món quá hạn",
+    "ThongBao": "Đã quá N phút kể từ lúc gửi Bếp/Bar (gửi lúc HH:mm), không được hủy món.",
+    "HanhDong": "Nút khóa; gửi thẳng lên máy chủ cũng bị từ chối",
+    "TestCase": "TC_PV_021"
+   },
+   {
+    "Ma": "W09-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Món Bếp đã làm xong",
+    "ThongBao": "Bếp/Bar đã làm xong món, không được hủy.",
+    "HanhDong": "Nút khóa, Trả món không có nút Hủy",
+    "TestCase": "TC_PV_022"
+   },
+   {
+    "Ma": "W09-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy Order còn món đã gửi Bếp",
+    "ThongBao": "Order còn N món đã gửi Bếp/Bar (đang nấu hoặc khách đang dùng), không được hủy cả Order. Hãy hủy từng món còn trong thời gian cho phép trước.",
+    "HanhDong": "Nút Hủy bỏ khóa, order vẫn Đang phục vụ",
+    "TestCase": "TC_PV_037"
+   },
+   {
+    "Ma": "W09-N6",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy Order đang Chờ thanh toán",
+    "ThongBao": "Order đang chờ Thu ngân thanh toán. Hãy thu hồi yêu cầu thanh toán trước.",
+    "HanhDong": "Nút Hủy khóa",
+    "TestCase": "TC_PV_039"
+   }
+  ]
+ },
+ {
+  "Ma": "W10",
+  "Ten": "Kiểm đồ và yêu cầu thanh toán",
+  "UseCase": "UC09",
+  "Luong": [
+   {
+    "Ma": "W10-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Mở Kiểm đồ, nhập số lượng trả lại 2 (trên 5 đã gọi), Lưu. Hệ thống báo \"Đã kiểm đồ Order #…\"; số lượng tính tiền còn 3. 2. Bấm Yêu cầu thanh toán, Xác nhận. Hệ thống báo \"Đã chuyển yêu cầu thanh toán tới Thu ngân.\"; order sang Chờ thanh toán.",
+    "ThongBao": "Đã kiểm đồ Order #…",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W10-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Trả lại nhiều hơn đã gọi",
+    "ThongBao": "Số lượng trả lại phải từ 0 đến số lượng đã gọi.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_PV_030"
+   },
+   {
+    "Ma": "W10-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Gửi yêu cầu lần 2",
+    "ThongBao": "Order này đã được gửi yêu cầu thanh toán trước đó.",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_PV_032"
+   },
+   {
+    "Ma": "W10-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Gửi món khi order Chờ thanh toán",
+    "ThongBao": "Order đã chuyển sang thanh toán hoặc đã đóng, không thể gửi món.",
+    "HanhDong": "Món không vào Bếp",
+    "TestCase": "TC_PV_033"
+   },
+   {
+    "Ma": "W10-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Thu hồi khi Thu ngân đã nhận tiền",
+    "ThongBao": "Thu ngân đã nhận tiền, không thể thu hồi yêu cầu.",
+    "HanhDong": "Order giữ trạng thái",
+    "TestCase": "TC_PV_035"
+   }
+  ]
+ },
+ {
+  "Ma": "W11",
+  "Ten": "Bếp chế biến, báo hết / báo còn món",
+  "UseCase": "UC10",
+  "Luong": [
+   {
+    "Ma": "W11-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Món mới tự hiện trên màn hình Bếp, không cần tải lại. 2. Chọn 2 món, bấm Hoàn thành. Hệ thống báo \"Đã xong 2 phần. Chạy bàn đã nhận thông báo mang món ra.\" 3. Báo hết món A (\"Đã báo hết món.\"), rồi báo còn (\"Đã báo còn món.\").",
+    "ThongBao": "Đã xong 2 phần. Chạy bàn đã nhận thông báo mang món ra.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W11-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Hoàn thành món đã được xử lý ở máy khác",
+    "ThongBao": "Món đã được xử lý hoặc không còn chờ chế biến.",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_BEP_006"
+   },
+   {
+    "Ma": "W11-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Phục vụ gọi món A đang báo hết",
+    "ThongBao": "Món A hiện trạng thái hết",
+    "HanhDong": "Không chọn được món A",
+    "TestCase": "TC_BEP_007"
+   },
+   {
+    "Ma": "W11-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Món đã bị Phục vụ hủy",
+    "ThongBao": "(không có)",
+    "HanhDong": "Món rời hàng chờ Bếp",
+    "TestCase": "TC_BEP_009"
+   }
+  ]
+ },
+ {
+  "Ma": "W12",
+  "Ten": "Chạy bàn giao món",
+  "UseCase": "UC11",
+  "Luong": [
+   {
+    "Ma": "W12-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Bếp hoàn thành món X của Bàn 2. Màn hình Chạy bàn tự hiện món X kèm tên bàn và số phần. 2. Phục vụ mở Trả món, ghi nhận mang ra. Hệ thống báo \"Đã ghi nhận món mang ra bàn.\"; món X rời màn hình Chạy bàn.",
+    "ThongBao": "Đã ghi nhận món mang ra bàn.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W12-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Món chưa được Bếp hoàn thành",
+    "ThongBao": "(không có)",
+    "HanhDong": "Món không hiện trên Chạy bàn và Trả món",
+    "TestCase": "TC_BEP_010"
+   },
+   {
+    "Ma": "W12-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Chạy bàn mở trang Quản lý",
+    "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
+    "HanhDong": "Bị đưa về /ChayBan",
+    "TestCase": "TC_PQ_006"
+   }
+  ]
+ },
+ {
+  "Ma": "W13",
+  "Ten": "Thu ngân mở / đóng ca",
+  "UseCase": "UC12",
+  "Luong": [
+   {
+    "Ma": "W13-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Mở ca với tiền quỹ đầu ca. Hệ thống báo \"Đã mở ca làm việc.\" 2. Cuối ca, kiểm đếm theo mệnh giá, đóng ca. Hệ thống báo \"Đã kiểm đếm và đóng ca.\"; có biên bản bàn giao.",
+    "ThongBao": "Đã mở ca làm việc.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W13-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Mở ca khi đã có ca mở",
+    "ThongBao": "Bạn đã có ca đang mở.",
+    "HanhDong": "Không tạo ca thứ 2",
+    "TestCase": "TC_TN_002"
+   },
+   {
+    "Ma": "W13-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Tiền đầu ca âm",
+    "ThongBao": "Trình duyệt chặn (min = 0)",
+    "HanhDong": "Không mở ca",
+    "TestCase": "TC_TN_003"
+   },
+   {
+    "Ma": "W13-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Thu tiền khi chưa mở ca",
+    "ThongBao": "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca).",
+    "HanhDong": "Order không đổi",
+    "TestCase": "TC_TN_004"
+   }
+  ]
+ },
+ {
+  "Ma": "W14",
+  "Ten": "Tính tiền và thanh toán",
+  "UseCase": "UC13",
+  "Luong": [
+   {
+    "Ma": "W14-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Mở Tính tiền của order Chờ thanh toán; hệ thống tự tiếp nhận. 2. Chọn khuyến mại, nhập tiền mặt khách đưa (dư 250.000), bấm IN & ĐÓNG (F9). 3. Câu xác nhận có \"trả lại khách 250.000đ\". Thu thành công, mở trang in hóa đơn, bàn trở về trống.",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W14-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Khách trả thiếu",
+    "ThongBao": "Khách trả chưa đủ: còn thiếu 50.000đ.",
+    "HanhDong": "Ở lại popup, chưa đóng",
+    "TestCase": "TC_TN_011"
+   },
+   {
+    "Ma": "W14-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Không chọn hình thức thanh toán",
+    "ThongBao": "Hãy chọn ít nhất một hình thức thanh toán.",
+    "HanhDong": "Ở lại popup, chưa đóng",
+    "TestCase": "TC_TN_012"
+   },
+   {
+    "Ma": "W14-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Chuyển khoản chưa tick \"Đã kiểm tra giao dịch\"",
+    "ThongBao": "Hãy tick \"Đã kiểm tra giao dịch\" sau khi xác nhận tiền thẻ / chuyển khoản đã về.",
+    "HanhDong": "Ở lại popup, chưa đóng",
+    "TestCase": "TC_TN_014"
+   },
+   {
+    "Ma": "W14-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Bớt tiền lẻ vượt mức",
+    "ThongBao": "Bớt tiền lẻ tối đa 5.000đ.",
+    "HanhDong": "Ở lại popup, chưa đóng",
+    "TestCase": "TC_TN_016"
+   },
+   {
+    "Ma": "W14-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Tách hóa đơn sau khi đã thu một phần",
+    "ThongBao": "Không thể tách sau khi đã nhận một phần tiền.",
+    "HanhDong": "Không tách",
+    "TestCase": "TC_TN_024"
+   }
+  ]
+ },
+ {
+  "Ma": "W15",
+  "Ten": "Quản lý thực đơn",
+  "UseCase": "UC14",
+  "Luong": [
+   {
+    "Ma": "W15-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Thêm món hợp lệ, bấm \"AI gợi ý mô tả\", Cất. Hệ thống báo \"Đã lưu thông tin món …\"; món hiện trong lưới. 2. Phục vụ gọi được món mới.",
+    "ThongBao": "Đã lưu thông tin món …",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W15-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Mã món trùng",
+    "ThongBao": "Mã món đã tồn tại.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_TD_003"
+   },
+   {
+    "Ma": "W15-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Mã vạch trùng",
+    "ThongBao": "Mã vạch đã tồn tại.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_TD_004"
+   },
+   {
+    "Ma": "W15-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Đồ uống chưa chọn pha chế / đóng chai",
+    "ThongBao": "Vui lòng chọn đồ uống pha chế hoặc đóng chai.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_TD_005"
+   },
+   {
+    "Ma": "W15-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa nhóm đang có món",
+    "ThongBao": "Không xóa được nhóm …",
+    "HanhDong": "Nhóm còn nguyên",
+    "TestCase": "TC_TD_018"
+   }
+  ]
+ },
+ {
+  "Ma": "W16",
+  "Ten": "Sơ đồ nhà hàng (thiết kế bàn, khu vực)",
+  "UseCase": "UC21",
+  "Luong": [
+   {
+    "Ma": "W16-T",
+    "Loai": "Thuận",
+    "DieuKien": "Mở thiết kế sơ đồ, thêm bàn, kéo đổi vị trí, bấm Lưu. Hệ thống lưu bố cục; tải lại trang thì bàn ở đúng vị trí mới, mọi vai trò thấy bàn mới.",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W16-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Số bàn trùng trong cùng tầng",
+    "ThongBao": "Số bàn N bị trùng ở tầng T.",
+    "HanhDong": "Không lưu bố cục",
+    "TestCase": "TC_TD_021"
+   },
+   {
+    "Ma": "W16-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Lưu khi không có thay đổi",
+    "ThongBao": "Không có thay đổi để lưu.",
+    "HanhDong": "Không đổi",
+    "TestCase": "–"
+   },
+   {
+    "Ma": "W16-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa bàn đã có Order / đặt chỗ",
+    "ThongBao": "Bàn N đã có Order hoặc đặt chỗ nên không xóa được (để giữ lịch sử).",
+    "HanhDong": "Bàn còn nguyên",
+    "TestCase": "–"
+   }
+  ]
+ },
+ {
+  "Ma": "W17",
+  "Ten": "Khách hàng và nhà cung cấp",
+  "UseCase": "UC15 (khách hàng), UC23 (nhà cung cấp)",
+  "Luong": [
+   {
+    "Ma": "W17-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Thêm khách hàng. Hệ thống báo \"Đã lưu khách hàng KH… - …\" 2. Gộp 2 khách trùng. Hệ thống báo \"Đã gộp 2 khách hàng vào …\" 3. Thêm nhà cung cấp tổ chức. Hệ thống báo \"Đã lưu nhà cung cấp NCC… - …\"",
+    "ThongBao": "Đã lưu khách hàng KH… - …",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W17-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống ĐT di động",
+    "ThongBao": "ĐT di động là bắt buộc.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_DT_002"
+   },
+   {
+    "Ma": "W17-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "ĐT trùng khách khác",
+    "ThongBao": "ĐT … đã dùng cho khách … Có thể dùng Gộp khách hàng nếu là cùng một người.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_DT_003"
+   },
+   {
+    "Ma": "W17-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa NCC đã có phiếu nhập",
+    "ThongBao": "Nhà cung cấp … đã phát sinh phiếu nhập hàng, không xóa được. Có thể chọn Ngừng theo dõi.",
+    "HanhDong": "Không xóa",
+    "TestCase": "TC_DT_017"
+   }
+  ]
+ },
+ {
+  "Ma": "W18",
+  "Ten": "Nhân viên và nhật ký tài khoản",
+  "UseCase": "UC16",
+  "Luong": [
+   {
+    "Ma": "W18-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Thêm nhân viên vai trò Phục vụ. Hệ thống báo \"Đã lưu nhân viên NV… - …\" 2. Nhân viên mới đăng nhập được, vào /PhucVu. 3. Nhật ký tài khoản có dòng đăng nhập của nhân viên đó.",
+    "ThongBao": "Đã lưu nhân viên NV… - …",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W18-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Mật khẩu dưới 10 ký tự",
+    "ThongBao": "Mật khẩu tối thiểu 10 ký tự.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_NV_004"
+   },
+   {
+    "Ma": "W18-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Không chọn vai trò",
+    "ThongBao": "Chọn ít nhất một vai trò.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_NV_005"
+   },
+   {
+    "Ma": "W18-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Ngừng tài khoản đang đăng nhập",
+    "ThongBao": "Không được chuyển tài khoản đang đăng nhập sang Ngừng làm việc.",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_NV_011"
+   },
+   {
+    "Ma": "W18-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa nhân viên đã có dữ liệu",
+    "ThongBao": "Không xóa được … Hãy dùng Ngừng làm việc.",
+    "HanhDong": "Không xóa",
+    "TestCase": "TC_NV_014"
+   }
+  ]
+ },
+ {
+  "Ma": "W19",
+  "Ten": "Khuyến mại",
+  "UseCase": "UC17",
+  "Luong": [
+   {
+    "Ma": "W19-T",
+    "Loai": "Thuận",
+    "DieuKien": "Thêm chương trình khuyến mại (mã, tên, tỷ lệ 10%, thời gian áp dụng), Cất. Thu ngân chọn được chương trình khi tính tiền; tiền hàng giảm 10%.",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W19-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Tỷ lệ giảm bằng 0 hoặc trên 100",
+    "ThongBao": "Tỷ lệ giảm phải lớn hơn 0 và không quá 100%.",
+    "HanhDong": "Không lưu",
+    "TestCase": "–"
+   },
+   {
+    "Ma": "W19-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống tên chương trình",
+    "ThongBao": "Tên chương trình là bắt buộc.",
+    "HanhDong": "Không lưu",
+    "TestCase": "–"
+   },
+   {
+    "Ma": "W19-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Từ ngày sau đến ngày",
+    "ThongBao": "Áp dụng từ ngày không được sau đến ngày.",
+    "HanhDong": "Không lưu",
+    "TestCase": "–"
+   },
+   {
+    "Ma": "W19-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa khuyến mại đã dùng ở hóa đơn",
+    "ThongBao": "Khuyến mại … đã dùng ở N hóa đơn nên không xóa được … Hãy bấm Tạm dừng để ngừng áp dụng.",
+    "HanhDong": "Không xóa",
+    "TestCase": "–"
+   }
+  ]
+ },
+ {
+  "Ma": "W20",
+  "Ten": "Quỹ tiền và đối chiếu tiền gửi",
+  "UseCase": "UC18",
+  "Luong": [
+   {
+    "Ma": "W20-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Thêm phiếu thu tiền mặt 200.000. Hệ thống báo \"Đã lưu phiếu thu PT…\"; tồn quỹ tăng 200.000. 2. Đối chiếu 2 giao dịch chuyển khoản. Hệ thống báo \"Đã xác nhận đối chiếu 2 giao dịch.\"",
+    "ThongBao": "Đã lưu phiếu thu PT…",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W20-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Phiếu chi không chọn đối tượng",
+    "ThongBao": "Phiếu chi cần chọn Đối tượng (nhân viên nhận tiền).",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_QT_003"
+   },
+   {
+    "Ma": "W20-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Số tiền dòng bằng 0",
+    "ThongBao": "Dòng 1: số tiền phải lớn hơn 0.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_QT_005"
+   },
+   {
+    "Ma": "W20-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Số chứng từ trùng",
+    "ThongBao": "Số chứng từ … đã tồn tại.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_QT_007"
+   },
+   {
+    "Ma": "W20-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Đối chiếu khi chưa tick giao dịch",
+    "ThongBao": "Hãy tick chọn ít nhất một giao dịch cần đối chiếu.",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_QT_013"
+   }
+  ]
+ },
+ {
+  "Ma": "W21",
+  "Ten": "Kho (nguyên vật liệu, phiếu kho, tồn đầu kỳ)",
+  "UseCase": "UC22 (mới)",
+  "Luong": [
+   {
+    "Ma": "W21-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Thêm nguyên vật liệu có đơn vị chuyển đổi. Hệ thống báo \"Đã lưu nguyên vật liệu …\" 2. Cất tồn đầu kỳ. Hệ thống báo \"Đã cất tồn kho đầu kỳ: N nguyên vật liệu.\" 3. Trang /Kho hiện tồn đúng.",
+    "ThongBao": "Đã lưu nguyên vật liệu …",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W21-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống ĐVT chính",
+    "ThongBao": "Đơn vị tính là bắt buộc.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_KHO_002"
+   },
+   {
+    "Ma": "W21-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Đơn vị chuyển đổi trùng ĐVT chính",
+    "ThongBao": "Đơn vị chuyển đổi … trùng ĐVT chính.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_KHO_003"
+   },
+   {
+    "Ma": "W21-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Xuất vượt tồn",
+    "ThongBao": "Không đủ nguyên liệu để xuất. Kiểm tra tồn kho hiện tại.",
+    "HanhDong": "Không lưu phiếu",
+    "TestCase": "TC_KHO_014"
+   },
+   {
+    "Ma": "W21-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa kho đã có chứng từ",
+    "ThongBao": "Kho … đã phát sinh chứng từ nhập/xuất, không xóa được. Có thể chọn Ngừng theo dõi.",
+    "HanhDong": "Không xóa",
+    "TestCase": "TC_KHO_009"
+   }
+  ]
+ },
+ {
+  "Ma": "W22",
+  "Ten": "Mua hàng và trả nợ nhà cung cấp",
+  "UseCase": "UC23 (mới)",
+  "Luong": [
+   {
+    "Ma": "W22-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Lập phiếu nhập chưa thanh toán (ghi nợ), Cất. Kho tự có phiếu nhập kho; công nợ NCC tăng. 2. Trả nợ: gõ số trả, hệ thống tự chia vào phiếu cũ trước. Lập phiếu chi, Cất. Công nợ giảm đúng số.",
+    "ThongBao": "",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W22-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Ghi nợ nhưng không chọn NCC",
+    "ThongBao": "Phiếu chưa thanh toán (ghi nợ) cần chọn Nhà cung cấp.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_MH_004"
+   },
+   {
+    "Ma": "W22-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Phiếu không có dòng hàng",
+    "ThongBao": "Phiếu nhập cần ít nhất một dòng hàng.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_MH_005"
+   },
+   {
+    "Ma": "W22-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Ngày nhập ở tương lai",
+    "ThongBao": "Ngày nhập không được ở tương lai.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_MH_007"
+   },
+   {
+    "Ma": "W22-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Trả thừa",
+    "ThongBao": "Số trả vượt tổng số chưa trả …đ.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_MH_032"
+   },
+   {
+    "Ma": "W22-N5",
+    "Loai": "Nghịch",
+    "DieuKien": "Xóa phiếu đã trả nợ",
+    "ThongBao": "Phiếu … đã trả nợ …đ, không xóa được. Hãy xóa phiếu trả nợ trước.",
+    "HanhDong": "Không xóa",
+    "TestCase": "TC_MH_024"
+   }
+  ]
+ },
+ {
+  "Ma": "W23",
+  "Ten": "Báo cáo và hóa đơn",
+  "UseCase": "UC19, UC13",
+  "Luong": [
+   {
+    "Ma": "W23-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Mở Báo cáo doanh thu theo thời gian: tổng khớp tổng hóa đơn đã thanh toán. Xuất Excel đúng số liệu. 2. Hủy một hóa đơn với lý do hợp lệ. Hệ thống báo \"Đã hủy hóa đơn HD…. Hóa đơn không còn tính vào doanh thu và báo cáo.\"; doanh thu giảm đúng.",
+    "ThongBao": "Đã hủy hóa đơn HD…. Hóa đơn không còn tính vào doanh thu và báo cáo.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W23-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Xem hóa đơn quá 366 ngày",
+    "ThongBao": "Chỉ xem tối đa 366 ngày mỗi lần để trang không quá nặng.",
+    "HanhDong": "Không tải lưới",
+    "TestCase": "TC_BC_015"
+   },
+   {
+    "Ma": "W23-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Lý do hủy dưới 5 ký tự",
+    "ThongBao": "Vui lòng nhập lý do hủy (ít nhất 5 ký tự).",
+    "HanhDong": "Không hủy",
+    "TestCase": "TC_BC_016"
+   },
+   {
+    "Ma": "W23-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy hóa đơn chưa thanh toán xong",
+    "ThongBao": "Hóa đơn HD… chưa thanh toán xong. Hãy xử lý ở màn hình Thu ngân.",
+    "HanhDong": "Không hủy",
+    "TestCase": "TC_BC_018"
+   },
+   {
+    "Ma": "W23-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Hủy lại hóa đơn đã hủy",
+    "ThongBao": "Hóa đơn HD… đã được hủy trước đó.",
+    "HanhDong": "Không đổi",
+    "TestCase": "TC_BC_019"
+   }
+  ]
+ },
+ {
+  "Ma": "W24",
+  "Ten": "Website khách và thiết lập hệ thống",
+  "UseCase": "UC20, UC21",
+  "Luong": [
+   {
+    "Ma": "W24-T",
+    "Loai": "Thuận",
+    "DieuKien": "1. Lưu thông tin chung. Hệ thống báo \"Đã lưu thông tin chung.\" 2. Lưu chân trang website. Hệ thống báo \"Đã lưu chân trang website.\"; trang khách hiện thông tin mới. 3. Chức năng nhân viên › Phục vụ: đặt 10 phút. Hệ thống báo \"Đã lưu: món đã gửi Bếp/Bar chỉ đượ…",
+    "ThongBao": "Đã lưu thông tin chung.",
+    "HanhDong": "",
+    "TestCase": ""
+   },
+   {
+    "Ma": "W24-N1",
+    "Loai": "Nghịch",
+    "DieuKien": "Bỏ trống tên nhà hàng",
+    "ThongBao": "Tên nhà hàng là bắt buộc.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_HT_002"
+   },
+   {
+    "Ma": "W24-N2",
+    "Loai": "Nghịch",
+    "DieuKien": "Cổng SMTP ngoài 1–65535",
+    "ThongBao": "Cổng phải từ 1 đến 65535 (Gmail: 587).",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_HT_005"
+   },
+   {
+    "Ma": "W24-N3",
+    "Loai": "Nghịch",
+    "DieuKien": "Số phút hủy món ngoài 1–120",
+    "ThongBao": "Thời gian cho phép hủy món phải là số nguyên từ 1 đến 120 phút.",
+    "HanhDong": "Không hiện hộp xác nhận, không lưu",
+    "TestCase": "TC_HT_019"
+   },
+   {
+    "Ma": "W24-N4",
+    "Loai": "Nghịch",
+    "DieuKien": "Lời mở đầu website thiếu tiêu đề",
+    "ThongBao": "Tiêu đề lời mở đầu là bắt buộc.",
+    "HanhDong": "Không lưu",
+    "TestCase": "TC_HT_024"
+   }
+  ]
+ }
+]

@@ -1,5 +1,13 @@
 [
   {
+    "Match": "DangNhapTests.DN_12_",
+    "FileName": "TC",
+    "Part": "Đăng nhập",
+    "Steps": "Lấy tài khoản Ngừng làm việc từ bảng NhanViens (SQL Server), đăng nhập bằng tài khoản đó.",
+    "Expected": "Thông báo 'Tên đăng nhập hoặc mật khẩu không đúng.'; ở lại trang đăng nhập. Database chưa có tài khoản Ngừng làm việc thì ca được bỏ qua.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
     "Match": "DangNhapTests.DN_11_",
     "FileName": "TC",
     "Part": "Đăng nhập",
@@ -54,5 +62,13 @@
     "Steps": "Phục vụ tạo order mới, chọn món, chọn bàn, bấm Cất và gửi bếp, bấm Hủy bỏ ở hộp xác nhận.",
     "Expected": "Hộp xác nhận đóng, order KHÔNG được lưu (đường dẫn không có donId).",
     "Precondition": "Còn ít nhất 1 bàn trống và 1 món đang bán."
+  },
+  {
+    "Match": "SqlServerTests.SQL_",
+    "FileName": "SQL",
+    "Part": "Dữ liệu SQL Server",
+    "Steps": "Kết nối SQL Server (database Enkanomiya_KiemThu), truy vấn dữ liệu nền: nhân viên, vai trò, món, bàn.",
+    "Expected": "Kết nối được; 6 tài khoản demo có thật, đang làm việc, đúng vai trò; còn món bán được và bàn trống.",
+    "Precondition": "SQL Server đang chạy; đã chạy ChayWebKiemThu.ps1 ít nhất 1 lần để tạo database."
   }
 ]

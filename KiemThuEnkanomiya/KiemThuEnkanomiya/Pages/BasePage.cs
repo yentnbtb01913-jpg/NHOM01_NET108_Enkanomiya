@@ -61,6 +61,47 @@ public abstract class BasePage
         return driver.Title.Trim();
     }
 
+    /// <summary>
+    /// Thông báo hiện ở góc phải trên sau thao tác (toast). Máy chủ đặt câu thông báo vào thẻ ẩn
+    /// [data-thong-bao-tu-may-chu], JS của web đọc rồi hiện thành hộp .enka-tb (giữ câu gốc ở data-noi-dung, tự ẩn sau ~5 giây).
+    /// Hàm đọc cả hai nơi, chờ tối đa 1,5 giây. Không có thông báo thì trả về "".
+    /// </summary>
+    public string ThongBaoMayChu() => DocThongBaoCho(new HashSet<IWebElement>());
+
+    /// <summary>
+    /// Thông báo xuất hiện SAU một thao tác trên cùng trang: toast của bước trước (vẫn còn hiện ~5 giây) không bị tính.
+    /// Dùng khi thao tác không tải lại trang (VD bấm Hủy bỏ trong hộp xác nhận).
+    /// </summary>
+    public string ThongBaoSau(Action thaoTac)
+    {
+        var cu = driver.FindElements(TheThongBao).ToHashSet();   // WebElement so sánh theo mã phần tử của trình duyệt
+        thaoTac();
+        return DocThongBaoCho(cu);
+    }
+
+    private static readonly By TheThongBao = By.CssSelector("[data-thong-bao-tu-may-chu], .enka-tb[data-noi-dung], .login-error li, .validation-summary-errors li");
+
+    private string DocThongBaoCho(HashSet<IWebElement> boQua)
+    {
+        TieuDeTrang();   // chờ trang tải xong
+        // Explicit Wait ngắn (1,5 giây, đọc lại mỗi 150 ms): trang không có thông báo thì trả "" chứ không báo lỗi.
+        var cho = new WebDriverWait(driver, TimeSpan.FromSeconds(1.5)) { PollingInterval = TimeSpan.FromMilliseconds(150) };
+        cho.IgnoreExceptionTypes(typeof(StaleElementReferenceException));   // JS vừa đổi thẻ ẩn thành toast: đọc lại
+        try { return cho.Until(d => { var ds = DocThongBao(d, boQua); return ds.Count > 0 ? string.Join(" | ", ds) : null; })!; }
+        catch (WebDriverTimeoutException) { return ""; }
+    }
+
+    private static List<string> DocThongBao(IWebDriver d, HashSet<IWebElement> boQua) =>
+        d.FindElements(TheThongBao)
+            .Where(e => !boQua.Contains(e))
+            .Select(e => e.GetDomAttribute("data-thong-bao-tu-may-chu")      // thẻ ẩn do máy chủ đặt
+                      ?? e.GetDomAttribute("data-noi-dung")                  // toast do thong-bao.js tạo
+                      ?? e.Text)                                             // lỗi server hiện trên form (VD trang đăng nhập)
+            .Select(x => (x ?? "").Trim())
+            .Where(x => x.Length > 0)
+            .Distinct()
+            .ToList();
+
     /// <summary>Xóa cookie đăng nhập: dùng khi một ca cần đổi tài khoản (vd phục vụ rồi bếp).</summary>
     public void XoaPhienDangNhap() => driver.Manage().Cookies.DeleteAllCookies();
 

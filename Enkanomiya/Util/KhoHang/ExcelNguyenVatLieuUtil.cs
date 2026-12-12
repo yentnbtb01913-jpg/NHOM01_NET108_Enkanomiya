@@ -21,7 +21,7 @@ public static class ExcelNguyenVatLieuUtil
         new("TINHCHAT", "Tính chất", false, 22, false, "Tính chất|Chọn trong danh sách: Nguyên vật liệu, Đồ uống đóng chai, Mặt hàng khác. Bỏ trống = Nguyên vật liệu.", ["tinh chat"]),
         new("NHOM", "Nhóm NVL", false, 20, false, "Nhóm NVL|Chọn nhóm có sẵn (Danh mục › Nhóm nguyên vật liệu). Gõ tên nhóm mới thì hệ thống tự tạo nhóm khi nhập.", ["nhom nvl", "nhom nguyen vat lieu", "nhom"]),
         new("DVT", "Đơn vị tính", true, 16, false, "Đơn vị tính (*)|Đơn vị NHỎ NHẤT dùng khi định lượng, VD Gram. Chọn trong danh sách hoặc gõ đơn vị mới.", ["don vi tinh", "dvt", "don vi tinh chinh", "dvt chinh", "don vi"]),
-        new("KHO", "Kho ngầm định", false, 20, false, "Kho ngầm định|Kho tự được chọn khi nhập hàng, xuất kho nguyên vật liệu này. Chọn trong Danh mục › Kho.", ["kho ngam dinh", "kho"]),
+        new("KHO", "Kho ngầm định", false, 20, false, "Kho ngầm định|Kho tự được chọn khi nhập hàng, xuất kho nguyên vật liệu này. Chọn trong Thiết lập hệ thống › Kho.", ["kho ngam dinh", "kho"]),
         new("NCC", "Mã NCC", false, 22, false, "Mã NCC|Mã nhà cung cấp thường mua (Danh mục › Nhà cung cấp). Nhiều nhà cung cấp: ghi các mã cách nhau dấu phẩy, VD NCC000001, NCC000002.", ["ma ncc", "ma nha cung cap", "nha cung cap", "ncc"]),
         new("GHICHU", "Ghi chú", false, 30, false, "Ghi chú|Tối đa 500 ký tự.", ["ghi chu", "mo ta"]),
         new("NGUNG", "Ngừng theo dõi", false, 15, false, "Ngừng theo dõi|Chọn Có nếu không còn dùng nguyên vật liệu này. Bỏ trống = Không.", ["ngung theo doi"]),
@@ -117,7 +117,7 @@ public static class ExcelNguyenVatLieuUtil
         t.RangBuocDanhSach(Vung("TINHCHAT"), "DS_TinhChat", "Vui lòng chọn Tính chất trong danh sách.", GoiY("TINHCHAT"));
         t.RangBuocDanhSach(Vung("NHOM"), "DS_Nhom", "Nhóm này chưa có. Bấm Yes để vẫn dùng – hệ thống sẽ tạo nhóm mới khi nhập.", GoiY("NHOM"), chan: false);
         t.RangBuocDanhSach(Vung("DVT"), "DS_DonVi", "Đơn vị chưa có trong danh sách. Bấm Yes để vẫn dùng đơn vị mới.", GoiY("DVT"), chan: false);
-        t.RangBuocDanhSach(Vung("KHO"), "DS_Kho", "Vui lòng chọn kho trong danh sách (Danh mục › Kho).", GoiY("KHO"));
+        t.RangBuocDanhSach(Vung("KHO"), "DS_Kho", "Vui lòng chọn kho trong danh sách (Thiết lập hệ thống › Kho).", GoiY("KHO"));
         t.RangBuocDanhSach(Vung("NCC"), "DS_NCC", "Mã nhà cung cấp chưa có trong danh sách. Nhiều mã thì ghi cách nhau dấu phẩy rồi bấm Yes.", GoiY("NCC"), chan: false);
         t.RangBuocDoDai(Vung("GHICHU"), 500, "Ghi chú tối đa 500 ký tự.", GoiY("GHICHU"));
         t.RangBuocDanhSach(Vung("NGUNG"), "\"Có,Không\"", "Chỉ chọn Có hoặc Không.", GoiY("NGUNG"));
@@ -305,7 +305,7 @@ public static class ExcelNguyenVatLieuUtil
             if (dvt.Length > 30) loi.Add("Đơn vị tính tối đa 30 ký tự.");
             var kho = Gia("KHO");
             if (kho.Length > 0 && !khos.Any(k => string.Equals(k.Ma, kho, StringComparison.OrdinalIgnoreCase) || string.Equals(k.Ten.Trim(), kho, StringComparison.OrdinalIgnoreCase)))
-                loi.Add($"Kho \"{kho}\" chưa có trong Danh mục › Kho.");
+                loi.Add($"Kho \"{kho}\" chưa có trong Thiết lập hệ thống › Kho.");
             var ngung = Gia("NGUNG");
             if (ngung.Length > 0 && DocCoKhong(ngung) == null) loi.Add("Ngừng theo dõi chỉ nhận Có hoặc Không.");
             if (Gia("GHICHU").Length > 500) loi.Add("Ghi chú tối đa 500 ký tự.");

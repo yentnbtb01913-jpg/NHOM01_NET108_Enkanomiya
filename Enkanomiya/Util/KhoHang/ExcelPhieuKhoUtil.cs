@@ -19,7 +19,7 @@ public static class ExcelPhieuKhoUtil
 
     public static IReadOnlyList<Cot> CacCot(bool chuyenKho) => chuyenKho
         ? [CotMa, CotTen,
-            new("KHO", "Xuất tại kho", true, 20, "Xuất tại kho (*)|Chọn kho xuất trong danh sách (Danh mục › Kho).", ["xuat tai kho", "kho xuat"]),
+            new("KHO", "Xuất tại kho", true, 20, "Xuất tại kho (*)|Chọn kho xuất trong danh sách (Thiết lập hệ thống › Kho).", ["xuat tai kho", "kho xuat"]),
             new("KHONHAP", "Nhập tại kho", true, 20, "Nhập tại kho (*)|Chọn kho nhập, khác kho xuất.", ["nhap tai kho", "kho nhap"]),
             CotDvt, CotSl,
             new("HSD", "Hạn sử dụng", false, 14, "Hạn sử dụng|Ngày dạng dd/mm/yyyy, có thể bỏ trống.", ["han su dung", "hsd"]),
@@ -64,8 +64,8 @@ public static class ExcelPhieuKhoUtil
         string GoiY(string ma) => cot.First(x => x.Ma == ma).GoiY;
         t.RangBuocDanhSach(Vung("MA"), "DS_Ma", "Mã NVL chưa có trong danh mục. Bấm Yes để vẫn giữ (hệ thống sẽ báo khi nhập).", GoiY("MA"), chan: false);
         t.GoiYO(Vung("TEN"), GoiY("TEN"));
-        t.RangBuocDanhSach(Vung("KHO"), "DS_Kho", "Vui lòng chọn kho trong danh sách (Danh mục › Kho).", GoiY("KHO"));
-        if (chuyenKho) t.RangBuocDanhSach(Vung("KHONHAP"), "DS_Kho", "Vui lòng chọn kho trong danh sách (Danh mục › Kho).", GoiY("KHONHAP"));
+        t.RangBuocDanhSach(Vung("KHO"), "DS_Kho", "Vui lòng chọn kho trong danh sách (Thiết lập hệ thống › Kho).", GoiY("KHO"));
+        if (chuyenKho) t.RangBuocDanhSach(Vung("KHONHAP"), "DS_Kho", "Vui lòng chọn kho trong danh sách (Thiết lập hệ thống › Kho).", GoiY("KHONHAP"));
         t.RangBuocDanhSach(Vung("DVT"), "DS_DonVi", "Đơn vị chưa có trong danh sách. Bấm Yes để vẫn dùng.", GoiY("DVT"), chan: false);
         t.RangBuocSo(Vung("SL"), 0.000001, null, false, "Số lượng phải là số lớn hơn 0.", GoiY("SL"));
         if (chuyenKho) t.RangBuocNgay(Vung("HSD"), "Hạn sử dụng phải là ngày (dd/mm/yyyy).", GoiY("HSD"));

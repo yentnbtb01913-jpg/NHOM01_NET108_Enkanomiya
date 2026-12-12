@@ -204,8 +204,14 @@
                                     <ul>
                                         <li><a asp-controller="QuanLy" asp-action="ThucDon">Thực đơn</a></li>
                                         <li><a class="@(tenController == "NhomMon" ? "dang-xem" : "")" asp-controller="NhomMon" asp-action="Index">Nhóm món</a></li>
+                                        @* Yên chốt 11/12: bỏ nhóm "Khai báo kho" – NVL, Nhóm NVL, Đơn vị tính về nhóm Thực đơn (dùng cho định lượng món); danh sách Kho chỉ còn ở Thiết lập hệ thống › Kho. *@
+                                        <li><a asp-controller="NguyenVatLieu" asp-action="Index">Nguyên vật liệu</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="NhomNguyenVatLieu">Nhóm NVL</a></li>
+                                        <li><a asp-controller="DanhMucKho" asp-action="DonViTinh">Đơn vị tính</a></li>
                                     </ul>
                                 </section>
+                            </div>
+                            <div class="enka-cot-danh-muc">
                                 <section class="enka-nhom-danh-muc">
                                     <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("users") KH, NCC, Nhân viên</h3>
                                     <ul>
@@ -216,18 +222,6 @@
                                         <li><a asp-controller="DanhMucKho" asp-action="NhomKhachHang">Nhóm khách hàng</a></li>
                                         <li><a asp-controller="NhaCungCap" asp-action="Index">Nhà cung cấp</a></li>
                                         <li><a asp-controller="DanhMucKho" asp-action="NhomNhaCungCap">Nhóm nhà cung cấp</a></li>
-                                    </ul>
-                                </section>
-                            </div>
-                            <div class="enka-cot-danh-muc">
-                                <section class="enka-nhom-danh-muc">
-                                    @* Yên chốt 06/12: tên nhóm "Khai báo kho" để người mới biết đây là chỗ khai báo dữ liệu kho. *@
-                                    <h3>@QuanLyNhaHangMVC.Util.BieuTuongUtil.Ve("boxes") Khai báo kho</h3>
-                                    <ul>
-                                        <li><a asp-controller="NguyenVatLieu" asp-action="Index">Nguyên vật liệu</a></li>
-                                        <li><a asp-controller="DanhMucKho" asp-action="NhomNguyenVatLieu">Nhóm NVL</a></li>
-                                        <li><a asp-controller="DanhMucKho" asp-action="Kho">Kho</a></li>
-                                        <li><a asp-controller="DanhMucKho" asp-action="DonViTinh">Đơn vị tính</a></li>
                                     </ul>
                                 </section>
                             </div>

@@ -81,9 +81,16 @@ public abstract class BasePage
 
     private static readonly By TheThongBao = By.CssSelector("[data-thong-bao-tu-may-chu], .enka-tb[data-noi-dung], .login-error li, .validation-summary-errors li");
 
+    /// <summary>
+    /// Chờ HTML của trang đã đọc xong (readyState interactive hoặc complete), KHÔNG chờ ảnh / âm thanh tải xong.
+    /// Thông báo (toast) chỉ hiện khoảng 5 giây ngay khi HTML xong; trang nặng có thể "complete" sau khi toast đã ẩn.
+    /// </summary>
+    protected void ChoHtmlSanSang() =>
+        wait.Until(d => ((IJavaScriptExecutor)d).ExecuteScript("return document.readyState")?.ToString() is "interactive" or "complete");
+
     private string DocThongBaoCho(HashSet<IWebElement> boQua)
     {
-        TieuDeTrang();   // chờ trang tải xong
+        ChoHtmlSanSang();   // đọc thông báo ngay khi HTML xong, không chờ cả trang
         // Explicit Wait ngắn (1,5 giây, đọc lại mỗi 150 ms): trang không có thông báo thì trả "" chứ không báo lỗi.
         var cho = new WebDriverWait(driver, TimeSpan.FromSeconds(1.5)) { PollingInterval = TimeSpan.FromMilliseconds(150) };
         cho.IgnoreExceptionTypes(typeof(StaleElementReferenceException));   // JS vừa đổi thẻ ẩn thành toast: đọc lại
@@ -101,6 +108,44 @@ public abstract class BasePage
             .Where(x => x.Length > 0)
             .Distinct()
             .ToList();
+
+    // ===================== Hộp xác nhận nghiệp vụ (#hop-xac-nhan-nghiep-vu) =====================
+    // Mọi form có data-confirm đều hỏi lại qua hộp này trước khi gửi lên máy chủ.
+
+    private static readonly By HopXacNhanMo    = By.CssSelector("#hop-xac-nhan-nghiep-vu:not([hidden])");
+    private static readonly By CauHoiXacNhan   = By.CssSelector("#hop-xac-nhan-nghiep-vu .enka-than-modal p");
+    private static readonly By NutDongYXacNhan = By.CssSelector("#hop-xac-nhan-nghiep-vu [data-dong-y]");
+
+    /// <summary>Bấm nút rồi chờ hộp xác nhận hiện ra; trả về câu hỏi trong hộp.</summary>
+    protected string BamVaDocXacNhan(By nut)
+    {
+        ClickChoDenKhi(nut, d => d.FindElement(HopXacNhanMo).Displayed);
+        return DocChu(CauHoiXacNhan);
+    }
+
+    /// <summary>Câu hỏi của hộp xác nhận nếu hộp đang mở; null nếu không có hộp nào.</summary>
+    protected string? CauHoiXacNhanNeuCo() =>
+        driver.FindElements(HopXacNhanMo).Any(e => e.Displayed) ? DocChu(CauHoiXacNhan) : null;
+
+    /// <summary>Bấm Đồng ý trong hộp xác nhận và chờ máy chủ xử lý xong (trang được tải lại).</summary>
+    public void DongYVaChoTaiTrang()
+    {
+        var trangCu = driver.FindElement(By.TagName("html"));
+        TimCoTheClick(NutDongYXacNhan).Click();
+        wait.Until(_ => DaBiThay(trangCu));
+        ChoHtmlSanSang();   // trang mới đã có HTML (thông báo của máy chủ nằm sẵn trong HTML)
+    }
+
+    /// <summary>Phần tử cũ không còn trên trang (trang đã tải lại / chuyển trang).</summary>
+    protected static bool DaBiThay(IWebElement e)
+    {
+        try { _ = e.TagName; return false; }
+        catch (StaleElementReferenceException) { return true; }
+    }
+
+    /// <summary>Gán giá trị bằng JavaScript cho ô ngày / giờ (gõ phím vào input date phụ thuộc ngôn ngữ của Windows).</summary>
+    protected void GanGiaTri(By by, string giaTri) =>
+        ((IJavaScriptExecutor)driver).ExecuteScript(JsGanGiaTriKieuReact, Tim(by), giaTri);
 
     /// <summary>Xóa cookie đăng nhập: dùng khi một ca cần đổi tài khoản (vd phục vụ rồi bếp).</summary>
     public void XoaPhienDangNhap() => driver.Manage().Cookies.DeleteAllCookies();

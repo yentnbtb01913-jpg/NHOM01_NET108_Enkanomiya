@@ -19,7 +19,15 @@ public sealed record SoSanhKetQua(
     public bool ThongBaoKhop => ChuanHoa(MongDoiThongBao) == ChuanHoa(ThucTeThongBao);
     public bool HanhDongKhop => ChuanHoa(MongDoiHanhDong) == ChuanHoa(ThucTeHanhDong);
     public bool Khop => ThongBaoKhop && HanhDongKhop;
-    private static string ChuanHoa(string s) => string.Join(' ', (s ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    /// <summary>
+    /// Chuẩn hóa trước khi so: bỏ khoảng trắng thừa và dấu phân cách hàng nghìn
+    /// ("150.000đ" = "150,000đ" = "150000đ", vì máy chủ định dạng số theo ngôn ngữ của Windows).
+    /// </summary>
+    public static string ChuanHoa(string? s)
+    {
+        var gon = string.Join(' ', (s ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return System.Text.RegularExpressions.Regex.Replace(gon, @"(?<=\d)[.,](?=\d{3}(?!\d))", "");
+    }
 }
 
 /// <summary>Một dòng kết quả của ca, ghi sau khi NUnit chạy xong ca đó.</summary>

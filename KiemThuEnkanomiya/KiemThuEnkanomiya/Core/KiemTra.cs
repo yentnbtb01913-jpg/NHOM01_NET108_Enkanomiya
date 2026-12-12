@@ -27,10 +27,8 @@ public static class KiemTra
         });
     }
 
-    // So sánh bỏ qua khoảng trắng thừa (chữ trên giao diện hay xuống dòng / thừa dấu cách).
-    private static bool SoChuoi(string? a, string? b) =>
-        string.Join(' ', (a ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) ==
-        string.Join(' ', (b ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    // So sánh bỏ qua khoảng trắng thừa và dấu phân cách hàng nghìn (dùng chung quy tắc với báo cáo).
+    private static bool SoChuoi(string? a, string? b) => SoSanhKetQua.ChuanHoa(a) == SoSanhKetQua.ChuanHoa(b);
 }
 
 /// <summary>Câu mô tả hành động thống nhất, để mong đợi và thực tế so được với nhau.</summary>

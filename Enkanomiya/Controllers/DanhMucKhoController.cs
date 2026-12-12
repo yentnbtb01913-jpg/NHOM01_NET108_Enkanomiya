@@ -9,7 +9,8 @@ using QuanLyNhaHangMVC.Util;
 
 namespace QuanLyNhaHangMVC.Controllers;
 
-// Danh mục đơn giản dùng chung một màn hình: Kho, Nhóm nguyên vật liệu, Đơn vị tính, Nhóm khách hàng, Nhóm nhà cung cấp.
+// Danh mục đơn giản dùng chung một màn hình: Nhóm nguyên vật liệu, Đơn vị tính, Nhóm khách hàng, Nhóm nhà cung cấp.
+// Kho (11/12): danh sách kho chỉ còn ở Thiết lập hệ thống › Kho; Lưu/Xóa kho vẫn dùng controller này rồi quay về thẻ Kho.
 [Authorize(Roles = "QuanLy")]
 public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
 {
@@ -17,11 +18,11 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
         string CotDem = "Số nguyên vật liệu", string DoiTuongDem = "nguyên vật liệu", string NhomMenu = "Nguyên vật liệu");
     public sealed record DongDanhMuc(int Id, string Ma, string Ten, string? GhiChu, bool NgungTheoDoi, int SoNguyenVatLieu, bool MacDinh = false);
 
-    // Lưới kho còn hiện ở Thiết lập hệ thống › Kho: veTrang = "thiet-lap" thì lưu/xóa xong quay về thẻ đó.
+    // Lưới kho nằm ở Thiết lập hệ thống › Kho: lưu/xóa kho xong luôn quay về thẻ đó.
     public const string VeThietLap = "thiet-lap";
     private IActionResult VeLai(CauHinhDanhMuc ch, string? veTrang, int? chon = null)
     {
-        if (veTrang == VeThietLap && ch.Loai == "kho")
+        if (ch.Loai == "kho")
             return RedirectToAction("Index", "ThietLapHeThong", chon is int c ? (object)new { tab = "kho", chon = c } : new { tab = "kho" });
         return chon is int c2 ? RedirectToAction(ch.Action, new { chon = c2 }) : RedirectToAction(ch.Action);
     }
@@ -45,7 +46,9 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
     // Mã nhóm Khách VIP: cố định để Thu ngân nhận biết khách VIP.
     public const string MaNhomVip = "VIP";
 
-    [HttpGet] public Task<IActionResult> Kho() => Trang("kho");
+    // Đường dẫn cũ Danh mục › Kho: chuyển sang Thiết lập hệ thống › Kho (giữ ?chon).
+    [HttpGet] public IActionResult Kho(int? chon) =>
+        RedirectToAction("Index", "ThietLapHeThong", chon is int c ? (object)new { tab = "kho", chon = c } : new { tab = "kho" });
     [HttpGet] public Task<IActionResult> NhomNguyenVatLieu() => Trang("nhom");
     [HttpGet] public Task<IActionResult> DonViTinh() => Trang("don-vi");
     [HttpGet] public Task<IActionResult> NhomKhachHang() => Trang("nhom-kh");
@@ -159,7 +162,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Luu(string loai, int id, string? ma, string? ten, string? ghiChu, bool ngungTheoDoi, bool luuVaThem, string? veTrang)
+    public async Task<IActionResult> Luu(string loai, int id, string? ma, string? ten, string? ghiChu, bool ngungTheoDoi, bool luuVaThem, string? veTrang, bool macDinh = false)
     {
         if (!CacLoai.TryGetValue(loai ?? "", out var ch)) return NotFound();
         ma = KiemTraUtil.ChuanHoa(ma, 20).ToUpperInvariant();
@@ -169,10 +172,11 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
         if (loi != null)
         {
             this.BaoLoi(loi);
-            TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi });
+            TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi, macDinh });
             return VeLai(ch, veTrang);
         }
         int idLuu;
+        var datMacDinh = false;
         switch (loai)
         {
             case "kho":
@@ -182,10 +186,26 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 if (ngungTheoDoi && !k.NgungTheoDoi && !await db.Khos.AnyAsync(x => x.Id != id && !x.NgungTheoDoi))
                 { this.BaoLoi("Phải còn ít nhất một kho đang theo dõi."); return VeLai(ch, veTrang); }
                 if (ngungTheoDoi && id != 0 && await KhoUtil.LayKhoMacDinhAsync(db) == id)
-                { this.BaoLoi($"Kho {k.Ten} đang là kho mặc định. Chọn kho mặc định khác ở Thiết lập hệ thống › Kho rồi mới ngừng theo dõi."); return VeLai(ch, veTrang); }
+                { this.BaoLoi($"Kho {k.Ten} đang là kho mặc định. Hãy đặt kho khác làm kho mặc định trước (chọn kho, bấm Đặt làm kho mặc định) rồi mới ngừng theo dõi."); return VeLai(ch, veTrang); }
+                if (macDinh && ngungTheoDoi)
+                {
+                    this.BaoLoi("Kho mặc định không được Ngừng theo dõi. Bỏ một trong hai ô tick.");
+                    TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi, macDinh });
+                    return VeLai(ch, veTrang);
+                }
                 k.Ma = ma; k.Ten = ten; k.GhiChu = ghiChu.Length == 0 ? null : ghiChu; k.NgungTheoDoi = ngungTheoDoi;
                 if (id == 0) db.Khos.Add(k);
-                await db.SaveChangesAsync(); idLuu = k.Id; break;
+                await db.SaveChangesAsync(); idLuu = k.Id;
+                // Tick "Kho mặc định" trong popup: đặt kho vừa lưu làm kho mặc định (kho cũ tự bỏ).
+                var khoCuId = await KhoUtil.LayKhoMacDinhAsync(db);
+                if (macDinh && khoCuId != k.Id)
+                {
+                    await QuanLyNhaHangMVC.Util.HeThong.ThietLapUtil.GhiAsync(db, new Dictionary<string, string> { [KhoUtil.KhoaKhoMacDinh] = k.Id.ToString() }, NhanVienId);
+                    var tenCu = khoCuId is int kc ? await db.Khos.AsNoTracking().Where(x => x.Id == kc).Select(x => x.Ma + " - " + x.Ten).FirstOrDefaultAsync() : null;
+                    KhoUtil.GhiNhatKy(db, NhanVienId, "ThietLap", KiemTraUtil.ChuanHoa($"Sửa thiết lập Kho: Kho mặc định: {tenCu ?? "(chưa có)"} → {k.Ma} - {k.Ten}", 300));
+                    datMacDinh = true;
+                }
+                break;
             }
             case "nhom":
             case "nhom-kh":
@@ -196,7 +216,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 if (loai == "nhom-kh" && id != 0 && string.Equals(n.Ma, MaNhomVip, StringComparison.OrdinalIgnoreCase) && !string.Equals(ma, MaNhomVip, StringComparison.OrdinalIgnoreCase))
                 {
                     this.BaoLoi("Không đổi được mã nhóm VIP: Thu ngân dựa vào mã này để nhận biết khách VIP.");
-                    TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi });
+                    TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi, macDinh });
                     return VeLai(ch, veTrang);
                 }
                 n.Ma = ma; n.Ten = ten; n.GhiChu = ghiChu.Length == 0 ? null : ghiChu; n.NgungTheoDoi = ngungTheoDoi;
@@ -214,7 +234,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 {
                     // Nguyên vật liệu đồng bộ từ Thực đơn lấy đơn vị của món: đổi tên tại đây sẽ bị món ghi đè lại.
                     this.BaoLoi($"Đơn vị {tenCu} đang là đơn vị của món đồng bộ từ Thực đơn (đồ uống đóng chai, mặt hàng khác). Đổi đơn vị tại Thực đơn.");
-                    TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi });
+                    TempData["MoLaiDanhMuc"] = JsonSerializer.Serialize(new { id, ma, ten, ghiChu, ngungTheoDoi, macDinh });
                     return VeLai(ch, veTrang);
                 }
                 d.Ten = ten; d.GhiChu = ghiChu.Length == 0 ? null : ghiChu; d.NgungTheoDoi = ngungTheoDoi;
@@ -231,7 +251,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
         }
         KhoUtil.GhiNhatKy(db, NhanVienId, ch.NhomMenu == "Nguyên vật liệu" ? "DanhMucKho" : "DanhMucDoiTac", (id == 0 ? "Thêm " : "Sửa ") + ch.DonVi + " " + (ch.CoMa ? ma + " - " : "") + ten);
         await db.SaveChangesAsync();
-        this.ThanhCong($"Đã lưu {ch.DonVi} {ten}.");
+        this.ThanhCong(datMacDinh ? $"Đã lưu {ch.DonVi} {ten} và đặt làm kho mặc định." : $"Đã lưu {ch.DonVi} {ten}.");
         if (luuVaThem) TempData["MoLaiThemDanhMuc"] = true;
         return VeLai(ch, veTrang, idLuu);
     }
@@ -248,7 +268,7 @@ public class DanhMucKhoController(NhaHangDbContext db) : CoSoController
                 var k = await db.Khos.FindAsync(id);
                 if (k == null) return NotFound();
                 if (await KhoUtil.LayKhoMacDinhAsync(db) == id)
-                { this.BaoLoi($"Kho {k.Ten} đang là kho mặc định, không xóa được. Chọn kho mặc định khác ở Thiết lập hệ thống › Kho trước."); return VeLai(ch, veTrang); }
+                { this.BaoLoi($"Kho {k.Ten} đang là kho mặc định, không xóa được. Hãy đặt kho khác làm kho mặc định trước (chọn kho, bấm Đặt làm kho mặc định)."); return VeLai(ch, veTrang); }
                 if (await db.NguyenVatLieux.AnyAsync(x => x.KhoNgamDinhId == id))
                 { this.BaoLoi($"Kho {k.Ten} đang là kho ngầm định của nguyên vật liệu, không xóa được. Có thể chọn Ngừng theo dõi."); return VeLai(ch, veTrang); }
                 if (!await db.Khos.AnyAsync(x => x.Id != id))

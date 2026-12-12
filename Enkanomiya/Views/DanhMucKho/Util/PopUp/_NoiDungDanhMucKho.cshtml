@@ -19,6 +19,13 @@
             <div class="nvl-o"><textarea id="dmk-ghi-chu" name="ghiChu" maxlength="255" rows="3"></textarea></div>
             <span class="nvl-nhan"></span>
             <div class="nvl-o"><label class="nvl-chon"><input type="checkbox" name="ngungTheoDoi" value="true" /> Ngừng theo dõi</label><input type="hidden" name="ngungTheoDoi" value="false" /></div>
+            @if (ch.Loai == "kho")
+            {
+                @* Tick để đặt kho này làm kho mặc định khi Cất. Kho đang mặc định thì ô bị khóa (muốn đổi: sửa kho khác và tick ô này). *@
+                <span class="nvl-nhan"></span>
+                <div class="nvl-o"><label class="nvl-chon"><input type="checkbox" name="macDinh" value="true" data-dmk-o-mac-dinh /> Kho mặc định</label><input type="hidden" name="macDinh" value="false" />
+                    <span class="enka-goi-y" tabindex="0" data-goi-y="Phiếu nhập kho, xuất kho, nhập hàng mới tự điền kho mặc định. Chỉ có một kho mặc định: tick ở kho này thì kho cũ tự bỏ.">?</span></div>
+            }
         </div>
     </div>
     <div class="enka-popup-chan nvl-chan">

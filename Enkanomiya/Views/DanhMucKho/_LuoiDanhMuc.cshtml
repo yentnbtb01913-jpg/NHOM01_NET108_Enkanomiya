@@ -3,7 +3,7 @@
 @using QuanLyNhaHangMVC.Util
 @using QuanLyNhaHangMVC.Util.PopUp
 @* Lưới danh mục (thanh nghiệp vụ, lọc theo cột, phân trang) + popup Thêm/Sửa + form Xóa.
-   Dùng ở Danh mục › Kho/Nhóm NVL/... và Thiết lập hệ thống › Kho (ViewBag.VeTrang = "thiet-lap": lưu/xóa xong quay về thẻ Kho). *@
+   Dùng ở Danh mục › Nhóm NVL/Đơn vị tính/... và Thiết lập hệ thống › Kho (lưới kho có thêm nút Đặt làm kho mặc định). *@
 @{
     var ch = (QuanLyNhaHangMVC.Controllers.DanhMucKhoController.CauHinhDanhMuc)ViewBag.CauHinh;
     var laKho = ch.Loai == "kho";
@@ -15,6 +15,7 @@
                 <button class="enka-nut-chinh" type="button" data-dmk-them>@BieuTuongUtil.Ve("plus") Thêm</button>
                 <button type="button" data-dmk-sua disabled>@BieuTuongUtil.Ve("pencil") Sửa</button>
                 <button type="button" data-dmk-xoa disabled>@BieuTuongUtil.Ve("trash-2") Xóa</button>
+                @if (laKho) { <button type="button" data-dmk-mac-dinh disabled>@BieuTuongUtil.Ve("star") Đặt làm kho mặc định</button> }
                 <span class="enka-vach-ngan-cong-cu" aria-hidden="true"></span>
                 <button type="button" data-dmk-nap>@BieuTuongUtil.Ve("refresh-cw") Nạp</button>
                 <button type="button" data-mo-popup="hop-giup-dmk">@BieuTuongUtil.Ve("circle-help") Giúp</button>
@@ -42,7 +43,7 @@
                                 <tr data-id="@d.Id" tabindex="0" class="@(d.NgungTheoDoi ? "nvl-ngung" : "")">
                                     @if (ch.CoMa) { <td class="cot-ma">@d.Ma</td> }
                                     <td class="cot-ten">@d.Ten</td><td>@d.GhiChu</td><td class="cot-so">@d.SoNguyenVatLieu</td>
-                                    @if (laKho) { <td class="cot-ngung" data-loc-gia-tri="@(d.MacDinh ? "Có" : "Không")"><input type="checkbox" disabled checked="@d.MacDinh" aria-label="Kho mặc định" /></td> }
+                                    @if (laKho) { <td class="cot-ngung" data-loc-gia-tri="@(d.MacDinh ? "Có" : "Không")"><input type="checkbox" checked="@d.MacDinh" disabled="@(d.MacDinh || d.NgungTheoDoi)" data-dmk-tick-mac-dinh aria-label="Đặt @d.Ten làm kho mặc định" title="@(d.MacDinh ? "Kho này đang là kho mặc định." : d.NgungTheoDoi ? "Kho đang Ngừng theo dõi." : "Bấm để đặt làm kho mặc định")" /></td> }
                                     <td class="cot-ngung" data-loc-gia-tri="@(d.NgungTheoDoi ? "Có" : "Không")"><input type="checkbox" disabled checked="@d.NgungTheoDoi" aria-label="Ngừng theo dõi" /></td>
                                 </tr>
                             }
@@ -63,6 +64,13 @@
     <input type="hidden" name="id" value="0" />
     <input type="hidden" name="veTrang" value="@ViewBag.VeTrang" />
 </form>
+@if (laKho)
+{
+    <form id="form-mac-dinh-dmk" asp-controller="ThietLapHeThong" asp-action="DatKhoMacDinh" method="post" hidden data-confirm="">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="0" />
+    </form>
+}
 @{
     var cauHinhPopup = new PopUpCauHinh
     {

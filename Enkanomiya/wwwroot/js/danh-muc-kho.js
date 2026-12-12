@@ -14,10 +14,12 @@
     const coMa = trang.dataset.dmkCoMa === 'true';
     const banGhi = tr => ds.find(x => x.id === Number(tr?.dataset.id));
     const nutSua = document.querySelector('[data-dmk-sua]'), nutXoa = document.querySelector('[data-dmk-xoa]');
+    // Chỉ lưới Kho (Thiết lập hệ thống › Kho) có nút này.
+    const nutMacDinh = document.querySelector('[data-dmk-mac-dinh]');
 
     const luoi = window.EnkaLuoiDanhMuc.gan({
         bang, chanPhanTrang: document.querySelector('[data-dmk-phan-trang]'), trong: document.querySelector('.nvl-khong-ket-qua'), donVi,
-        khiChon: tr => { nutSua.disabled = nutXoa.disabled = !tr; },
+        khiChon: tr => { nutSua.disabled = nutXoa.disabled = !tr; capNhatNutMacDinh(tr); },
         khiMo: tr => moPopup(banGhi(tr)),
         khiNap: napLai
     });
@@ -34,7 +36,7 @@
         const b = banGhi(luoi.dongChon());
         if (!b) return;
         if (trang.dataset.dmkLoai === 'nhom-kh' && b.ma.toUpperCase() === 'VIP') { thongBao('Nhóm Khách VIP là nhóm hệ thống, không xóa được. Có thể chọn Ngừng theo dõi.', 'loi'); return; }
-        if (b.macDinh) { thongBao(`Kho ${b.ten} đang là kho mặc định, không xóa được. Chọn kho mặc định khác ở Thiết lập hệ thống › Kho trước.`, 'loi'); return; }
+        if (b.macDinh) { thongBao(`Kho ${b.ten} đang là kho mặc định, không xóa được. Hãy đặt kho khác làm kho mặc định trước (chọn kho, bấm Đặt làm kho mặc định).`, 'loi'); return; }
         if (b.soNvl > 0) { thongBao(`${b.ten} đang được ${b.soNvl} ${trang.dataset.dmkDoiTuong} sử dụng nên không xóa được. Có thể chọn Ngừng theo dõi.`, 'loi'); return; }
         const f = document.getElementById('form-xoa-dmk');
         f.elements.id.value = b.id;
@@ -42,8 +44,33 @@
         f.requestSubmit();
     });
 
+    // Đặt làm kho mặc định: mờ khi chưa chọn dòng hoặc chọn đúng kho đang mặc định; kho Ngừng theo dõi thì báo lỗi.
+    function capNhatNutMacDinh(tr) {
+        if (!nutMacDinh) return;
+        const b = banGhi(tr);
+        nutMacDinh.disabled = !b || !!b.macDinh;
+        nutMacDinh.title = b?.macDinh ? 'Kho này đang là kho mặc định.' : '';
+    }
+    nutMacDinh?.addEventListener('click', () => datMacDinh(banGhi(luoi.dongChon())));
+    // Bấm thẳng vào ô tick cột Kho mặc định trên lưới: hỏi xác nhận như nút trên thanh công cụ.
+    bang.addEventListener('click', e => {
+        const o = e.target.closest('[data-dmk-tick-mac-dinh]');
+        if (!o) return;
+        e.preventDefault(); e.stopPropagation();
+        datMacDinh(banGhi(o.closest('tr')));
+    });
+    function datMacDinh(b) {
+        if (!b || b.macDinh) return;
+        if (b.ngungTheoDoi) { thongBao(`Kho ${b.ten} đang Ngừng theo dõi, không đặt làm kho mặc định được.`, 'loi'); return; }
+        const f = document.getElementById('form-mac-dinh-dmk');
+        f.elements.id.value = b.id;
+        f.dataset.confirm = `Đặt kho ${b.ma} - ${b.ten} làm kho mặc định? Phiếu nhập kho, xuất kho, nhập hàng mới sẽ tự điền kho này.`;
+        f.requestSubmit();
+    }
+
     const truong = ten => form.elements[ten];
     const oNgung = form.querySelector('input[type=checkbox][name=ngungTheoDoi]');
+    const oMacDinh = form.querySelector('[data-dmk-o-mac-dinh]');
     function moPopup(b, tuDuLieuGui) {
         form.reset();
         form.dataset.daThayDoi = 'false';
@@ -57,6 +84,13 @@
         truong('ten').value = b?.ten || '';
         truong('ghiChu').value = b?.ghiChu || '';
         oNgung.checked = !!b?.ngungTheoDoi;
+        if (oMacDinh) {
+            // Kho đang mặc định: ô tick khóa (luôn phải có một kho mặc định); kho khác tick vào thì Cất xong thành kho mặc định.
+            const dangMacDinh = !!ds.find(x => x.id === b?.id)?.macDinh;
+            oMacDinh.checked = dangMacDinh || !!b?.macDinh;
+            oMacDinh.disabled = dangMacDinh;
+            oMacDinh.closest('label').title = dangMacDinh ? 'Kho này đang là kho mặc định. Muốn đổi, sửa kho khác và tick ô này.' : '';
+        }
         document.getElementById('tieu-de-hop-dmk').textContent = b?.id ? `Sửa ${donVi}: ${b.ten}` : `Thêm ${donVi}`;
         window.EnkaPopup.mo('hop-dmk');
         if (tuDuLieuGui) form.dataset.daThayDoi = 'true';
@@ -78,6 +112,7 @@
         const ten = truong('ten').value.trim();
         if (!ten) return baoLoi(`Tên ${donVi} là bắt buộc.`, truong('ten'));
         if (!coMa && ds.some(x => x.ten.toLowerCase() === ten.toLowerCase() && x.id !== id)) return baoLoi(`Đơn vị "${ten}" đã có trong danh mục.`, truong('ten'));
+        if (oMacDinh?.checked && oNgung.checked) return baoLoi('Kho mặc định không được Ngừng theo dõi. Bỏ một trong hai ô tick.', oNgung);
         return true;
     }
     form.addEventListener('submit', e => {
@@ -85,7 +120,8 @@
         if (form.dataset.daXacNhan === '1') return;
         const ten = truong('ten').value.trim();
         const them = e.submitter?.value === 'true' ? ' rồi mở popup để thêm tiếp' : '';
-        form.dataset.confirm = (Number(truong('id').value) ? `Lưu thay đổi ${donVi} ${ten}` : `Thêm ${donVi} ${ten}`) + `${them}?`;
+        const macDinh = oMacDinh?.checked && !oMacDinh.disabled ? ' và đặt làm kho mặc định' : '';
+        form.dataset.confirm = (Number(truong('id').value) ? `Lưu thay đổi ${donVi} ${ten}` : `Thêm ${donVi} ${ten}`) + `${macDinh}${them}?`;
     });
 
     const moLai = document.getElementById('mo-lai-dmk');

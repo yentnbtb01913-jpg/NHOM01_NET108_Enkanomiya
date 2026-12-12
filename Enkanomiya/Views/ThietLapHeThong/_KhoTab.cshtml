@@ -1,10 +1,10 @@
 @model ThietLapHeThongTrang
-@* Thẻ Kho (tách khỏi Mua hàng/Bán hàng): danh sách kho Thêm/Sửa/Xóa (cùng lưới, cùng dữ liệu với Danh mục › Kho)
+@* Thẻ Kho (tách khỏi Mua hàng/Bán hàng): danh sách kho Thêm/Sửa/Xóa/Đặt làm kho mặc định (Danh mục không còn mục Kho riêng)
    + khối thiết lập Kho (kho mặc định, tự động xuất kho khi bán hàng, cảnh báo xuất quá tồn). *@
 <section class="tlh-noi-dung tlh-kho">
     <div class="tlh-dau-muc">
         <p>Kho thêm ở đây dùng được ngay ở <strong>phiếu nhập kho, xuất kho, chuyển kho, kiểm kê, phiếu nhập hàng</strong> và báo cáo <strong>Tổng hợp tồn kho</strong> (ô Kho).
-            <span class="enka-goi-y" tabindex="0" data-goi-y="Kho đã có chứng từ hoặc đang là kho ngầm định của nguyên vật liệu thì không xóa được, chỉ Ngừng theo dõi (chứng từ cũ vẫn giữ). Kho mặc định chọn ở khối Kho bên dưới.">?</span></p>
+            <span class="enka-goi-y" tabindex="0" data-goi-y="Kho đã có chứng từ hoặc đang là kho ngầm định của nguyên vật liệu thì không xóa được, chỉ Ngừng theo dõi (chứng từ cũ vẫn giữ). Đổi kho mặc định: chọn một kho rồi bấm Đặt làm kho mặc định (hoặc chọn ở khối Kho bên dưới).">?</span></p>
     </div>
     <div class="tlh-kho-luoi">
         <partial name="~/Views/DanhMucKho/_LuoiDanhMuc.cshtml" model="Model.DsKho" />

@@ -44,7 +44,7 @@ public class ThietLapHeThongController(NhaHangDbContext db, IHttpClientFactory h
         m.ThietLap = await ThietLapUtil.LayAsync(db);
         if (m.Tab == "kho")
         {
-            // Cùng lưới với Danh mục › Kho; lưu/xóa xong quay về thẻ này.
+            // Danh sách kho chỉ còn ở thẻ này (lưới dùng chung DanhMucKho); lưu/xóa xong quay về thẻ này.
             m.DsKho = await DanhMucKhoUtil.LayDsKhoAsync(db);
             m.KhoMacDinhId = await KhoUtil.LayKhoMacDinhAsync(db);
             ViewBag.CauHinh = DanhMucKhoController.CacLoai["kho"];
@@ -274,6 +274,24 @@ public class ThietLapHeThongController(NhaHangDbContext db, IHttpClientFactory h
         await db.SaveChangesAsync();
         this.ThanhCong($"Đã lưu thiết lập {ten} ({doi.Count} thay đổi).");
         return VeTrang(tab);
+    }
+
+    // ===================== KHO MẶC ĐỊNH =====================
+    // Nút "Đặt làm kho mặc định" trên lưới thẻ Kho: chọn một dòng rồi bấm (có hỏi xác nhận). Ô Kho mặc định ở khối bên dưới đọc cùng thiết lập nên tự đổi theo.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DatKhoMacDinh(int id)
+    {
+        var k = await db.Khos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (k == null) { this.BaoLoi("Không tìm thấy kho đã chọn."); return VeTrang("kho"); }
+        if (k.NgungTheoDoi) { this.BaoLoi($"Kho {k.Ten} đang Ngừng theo dõi, không đặt làm kho mặc định được."); return VeTrang("kho", id); }
+        var khoCuId = await KhoUtil.LayKhoMacDinhAsync(db);
+        if (khoCuId == id) { this.BaoLoi("Kho này đang là kho mặc định."); return VeTrang("kho", id); }
+        await ThietLapUtil.GhiAsync(db, new Dictionary<string, string> { [KhoUtil.KhoaKhoMacDinh] = id.ToString() }, NhanVienId);
+        var tenCu = khoCuId is int kc ? await db.Khos.AsNoTracking().Where(x => x.Id == kc).Select(x => x.Ma + " - " + x.Ten).FirstOrDefaultAsync() : null;
+        KhoUtil.GhiNhatKy(db, NhanVienId, "ThietLap", KiemTraUtil.ChuanHoa($"Sửa thiết lập Kho: Kho mặc định: {tenCu ?? "(chưa có)"} → {k.Ma} - {k.Ten}", 300));
+        await db.SaveChangesAsync();
+        this.ThanhCong($"Đã đặt {k.Ma} - {k.Ten} làm kho mặc định.");
+        return VeTrang("kho", id);
     }
 
     // ===================== QUY TẮC ĐÁNH SỐ CHỨNG TỪ =====================

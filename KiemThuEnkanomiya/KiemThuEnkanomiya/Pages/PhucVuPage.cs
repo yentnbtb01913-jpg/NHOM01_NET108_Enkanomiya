@@ -126,6 +126,15 @@ public sealed class PhucVuPage : BasePage
         return BamVaDocXacNhan(NutGuiYeuCau);
     }
 
+    // Dải "Đang chờ Thu ngân tiếp nhận…" chỉ hiện khi Order đang Chờ thanh toán.
+    private static readonly By NutHuyYeuCau = By.CssSelector(".pv-dai-cho-tt form button[type=submit]");
+
+    /// <summary>Order đang mở có nút "Hủy yêu cầu" (tức là đang Chờ thanh toán) hay không.</summary>
+    public bool CoNutHuyYeuCau() => driver.FindElements(NutHuyYeuCau).Any(e => e.Displayed);
+
+    /// <summary>Bấm "Hủy yêu cầu" để thu hồi yêu cầu thanh toán; trả về câu hỏi trong hộp xác nhận.</summary>
+    public string BamHuyYeuCauThanhToan() => BamVaDocXacNhan(NutHuyYeuCau);
+
     /// <summary>Thẻ món trên lưới: (bị khóa không bấm được, chữ "Hết món" nếu có).</summary>
     public (bool BiKhoa, string Nhan) TrangThaiTheMon(int monId)
     {

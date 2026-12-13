@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Trợ lý AI luồng 2: chương trình console chạy một workflow trên web Enkanomiya,
+    dừng giữa chừng để hỏi người kiểm thử (⏸) rồi nhờ Gemini tóm tắt kết quả.
+    Dùng lại Page Object, cấu hình và GeminiClient của project KiemThuEnkanomiya (liên kết file, không chép code).
+    Cách chạy: xem README (lệnh dotnet run, tham số project trỏ tới thư mục TroLyAI).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>TroLyAI</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
+    <PackageReference Include="Selenium.Support" Version="4.46.0" />
+    <PackageReference Include="Selenium.WebDriver" Version="4.46.0" />
+  </ItemGroup>
+
+  <!-- Dùng chung mã nguồn với bộ test NUnit: sửa một chỗ, hai project cùng nhận. -->
+  <ItemGroup>
+    <Compile Include="..\KiemThuEnkanomiya\Config\*.cs" Link="DungChung\Config\%(Filename)%(Extension)" />
+    <Compile Include="..\KiemThuEnkanomiya\Core\DriverFactory.cs" Link="DungChung\Core\DriverFactory.cs" />
+    <Compile Include="..\KiemThuEnkanomiya\Pages\*.cs" Link="DungChung\Pages\%(Filename)%(Extension)" />
+    <Compile Include="..\KiemThuEnkanomiya\Utilities\GeminiClient.cs" Link="DungChung\Utilities\GeminiClient.cs" />
+    <None Include="..\KiemThuEnkanomiya\Config\appsettings.json" Link="Config\appsettings.json" CopyToOutputDirectory="Always" />
+    <None Include="..\KiemThuEnkanomiya\Data\users.json" Link="Data\users.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+
+</Project>

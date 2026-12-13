@@ -65,6 +65,16 @@ public sealed class VongDoiLuotChay
             return;
         }
 
+        // AI luồng 1: Gemini điền 3 cột Phân tích – Khắc phục – Đối chiếu log. Lỗi AI không ảnh hưởng báo cáo.
+        try
+        {
+            PhanTichAI.ChayChoLuotChay(ketQua);
+        }
+        catch (Exception ex)
+        {
+            TestContext.Progress.WriteLine("LỖI PHÂN TÍCH AI: " + ex.Message);
+        }
+
         // Lỗi xuất báo cáo KHÔNG được làm đổi kết quả các ca test đã chạy.
         try
         {

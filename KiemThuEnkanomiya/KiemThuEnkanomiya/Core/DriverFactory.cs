@@ -1,6 +1,7 @@
 using KiemThuEnkanomiya.Config;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
+using OpenQA.Selenium.Chromium;
 using OpenQA.Selenium.Edge;
 using OpenQA.Selenium.Firefox;
 
@@ -55,6 +56,7 @@ public static class DriverFactory
         // Kích thước cửa sổ lấy từ config cho cả headless lẫn có giao diện (không Maximize()).
         o.AddArgument($"--window-size={cfg.WindowWidth},{cfg.WindowHeight}");
         o.AddArgument("--disable-notifications");
+        ChayKhiBiChe(o);
         // Tắt hộp thoại "đổi mật khẩu" của Chrome — nó che trang và làm click bị nuốt.
         o.AddUserProfilePreference("credentials_enable_service", false);
         o.AddUserProfilePreference("profile.password_manager_enabled", false);
@@ -81,6 +83,19 @@ public static class DriverFactory
             o.AddArgument("--disable-dev-shm-usage");
         }
         o.AddArgument($"--window-size={cfg.WindowWidth},{cfg.WindowHeight}");
+        ChayKhiBiChe(o);
         return o;
+    }
+
+    /// <summary>
+    /// Giữ trình duyệt chạy đủ tốc độ khi cửa sổ bị che hoặc không được chọn (VD đang gõ trả lời trong console TroLyAI):
+    /// mặc định Chrome/Edge làm chậm trang nằm dưới cửa sổ khác, trang tải lâu hơn ~5 giây thì lỡ mất thông báo (toast).
+    /// </summary>
+    private static void ChayKhiBiChe(ChromiumOptions o)
+    {
+        o.AddArgument("--disable-backgrounding-occluded-windows");
+        o.AddArgument("--disable-renderer-backgrounding");
+        o.AddArgument("--disable-background-timer-throttling");
+        o.AddArgument("--disable-features=CalculateNativeWinOcclusion");
     }
 }

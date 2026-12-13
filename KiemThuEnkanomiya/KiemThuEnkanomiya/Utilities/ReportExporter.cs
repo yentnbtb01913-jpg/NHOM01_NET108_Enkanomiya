@@ -331,6 +331,15 @@ public static class ReportExporter
             }
             if (!string.IsNullOrWhiteSpace(c.Run.Error))
                 sb.Append("<h4>Thông báo lỗi (NUnit)</h4><pre class=\"loi\">").Append(E(c.Run.Error)).Append("</pre>");
+            var ai = PhanTichAI.Lay(c.Run.FullName);
+            if (ai is not null)
+            {
+                sb.Append("<h4>Phân tích AI (Gemini)</h4><ul class=\"ai\">");
+                if (ai.PhanTich.Length > 0) sb.Append("<li><b>Đánh giá:</b> ").Append(E(ai.PhanTich)).Append("</li>");
+                if (ai.KhacPhuc.Length > 0) sb.Append("<li><b>Khắc phục:</b> ").Append(E(ai.KhacPhuc)).Append("</li>");
+                if (ai.DoiChieuLog.Length > 0) sb.Append("<li><b>Đối chiếu log:</b> ").Append(E(ai.DoiChieuLog)).Append("</li>");
+                sb.Append("</ul>");
+            }
             sb.Append("<h4>Quá trình chạy</h4><table class=\"qt\"><tbody>");
             foreach (var b in c.Run.QuaTrinh)
                 sb.Append("<tr class=\"qt-").Append(E(LopQuaTrinh(b.Loai))).Append("\"><td>").Append(b.Luc.ToString("HH:mm:ss.fff")).Append("</td><td>").Append(E(b.Loai))
@@ -418,7 +427,7 @@ public static class ReportExporter
         .nhan{font-size:12px;font-weight:700;padding:1px 8px;border-radius:10px;white-space:nowrap}.nhan.thuan{background:#DCF2E3;color:#1F7A3A}.nhan.nghich{background:#FBE3E1;color:#B42318}
         .chi-tiet>td{background:#fff!important;padding:14px}.luoi-ct{display:grid;grid-template-columns:minmax(380px,1fr) minmax(300px,1fr);gap:18px}
         .luoi-ct h4{margin:12px 0 6px;color:#17314F}.luoi-ct p{margin:4px 0}code{font-size:12px;background:#F1F5F9;padding:1px 4px;border-radius:4px}
-        ul.sql{margin:0;padding-left:18px;color:#0E5E68}pre.loi{white-space:pre-wrap;background:#FDECEA;color:#7A1C14;padding:8px;border-radius:6px;font-size:12px;max-height:260px;overflow:auto}
+        ul.sql{margin:0;padding-left:18px;color:#0E5E68}ul.ai{margin:0;padding-left:18px;color:#5B21B6}pre.loi{white-space:pre-wrap;background:#FDECEA;color:#7A1C14;padding:8px;border-radius:6px;font-size:12px;max-height:260px;overflow:auto}
         table.qt td{font-size:12px;padding:3px 6px;border:none;border-bottom:1px solid #EEF2F6}table.qt td:first-child{font-family:Consolas,monospace;color:#64748B;white-space:nowrap}
         table.qt td:nth-child(2){font-weight:700;white-space:nowrap}.qt-buoc td:nth-child(2){color:#17314F}.qt-sql td:nth-child(2){color:#0E7490}.qt-loi td{color:#B42318}.qt-ss td:nth-child(2){color:#7C3AED}.qt-anh td:nth-child(2){color:#B7791F}
         .anh{display:flex;flex-direction:column;gap:10px}.anh figure{margin:0;border:1px solid #DDE3EA;border-radius:8px;overflow:hidden}
@@ -483,6 +492,7 @@ public static class ReportExporter
         {
             var c = cases[i]; int row = i + 5;
             var anhPng = c.Run.Screenshot;
+            var ai = PhanTichAI.Lay(c.Run.FullName);   // 3 cột AI luồng 1 (null nếu AI tắt)
             object[] values = {
                 c.Stt, c.MaCa, c.Phan, c.Run.TestName, c.DieuKienTruoc,
                 string.Join("\n", c.CacBuoc.Select((b, k) => $"{k + 1}. {b}")),
@@ -492,7 +502,8 @@ public static class ReportExporter
                 c.Run.Error, c.Run.FullName,
                 c.WorkflowMa, c.Luong, c.LoaiLuong, c.UseCase,
                 CaBaoCao.HienThongBao(c.MongDoiThongBao), c.MongDoiHanhDong, CaBaoCao.HienThongBao(c.ThucTeThongBao), c.ThucTeHanhDong,
-                string.Join("\n", c.Run.KiemChung), "", "", "", ""
+                string.Join("\n", c.Run.KiemChung), "",
+                ai?.PhanTich ?? "", ai?.KhacPhuc ?? "", ai?.DoiChieuLog ?? ""
             };
             for (int j = 0; j < values.Length; j++)
             {
@@ -540,7 +551,8 @@ public static class ReportExporter
             ("File nhật ký", Path.GetFileName(Log.DuongDanFile ?? "")),
             ("Tổng số ca", cases.Count), ("Pass", dat), ("Fail", rot), ("Bỏ qua", cases.Count - dat - rot),
             ("Tỷ lệ Pass", cases.Count == 0 ? 0 : Math.Round(100.0 * dat / cases.Count, 1)),
-            ("Ca luồng Thuận", cases.Count(c => c.LoaiLuong == "Thuận")), ("Ca luồng Nghịch", cases.Count(c => c.LoaiLuong == "Nghịch"))
+            ("Ca luồng Thuận", cases.Count(c => c.LoaiLuong == "Thuận")), ("Ca luồng Nghịch", cases.Count(c => c.LoaiLuong == "Nghịch")),
+            ("Phân tích AI", PhanTichAI.TrangThai)
         };
         for (int i = 0; i < thongTin.Length; i++)
         {
@@ -752,6 +764,9 @@ public static class ReportExporter
                                     nd.Item().Text(t => { t.Span("Kiểm chứng SQL: ").Bold().FontColor("#0E7490"); t.Span(string.Join("; ", c.Run.KiemChung)); });
                                 if (!string.IsNullOrWhiteSpace(c.Run.Error))
                                     nd.Item().Text("Lỗi: " + DongDau(c.Run.Error)).FontColor(MauDo);
+                                var ai = PhanTichAI.Lay(c.Run.FullName);
+                                if (ai is not null && ai.PhanTich.Length > 0)
+                                    nd.Item().Text(t => { t.Span("AI: ").Bold().FontColor("#6D28D9"); t.Span(ai.PhanTich + (ai.KhacPhuc.Length > 0 ? " Khắc phục: " + ai.KhacPhuc : "")); });
                                 var anh = c.Run.Anh.Where(a => File.Exists(a.DuongDan)).ToList();
                                 if (anh.Count > 0)
                                     nd.Item().Row(r =>

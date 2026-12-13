@@ -391,6 +391,11 @@
 <form asp-action="LuuMon" method="post" id="lt-form-luu-mon" hidden data-confirm=""><input type="hidden" name="id" /><input type="hidden" name="monJson" /></form>
 
 @* Thực đơn cho popup Xem thực đơn. *@
+@* Lưu Đặt chỗ bị từ chối: dữ liệu vừa nhập để le-tan.js mở lại popup (JsonSerializer mặc định đã mã hóa ký tự < > &). *@
+@if (TempData["LtDatChoNhapLai"] is string nhapLai)
+{
+    <script type="application/json" id="lt-nhap-lai-dat-cho">@Html.Raw(nhapLai)</script>
+}
 <script type="application/json" id="lt-du-lieu-thuc-don">@Html.Raw(JsonSerializer.Serialize(Model.ThucDon.Select(m => new { id = m.Id, ten = m.Ten, nhom = m.Nhom, gia = m.Gia, donVi = m.DonVi, het = m.HetMon })))</script>
 
 <partial name="~/Views/Shared/Util/SoDo/_PopUpSoDo.cshtml" />

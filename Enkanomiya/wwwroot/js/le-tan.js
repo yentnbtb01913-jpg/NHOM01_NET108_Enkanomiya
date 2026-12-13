@@ -469,6 +469,29 @@
             : `Hủy đặt chỗ và giữ ${coc} tiền cọc theo chính sách?`;
     });
 
+    // Lưu Đặt chỗ bị máy chủ từ chối (sai SĐT, giờ đã qua, bàn bận…): mở lại popup với đúng dữ liệu vừa nhập
+    // để Lễ tân sửa chỗ sai rồi lưu tiếp. Câu báo lỗi vẫn hiện ở góc phải như các thao tác khác.
+    const theNhapLai = document.getElementById('lt-nhap-lai-dat-cho');
+    if (theNhapLai && formDat) {
+        const n = JSON.parse(theNhapLai.textContent || '{}');
+        const hang = n.id ? document.querySelector(`tr[data-dat-cho-id="${CSS.escape(String(n.id))}"]`) : null;
+        moPopupDatCho(hang ? docDong(hang) : null);
+        truong('id').value = n.id || '';
+        ['khach', 'sdt', 'ngay', 'gio', 'soNguoi', 'yeuCau', 'tienCocYeuCau', 'banId'].forEach(ten => {
+            if (n[ten] != null && truong(ten)) truong(ten).value = n[ten];
+        });
+        hienBanDaChon(n.ban || '');
+        let dsMon = [];
+        try { dsMon = JSON.parse(n.monJson || '[]'); } catch { dsMon = []; }
+        monForm = dsMon.map(m => {
+            const td = thucDon.find(x => x.id === m.monId);
+            return td ? { monId: m.monId, ten: td.ten, gia: td.gia, soLuong: m.soLuong, ghiChu: m.ghiChu || '' } : null;
+        }).filter(Boolean);
+        hienMonForm();
+        capNhatTomTat();
+        formDat.dataset.daThayDoi = 'true';   // đóng popup sẽ được hỏi lại, tránh mất dữ liệu đang sửa
+    }
+
     // Tự chọn dòng đầu tiên trên điện thoại để vùng chi tiết không trống.
     if (bang && window.matchMedia('(min-width: 761px)').matches === false) {
         const dau = bang.querySelector('tr[data-dat-cho-id]');

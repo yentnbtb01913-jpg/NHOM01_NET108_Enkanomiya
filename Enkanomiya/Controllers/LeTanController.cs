@@ -91,7 +91,7 @@ public class LeTanController(NhaHangDbContext db):CoSoController
     {
         var gioDen=ngay.Date.Add(gio);
         var loi=KiemTraThongTin(khach,sdt,soNguoi,tienCocYeuCau);
-        if(loi!=null)return Loi(loi);
+        if(loi!=null)return LoiGiuForm(loi);
 
         DatCho? dat=null;
         if(id.HasValue)
@@ -101,15 +101,15 @@ public class LeTanController(NhaHangDbContext db):CoSoController
             if(dat.TrangThai is "Đã hủy" or "Đã nhận bàn")return Loi($"Phiếu đang ở trạng thái \"{dat.TrangThai}\", không thể thay đổi.");
         }
         // Không nhận giờ đến đã qua quá 15 phút để tránh nhập nhầm ngày.
-        if((dat==null||dat.GioDen!=gioDen)&&gioDen<DateTime.Now.AddMinutes(-15))return Loi("Giờ đến đã qua. Vui lòng kiểm tra lại ngày và giờ.");
+        if((dat==null||dat.GioDen!=gioDen)&&gioDen<DateTime.Now.AddMinutes(-15))return LoiGiuForm("Giờ đến đã qua. Vui lòng kiểm tra lại ngày và giờ.");
         // Chỉ kiểm tra khung giữ bàn khi đổi bàn hoặc đổi giờ, để sửa tên/SĐT/món không bị chặn oan.
         if(banId.HasValue&&(dat==null||dat.BanAnId!=banId||dat.GioDen!=gioDen))
         {
             var banBan=await SoDoUtil.KiemTraBanBanAsync(db,banId.Value,gioDen,dat?.Id);
-            if(banBan!=null)return Loi(banBan);
+            if(banBan!=null)return LoiGiuForm(banBan);
         }
         var dsMon=DocMon(monJson,out var loiMon);
-        if(loiMon!=null)return Loi(loiMon);
+        if(loiMon!=null)return LoiGiuForm(loiMon);
 
         var khachHang=await LayHoacTaoKhach(khach,sdt);
         var laMoi=dat==null;
@@ -375,5 +375,25 @@ public class LeTanController(NhaHangDbContext db):CoSoController
     {
         TempData["Loi"]=noiDung;
         return QuayLai();
+    }
+
+    // Lỗi khi lưu popup Đặt chỗ: giữ lại đúng dữ liệu Lễ tân vừa nhập để trang mở lại popup,
+    // Lễ tân sửa chỗ sai rồi lưu tiếp, không phải nhập lại từ đầu.
+    private IActionResult LoiGiuForm(string noiDung)
+    {
+        var f=Request.Form;
+        string? Lay(string ten)=>f.TryGetValue(ten,out var v)?v.ToString():null;
+        var nhan="";
+        if(int.TryParse(Lay("banId"),out var banId))
+        {
+            var ban=db.BanAns.Find(banId);
+            if(ban!=null)nhan=$"Bàn {ban.SoBan} · Tầng {ban.Tang} · {ban.SoCho} chỗ";
+        }
+        TempData["LtDatChoNhapLai"]=JsonSerializer.Serialize(new
+        {
+            id=Lay("id"),khach=Lay("khach"),sdt=Lay("sdt"),ngay=Lay("ngay"),gio=Lay("gio"),soNguoi=Lay("soNguoi"),
+            banId=Lay("banId"),ban=nhan,yeuCau=Lay("yeuCau"),tienCocYeuCau=Lay("tienCocYeuCau"),monJson=Lay("monJson")
+        });
+        return Loi(noiDung);
     }
 }

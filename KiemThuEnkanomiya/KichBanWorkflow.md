@@ -293,10 +293,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W14-N1 | Khách trả thiếu | "Khách trả chưa đủ: còn thiếu 50.000đ." | Ở lại popup, chưa đóng | TC_TN_011 |
+| W14-N1 | Khách trả thiếu | "Còn thiếu 50.000đ." | Ở lại popup, chưa đóng | TC_TN_011 |
 | W14-N2 | Không chọn hình thức thanh toán | "Hãy chọn ít nhất một hình thức thanh toán." | Như trên | TC_TN_012 |
 | W14-N3 | Chuyển khoản chưa tick "Đã kiểm tra giao dịch" | "Hãy tick "Đã kiểm tra giao dịch" sau khi xác nhận tiền thẻ / chuyển khoản đã về." | Như trên | TC_TN_014 |
-| W14-N4 | Bớt tiền lẻ vượt mức | "Bớt tiền lẻ tối đa 5.000đ." | Như trên | TC_TN_016 |
+| W14-N4 | Bớt tiền lẻ vượt mức | "Bớt tiền lẻ tối đa 10.000đ." (mức mặc định, Quản lý đổi được) | Như trên | TC_TN_016 |
 | W14-N5 | Tách hóa đơn sau khi đã thu một phần | "Không thể tách sau khi đã nhận một phần tiền." | Không tách | TC_TN_024 |
 
 ## W15 – Quản lý thực đơn

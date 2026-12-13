@@ -11,9 +11,11 @@ namespace KiemThuEnkanomiya.Tests;
 /// N1, N2: màn hình Order tự kiểm tra và báo lỗi ngay, không hỏi xác nhận, không gửi lên máy chủ.
 /// N3 (chọn bàn đang có order) và N5 (chuyển sang bàn đang có order): ô chọn bàn và sơ đồ chỉ cho chọn bàn trống,
 /// giao diện chặn trước khi gửi lên máy chủ, kiểm thử thủ công theo file Excel.
+/// [NonParallelizable]: N1, N2 đếm order mới trong DonHangs, nếu ca khác lập order cùng lúc thì số đếm bị lệch.
 /// </summary>
 [TestFixture]
 [Category("Workflow")]
+[NonParallelizable]
 public class W08Tests : BaseTest
 {
     [Test]

@@ -335,6 +335,44 @@ public static class CoSoDuLieu
     public static string? LyDoHuyDon(int donId) =>
         GiaTri<string>($"Lý do hủy của order #{donId}", "SELECT LyDoHuy FROM dbo.DonHangs WHERE Id = @id", ("@id", donId));
 
+    // ===================== Dùng cho W11 – Bếp, W13 – Ca làm việc, W14 – Thu tiền =====================
+
+    /// <summary>Giả lập "máy Bếp khác đã bấm Xong": đánh dấu dòng món Đã xong ngay trong database.</summary>
+    public static void DanhDauDongMonDaXong(int dongId)
+    {
+        var so = ThucThi("UPDATE dbo.ChiTietDons SET TrangThai = N'Đã xong', HoanThanhLuc = GETDATE() WHERE Id = @id",
+            ("@id", dongId));
+        Log.Info($"[SQL] Giả lập máy Bếp khác bấm Xong dòng món #{dongId}: {so} dòng");
+    }
+
+    /// <summary>Ca mới nhất của tài khoản (đang mở hoặc vừa đóng); null nếu chưa có ca nào.</summary>
+    public static CaSql? CaMoiNhat(string tenDangNhap)
+    {
+        var ds = DanhSach($"Ca mới nhất của '{tenDangNhap}'",
+            """
+            SELECT TOP 1 c.Id, c.MoLuc, c.DongLuc, c.TienDauCa, c.TienThucDem
+            FROM dbo.CaLamViecs c JOIN dbo.NhanViens n ON n.Id = c.NhanVienId
+            WHERE n.TenDangNhap = @ten ORDER BY c.Id DESC
+            """, ("@ten", tenDangNhap));
+        if (ds.Count == 0) return null;
+        var d = ds[0];
+        return new CaSql(Convert.ToInt32(d["Id"]), Convert.ToDateTime(d["MoLuc"]), d["DongLuc"] as DateTime?,
+            Convert.ToDecimal(d["TienDauCa"]), Convert.ToDecimal(d["TienThucDem"]));
+    }
+
+    /// <summary>Đếm ca đang mở của tài khoản (đúng quy định thì luôn ≤ 1).</summary>
+    public static int SoCaDangMo(string tenDangNhap) =>
+        GiaTri<int>($"Số ca đang mở của '{tenDangNhap}'",
+            "SELECT COUNT(*) FROM dbo.CaLamViecs c JOIN dbo.NhanViens n ON n.Id = c.NhanVienId WHERE n.TenDangNhap = @ten AND c.DongLuc IS NULL",
+            ("@ten", tenDangNhap));
+
+    /// <summary>Mức bớt tiền lẻ tối đa Quản lý thiết lập (chưa thiết lập thì web dùng mặc định: cho bớt, tối đa 10.000đ).</summary>
+    public static (bool ChoBot, decimal ToiDa) MucBotTienLe()
+    {
+        var ds = DanhSach("Thiết lập bớt tiền lẻ của Thu ngân", "SELECT TOP 1 ChoBotTienLe, BotTienLeToiDa FROM dbo.CauHinhThuNgans");
+        return ds.Count == 0 ? (true, 10000m) : (Convert.ToBoolean(ds[0]["ChoBotTienLe"]), Convert.ToDecimal(ds[0]["BotTienLeToiDa"]));
+    }
+
     /// <summary>Số lượng khách trả lại (Kiểm đồ) của một dòng món.</summary>
     public static int SoLuongTraLai(int dongId) =>
         GiaTri<int>($"Số lượng trả lại của dòng món #{dongId}", "SELECT SoLuongTraLai FROM dbo.ChiTietDons WHERE Id = @id", ("@id", dongId));
@@ -365,4 +403,7 @@ public sealed record DongMonSql(int Id, int MonAnId, string Ten, int SoLuong, in
     DateTime? GuiBepLuc, decimal DonGia);
 
 /// <summary>Hóa đơn (bảng HoaDons) và số tiền đã thu (bảng ThuTiens).</summary>
+/// <summary>Một ca làm việc của Thu ngân (bảng CaLamViecs).</summary>
+public sealed record CaSql(int Id, DateTime MoLuc, DateTime? DongLuc, decimal TienDauCa, decimal TienThucDem);
+
 public sealed record HoaDonSql(int Id, decimal PhaiThu, decimal DaThu, string TrangThai, decimal TongThu, decimal ThuHomNay);

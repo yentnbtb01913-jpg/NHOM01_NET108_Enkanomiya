@@ -251,6 +251,10 @@ public sealed class PhucVuPage : BasePage
         return this;
     }
 
+    /// <summary>Màn hình Trả món có dòng món này hay không (chỉ món Bếp đã xong mới hiện).</summary>
+    public bool CoDongTraMon(int dongId) =>
+        driver.FindElements(By.CssSelector($"form.pv-tm-form input[name='dongId'][value='{dongId}']")).Count > 0;
+
     /// <summary>Bấm Trả món cho một dòng món đã xong; trả về câu hỏi xác nhận.</summary>
     public string BamTraMon(int dongId) =>
         BamVaDocXacNhan(By.CssSelector($"form.pv-tm-form:has(input[name='dongId'][value='{dongId}']) button.pv-tm-tra"));

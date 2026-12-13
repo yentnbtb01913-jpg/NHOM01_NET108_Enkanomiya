@@ -188,10 +188,17 @@ public static class CoSoDuLieu
     /// <summary>
     /// Bàn trống (không có khách, không bị đặt chỗ khác giữ quanh giờ đến), đủ chỗ.
     /// Lấy số bàn LỚN nhất để tránh tranh bàn với các ca Order chạy song song (các ca đó lấy bàn trống đầu tiên).
+    /// chapNhan: bỏ qua bàn mà ca khác đang giữ (truyền PhucVuPage.ThuGiuBan khi chạy song song).
     /// </summary>
-    public static BanSql? BanTrong(int soNguoi, DateTime gioDen) => DocBan("Bàn trống để xếp cho khách",
-        $"SELECT TOP 1 b.Id, b.SoBan, b.Tang, b.KhuVucId FROM dbo.BanAns b WHERE b.SoCho >= @so AND NOT {DieuKienBanCoKhach} AND {DieuKienKhongBiGiu} ORDER BY b.SoBan DESC",
-        ("@so", soNguoi), ("@gio", gioDen));
+    public static BanSql? BanTrong(int soNguoi, DateTime gioDen, Func<int, bool>? chapNhan = null)
+    {
+        var ds = DanhSach("Bàn trống để xếp cho khách",
+            $"SELECT b.Id, b.SoBan, b.Tang, b.KhuVucId FROM dbo.BanAns b WHERE b.SoCho >= @so AND NOT {DieuKienBanCoKhach} AND {DieuKienKhongBiGiu} ORDER BY b.SoBan DESC",
+            ("@so", soNguoi), ("@gio", gioDen));
+        var d = ds.FirstOrDefault(x => chapNhan?.Invoke(Convert.ToInt32(x["Id"])) ?? true);
+        return d is null ? null : new BanSql(Convert.ToInt32(d["Id"]), Convert.ToInt32(d["SoBan"]), Convert.ToInt32(d["Tang"]),
+            d["KhuVucId"] is null ? null : Convert.ToInt32(d["KhuVucId"]));
+    }
 
     /// <summary>Bàn đang có khách (order chưa thanh toán) và không bị đặt chỗ khác giữ quanh giờ đến.</summary>
     public static BanSql? BanDangCoKhach(int soNguoi, DateTime gioDen) => DocBan("Bàn đang có khách phục vụ",
@@ -302,6 +309,35 @@ public static class CoSoDuLieu
             ("@gio", gioMoi), ("@id", dongId));
         Log.Info($"[SQL] Lùi giờ gửi Bếp/Bar của dòng món #{dongId} về {gioMoi:HH:mm}: {so} dòng");
     }
+
+    // ===================== Dùng cho W06 – Đổi mật khẩu =====================
+
+    /// <summary>Mã băm mật khẩu hiện tại của tài khoản (để biết mật khẩu có bị đổi hay không, và khôi phục sau ca test).</summary>
+    public static string MaBamMatKhau(string tenDangNhap) =>
+        GiaTri<string>($"Mã băm mật khẩu của '{tenDangNhap}'", "SELECT MatKhauHash FROM dbo.NhanViens WHERE TenDangNhap = @ten",
+            ("@ten", tenDangNhap)) ?? "";
+
+    /// <summary>Trả mật khẩu của tài khoản về như trước ca test (ghi lại đúng mã băm cũ).</summary>
+    public static void KhoiPhucMatKhau(string tenDangNhap, string maBamCu)
+    {
+        var so = ThucThi("UPDATE dbo.NhanViens SET MatKhauHash = @bam WHERE TenDangNhap = @ten",
+            ("@bam", maBamCu), ("@ten", tenDangNhap));
+        Log.Info($"[SQL] Khôi phục mật khẩu của '{tenDangNhap}' như trước ca test: {so} dòng");
+    }
+
+    // ===================== Dùng cho W09 – Hủy món, hủy Order; W10 – Kiểm đồ =====================
+
+    /// <summary>Lý do hủy đã lưu của một dòng món (null nếu chưa hủy).</summary>
+    public static string? LyDoHuyMon(int dongId) =>
+        GiaTri<string>($"Lý do hủy của dòng món #{dongId}", "SELECT LyDoHuy FROM dbo.ChiTietDons WHERE Id = @id", ("@id", dongId));
+
+    /// <summary>Lý do hủy đã lưu của order (null nếu chưa hủy).</summary>
+    public static string? LyDoHuyDon(int donId) =>
+        GiaTri<string>($"Lý do hủy của order #{donId}", "SELECT LyDoHuy FROM dbo.DonHangs WHERE Id = @id", ("@id", donId));
+
+    /// <summary>Số lượng khách trả lại (Kiểm đồ) của một dòng món.</summary>
+    public static int SoLuongTraLai(int dongId) =>
+        GiaTri<int>($"Số lượng trả lại của dòng món #{dongId}", "SELECT SoLuongTraLai FROM dbo.ChiTietDons WHERE Id = @id", ("@id", dongId));
 }
 
 /// <summary>Thông tin database lấy được lúc bắt đầu lượt chạy.</summary>

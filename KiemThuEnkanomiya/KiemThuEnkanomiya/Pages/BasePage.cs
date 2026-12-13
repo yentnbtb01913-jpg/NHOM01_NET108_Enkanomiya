@@ -136,6 +136,12 @@ public abstract class BasePage
         ChoHtmlSanSang();   // trang mới đã có HTML (thông báo của máy chủ nằm sẵn trong HTML)
     }
 
+    /// <summary>
+    /// Bấm Đồng ý trong hộp xác nhận khi thao tác gửi bằng AJAX (trang KHÔNG tải lại, VD Đổi mật khẩu);
+    /// trả về thông báo góc phải xuất hiện sau khi bấm.
+    /// </summary>
+    public string DongYVaDocThongBao() => ThongBaoSau(() => TimCoTheClick(NutDongYXacNhan).Click());
+
     /// <summary>Phần tử cũ không còn trên trang (trang đã tải lại / chuyển trang).</summary>
     protected static bool DaBiThay(IWebElement e)
     {

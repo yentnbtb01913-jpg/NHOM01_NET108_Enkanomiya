@@ -70,5 +70,53 @@
     "Steps": "Kết nối SQL Server (database Enkanomiya_KiemThu), truy vấn dữ liệu nền: nhân viên, vai trò, món, bàn.",
     "Expected": "Kết nối được; 6 tài khoản demo có thật, đang làm việc, đúng vai trò; còn món bán được và bàn trống.",
     "Precondition": "SQL Server đang chạy; đã chạy ChayWebKiemThu.ps1 ít nhất 1 lần để tạo database."
+  },
+  {
+    "Match": "W02Tests.",
+    "FileName": "TC",
+    "Part": "Đặt bàn trực tuyến (W02)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W06Tests.",
+    "FileName": "TC",
+    "Part": "Đổi mật khẩu (W06)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W07Tests.",
+    "FileName": "TC",
+    "Part": "Lễ tân – đặt chỗ (W07)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W08Tests.",
+    "FileName": "TC",
+    "Part": "Order - Bếp (W08)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W09Tests.",
+    "FileName": "TC",
+    "Part": "Hủy món, hủy Order (W09)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W10Tests.",
+    "FileName": "TC",
+    "Part": "Kiểm đồ, yêu cầu thanh toán (W10)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
   }
 ]

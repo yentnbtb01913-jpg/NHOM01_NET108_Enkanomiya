@@ -1,4 +1,3 @@
-using System.Globalization;
 using KiemThuEnkanomiya.Core;
 using KiemThuEnkanomiya.Data;
 using KiemThuEnkanomiya.Pages;
@@ -17,8 +16,6 @@ namespace KiemThuEnkanomiya.Tests;
 public class W00Tests : BaseTest
 {
     private const string UseCase = "UC03, UC07, UC08, UC09, UC10, UC11, UC12, UC13, UC19";
-    private const string EmailKiemThu = "kiemthu@enkanomiya.vn";
-    private static readonly CultureInfo SoKhongDau = CultureInfo.InvariantCulture;
 
     // ===================== W00-T Thuận =====================
 
@@ -33,7 +30,7 @@ public class W00Tests : BaseTest
         var dat = KhachDatBan(tenKhach, sdt, gioDen, "Bước 1");
 
         // ---- Bước 2: Lễ tân xếp bàn trống
-        var ban = CoSoDuLieu.BanTrong(2, gioDen)
+        var ban = CoSoDuLieu.BanTrong(2, gioDen, id => PhucVuPage.ThuGiuBan(id.ToString()))
                   ?? throw new InconclusiveException("Database kiểm thử không còn bàn trống nào để xếp cho khách.");
         DangNhapVaiTro("LeTan");
         var leTan = new LeTanPage(driver).MoTab("cho-xep");
@@ -363,127 +360,5 @@ public class W00Tests : BaseTest
         // Dọn: khách đưa đủ để đóng hóa đơn, trả bàn (dùng phím tắt F8).
         thuNgan.NhapTienKhachDua(canThu);
         DongHoaDonBangF8(thuNgan, donId);
-    }
-
-    // ===================== Hàm dùng chung =====================
-
-    /// <summary>Tên và số điện thoại khách kiểm thử, khác nhau mỗi lần chạy.</summary>
-    private static (string Ten, string Sdt) KhachKiemThu(string ma)
-    {
-        var luc = DateTime.Now;
-        return ($"[KT] Khách {ma} {luc:HHmmss}", "09" + luc.ToString("ddHHmmss"));
-    }
-
-    /// <summary>Đăng xuất phiên cũ (xóa cookie) rồi đăng nhập bằng tài khoản của vai trò.</summary>
-    private TaiKhoan DangNhapVaiTro(string vaiTro)
-    {
-        var tk = DuLieuTest.TaiKhoanCua(vaiTro);
-        var trang = new DangNhapPage(driver);
-        trang.XoaPhienDangNhap();
-        trang.DangNhapThanhCong(tk.TenDangNhap, tk.MatKhau);
-        Buoc($"Đăng nhập '{tk.TenDangNhap}' ({vaiTro})");
-        return tk;
-    }
-
-    private static DatChoSql DocDatCho(string sdt) =>
-        CoSoDuLieu.DocDatChoTheoSdt(sdt) ?? throw new AssertionException($"SQL: không thấy phiếu đặt chỗ của SĐT {sdt}.");
-
-    /// <summary>Khách đặt bàn trên website (chưa đăng nhập) và kiểm tra thông báo, phiếu trong SQL.</summary>
-    private DatChoSql KhachDatBan(string tenKhach, string sdt, DateTime gioDen, string buoc)
-    {
-        XoaPhien();
-        var khach = new KhachDatChoPage(driver).Mo();
-        var truoc = khach.DuongDanHienTai();
-        Buoc($"{buoc}: Khách đặt bàn trên website: {tenKhach}, {sdt}, 2 người, {gioDen:HH:mm dd/MM}");
-        khach.DatBan(tenKhach, EmailKiemThu, sdt, gioDen, 2, "[KT] Kiểm thử tự động W00");
-        var thongBao = khach.ThongBaoMayChu();
-        ChupBuoc($"{buoc}: Khách gửi yêu cầu đặt bàn");
-        KiemTra.ThongBaoVaHanhDong("Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên hệ xác nhận trong thời gian sớm nhất.", HanhDong.OLai(truoc),
-            thongBao, HanhDong.TuDuongDan(truoc, khach.DuongDanHienTai()));
-        var dat = DocDatCho(sdt);
-        Assert.Multiple(() =>
-        {
-            Assert.That(dat.TrangThai, Is.EqualTo("Chờ xếp bàn"), "SQL: phiếu mới phải ở trạng thái Chờ xếp bàn.");
-            Assert.That(dat.NguonDat, Is.EqualTo("Web"), "SQL: phiếu đặt từ website phải có nguồn Web.");
-        });
-        ReportRun.GhiKiemChung($"DatChos #{dat.Id}: {dat.TrangThai}, nguồn {dat.NguonDat}, khách {dat.TenKhach}, giờ đến {dat.GioDen:HH:mm dd/MM}");
-        return dat;
-    }
-
-    private void XoaPhien() => new DangNhapPage(driver).XoaPhienDangNhap();
-
-    /// <summary>Đăng nhập Thu ngân; nếu tài khoản chưa có ca đang mở thì mở ca (kiểm tra thông báo).</summary>
-    private ThuNganPage ThuNganCoCa(string vaiTro, string buoc)
-    {
-        var tk = DangNhapVaiTro(vaiTro);
-        var thuNgan = new ThuNganPage(driver);
-        if (CoSoDuLieu.CoCaDangMo(tk.TenDangNhap)) return thuNgan;
-        thuNgan.MoCaLamViec();
-        var truoc = thuNgan.DuongDanHienTai();
-        Buoc($"{buoc}: '{tk.TenDangNhap}' chưa có ca, bấm MỞ CA");
-        thuNgan.MoCa();
-        KiemTra.ThongBaoVaHanhDong("Đã mở ca làm việc.", HanhDong.OLai(truoc),
-            thuNgan.ThongBaoMayChu(), HanhDong.TuDuongDan(truoc, thuNgan.DuongDanHienTai()));
-        Assert.That(CoSoDuLieu.CoCaDangMo(tk.TenDangNhap), Is.True, "SQL: mở ca nhưng CaLamViecs không có ca đang mở.");
-        return thuNgan;
-    }
-
-    /// <summary>Phục vụ lập order 1 món (Cất, chưa gửi bếp) rồi yêu cầu thanh toán; trả về mã order.</summary>
-    private int TaoOrderChoThanhToan(string buoc)
-    {
-        DangNhapVaiTro("PhucVu");
-        var order = new PhucVuPage(driver).MoOrderMoi();
-        var tenMon = order.ChonMonDauTien();
-        var tenBan = order.ChonBanTrongDauTien(1);
-        Buoc($"{buoc}: Phục vụ lập order {tenBan}, món {tenMon}, bấm Cất. Hỏi: \"{order.BamCat()}\"");
-        order.XacNhan();
-        var donId = order.DonIdHienTai();
-        Buoc($"{buoc}: Phục vụ yêu cầu thanh toán order #{donId}. Hỏi: \"{order.BamYeuCauThanhToan()}\"");
-        order.DongYVaChoTaiTrang();
-        Assert.That(CoSoDuLieu.DocDonHang(donId)!.TrangThai, Is.EqualTo("Chờ thanh toán"), $"{buoc}: order chưa Chờ thanh toán.");
-        return donId;
-    }
-
-    /// <summary>Dọn dữ liệu: Thu ngân thu đủ tiền để đóng order (trả bàn). Lỗi khi dọn chỉ ghi nhật ký.</summary>
-    private void ThuTienDonDep(int donId)
-    {
-        try
-        {
-            var thuNgan = ThuNganCoCa("ThuNgan", "Dọn dữ liệu");
-            thuNgan.MoTinhTien(donId);
-            if (thuNgan.BamThuTien().Length > 0) return;
-            thuNgan.NhapTienKhachDua(thuNgan.SoCanThu());
-            DongHoaDonBangF8(thuNgan, donId);
-        }
-        catch (Exception ex)
-        {
-            Log.Info($"[CANH BAO] Không dọn được order #{donId}: {ex.Message}");
-        }
-    }
-
-    /// <summary>Dọn dữ liệu: nhấn F8 trong popup Thu tiền để đóng hóa đơn (trả bàn).</summary>
-    private static void DongHoaDonBangF8(ThuNganPage thuNgan, int donId)
-    {
-        var hoi = thuNgan.NhanF8();
-        if (hoi is null) { Log.Info($"[CANH BAO] Dọn dữ liệu: nhấn F8 không có hộp xác nhận, order #{donId} chưa đóng."); return; }
-        Buoc($"Dọn dữ liệu: nhấn F8 thu đủ tiền order #{donId}. Hỏi: \"{hoi}\"");
-        thuNgan.DongYVaChoTaiTrang();
-    }
-
-    /// <summary>Dọn dữ liệu: Bếp báo còn món đã báo hết trong ca test. Lỗi khi dọn chỉ ghi nhật ký.</summary>
-    private void TraLaiMon(int monId, string tenMon)
-    {
-        try
-        {
-            if (!CoSoDuLieu.MonDangHet(monId)) return;
-            DangNhapVaiTro("Bep");
-            var bep = new BepPage(driver).Mo();
-            Buoc($"Dọn dữ liệu: Bếp báo còn món {tenMon}. Hỏi: \"{bep.BamBaoHetHoacCon(monId, false)}\"");
-            bep.DongYVaChoTaiTrang();
-        }
-        catch (Exception ex)
-        {
-            Log.Info($"[CANH BAO] Không báo còn được món #{monId} {tenMon}: {ex.Message}");
-        }
     }
 }

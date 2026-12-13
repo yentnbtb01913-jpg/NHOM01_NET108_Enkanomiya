@@ -118,5 +118,37 @@
     "Steps": "Xem các bước ghi trong quá trình chạy.",
     "Expected": "Xem KichBanWorkflow.md.",
     "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W11Tests.",
+    "FileName": "TC",
+    "Part": "Bếp chế biến, báo hết món (W11)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W12Tests.",
+    "FileName": "TC",
+    "Part": "Chạy bàn giao món (W12)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W13Tests.",
+    "FileName": "TC",
+    "Part": "Mở / đóng ca Thu ngân (W13)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
+  },
+  {
+    "Match": "W14Tests.",
+    "FileName": "TC",
+    "Part": "Tính tiền, thanh toán (W14)",
+    "Steps": "Xem các bước ghi trong quá trình chạy.",
+    "Expected": "Xem KichBanWorkflow.md.",
+    "Precondition": "Web Enkanomiya đang chạy; SQL Server Enkanomiya_KiemThu kết nối được."
   }
 ]

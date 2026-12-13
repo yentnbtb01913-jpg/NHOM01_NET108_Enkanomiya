@@ -702,7 +702,7 @@
     "Ma": "W14-N1",
     "Loai": "Nghịch",
     "DieuKien": "Khách trả thiếu",
-    "ThongBao": "Khách trả chưa đủ: còn thiếu 50.000đ.",
+    "ThongBao": "Còn thiếu 50.000đ.",
     "HanhDong": "Ở lại popup, chưa đóng",
     "TestCase": "TC_TN_011"
    },
@@ -726,7 +726,7 @@
     "Ma": "W14-N4",
     "Loai": "Nghịch",
     "DieuKien": "Bớt tiền lẻ vượt mức",
-    "ThongBao": "Bớt tiền lẻ tối đa 5.000đ.",
+    "ThongBao": "Bớt tiền lẻ tối đa 10.000đ.",
     "HanhDong": "Ở lại popup, chưa đóng",
     "TestCase": "TC_TN_016"
    },

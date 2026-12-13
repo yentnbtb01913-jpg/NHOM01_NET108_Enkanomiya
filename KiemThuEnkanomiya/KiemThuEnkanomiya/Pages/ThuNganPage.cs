@@ -39,6 +39,45 @@ public sealed class ThuNganPage : BasePage
         ChoHtmlSanSang();
     }
 
+    private static readonly By OTienDauCa = By.CssSelector("form[action*='MoCa'] input[name='tienDauCa']");
+    private static readonly By FormDongCa = By.CssSelector("form[action*='DongCa']");
+
+    /// <summary>Nhập tiền quỹ đầu ca rồi bấm MỞ CA, chờ trang tải lại.</summary>
+    public void MoCa(decimal tienDauCa)
+    {
+        NhapChu(OTienDauCa, tienDauCa.ToString("0", CultureInfo.InvariantCulture));
+        MoCa();
+    }
+
+    /// <summary>
+    /// Nhập tiền đầu ca SAI (VD số âm) rồi bấm MỞ CA: trình duyệt chặn gửi form (min = 0).
+    /// Trả về câu nhắc của trình duyệt ở ô Tiền quỹ đầu ca ("" nếu trình duyệt không nhắc).
+    /// </summary>
+    public string MoCaVaDocNhacTrinhDuyet(decimal tienDauCa)
+    {
+        NhapChu(OTienDauCa, tienDauCa.ToString("0", CultureInfo.InvariantCulture));
+        TimCoTheClick(NutMoCa).Click();
+        return (Tim(OTienDauCa).GetDomProperty("validationMessage") ?? "").Trim();
+    }
+
+    /// <summary>Trang đang có form Đóng ca (tài khoản này đang có ca mở).</summary>
+    public bool DangCoCaMo() => driver.FindElements(FormDongCa).Count > 0;
+
+    /// <summary>Kiểm đếm theo mệnh giá (số tờ của từng mệnh giá), bấm Đóng ca &amp; lập biên bản; trả về câu hỏi xác nhận.</summary>
+    public string DongCa(IReadOnlyDictionary<int, int> soToTheoMenhGia)
+    {
+        foreach (var (menhGia, soTo) in soToTheoMenhGia)
+        {
+            var o = By.CssSelector($"form[action*='DongCa'] input[name='so{menhGia}']");
+            if (driver.FindElements(o).Count == 0)
+                throw new InvalidOperationException(
+                    $"Form Đóng ca không có ô name=\"so{menhGia}\" (ô đang có tên \"{Tim(By.CssSelector("form[action*='DongCa'] input[type='number']")).GetDomAttribute("name")}\"). " +
+                    "Máy chủ đọc số tờ theo tên so500000, so200000…, nên số tiền kiểm đếm sẽ không được ghi nhận.");
+            NhapChu(o, soTo.ToString());
+        }
+        return BamVaDocXacNhan(By.CssSelector("form[action*='DongCa'] button"));
+    }
+
     public ThuNganPage MoTinhTien(int donId)
     {
         MoDuongDan($"/ThuNgan/TinhTien/{donId}");
@@ -91,6 +130,42 @@ public sealed class ThuNganPage : BasePage
         ChoHieuUng(d => CauHoiXacNhanNeuCo() != null);
         return CauHoiXacNhanNeuCo();
     }
+
+    /// <summary>Nhấn phím tắt F9 (= IN &amp; ĐÓNG) trong popup Thu tiền; trả về câu hỏi xác nhận hoặc null.</summary>
+    public string? NhanF9()
+    {
+        Tim(ONhapTien).SendKeys(Keys.F9);
+        ChoHieuUng(d => CauHoiXacNhanNeuCo() != null);
+        return CauHoiXacNhanNeuCo();
+    }
+
+    /// <summary>Gõ số tiền bớt lẻ trong popup Thu tiền.</summary>
+    public void NhapBotTienLe(decimal soTien)
+    {
+        var o = TimCoTheClick(By.CssSelector("#hop-thu-tien [data-tht-bot]"));
+        o.Clear();
+        o.SendKeys(soTien.ToString("0", CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// Bấm hình thức thanh toán đầu tiên KHÔNG phải tiền mặt (Thẻ / chuyển khoản) với ô nhập để trống, để nó nhận phần còn thiếu.
+    /// Trả về tên hình thức, hoặc null nếu nhà hàng chưa khai báo thẻ / tài khoản nào.
+    /// </summary>
+    public string? ChonHinhThucKhongPhaiTienMat()
+    {
+        var nut = driver.FindElements(By.CssSelector("#hop-thu-tien [data-tht-ht]"))
+            .FirstOrDefault(e => e.Displayed && !e.Text.Contains("TIỀN MẶT", StringComparison.OrdinalIgnoreCase));
+        if (nut is null) return null;
+        var ten = nut.Text.Trim();
+        // Bỏ dòng tiền mặt tự điền lúc mở popup để dòng thẻ nhận đủ số còn phải thu.
+        foreach (var bo in driver.FindElements(By.CssSelector("#hop-thu-tien [data-tht-bo]")).Reverse()) bo.Click();
+        var o = Tim(ONhapTien); o.Clear(); o.SendKeys("0");
+        nut.Click();
+        return ten;
+    }
+
+    /// <summary>Thông báo góc phải xuất hiện sau khi nhấn F8 (khi màn hình tự chặn, không có hộp xác nhận).</summary>
+    public string NhanF8VaDocThongBao() => ThongBaoSau(() => Tim(ONhapTien).SendKeys(Keys.F8));
 
     /// <summary>Nhấn phím tắt F8 (= ĐÓNG) trong popup Thu tiền; trả về câu hỏi xác nhận hoặc null.</summary>
     public string? NhanF8()

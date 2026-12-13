@@ -49,6 +49,13 @@ public sealed class BepPage : BasePage
             $"#bep-popup-mon-het form[action*='{hanhDong}']:has(input[name='monId'][value='{monId}']) button"));
     }
 
+    /// <summary>Dòng món này còn nằm trên màn hình Bếp hay không (mở lại trang Bếp để đọc mới nhất).</summary>
+    public bool CoDongMon(int dongId)
+    {
+        Mo();
+        return driver.FindElements(By.CssSelector($"li[data-bep-dong='{dongId}']")).Count > 0;
+    }
+
     /// <summary>Tên các món đang có trên màn hình bếp.</summary>
     public List<string> TenCacMon() =>
         driver.FindElements(DongMon).Select(e => (e.GetDomAttribute("data-bep-ten") ?? "").Trim()).ToList();

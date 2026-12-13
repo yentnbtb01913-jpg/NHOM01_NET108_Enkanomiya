@@ -210,15 +210,20 @@ public static class ReportExporter
         return sb.ToString();
     }
 
-    private static string SvgDongThoiGian(List<CaBaoCao> cases, int rong = 1100)
+    /// <summary>
+    /// Vẽ dòng thời gian chạy. Trục thời gian luôn tính trên toàn bộ lượt chạy;
+    /// batDau / soDong chọn một đoạn ca để vẽ (PDF chia nhiều đoạn để mỗi hình không cao quá một trang).
+    /// </summary>
+    private static string SvgDongThoiGian(List<CaBaoCao> cases, int rong = 1100, int batDau = 0, int soDong = int.MaxValue)
     {
-        if (cases.Count == 0) return "";
+        if (cases.Count == 0 || batDau >= cases.Count) return "";
         var t0 = cases.Min(c => c.Run.BatDau);
         var t1 = cases.Max(c => c.Run.CompletedAt);
         var tongGiay = Math.Max(1, (t1 - t0).TotalSeconds);
+        var doan = cases.Skip(batDau).Take(soDong).ToList();
         const int nhan = 300, dong = 18, tren = 28;
         var vung = rong - nhan - 20;
-        var cao = tren + cases.Count * dong + 10;
+        var cao = tren + doan.Count * dong + 10;
         var sb = new StringBuilder();
         sb.Append($"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {rong} {cao}\" width=\"100%\" font-family=\"Arial\" font-size=\"11\">");
         for (var k = 0; k <= 5; k++)
@@ -229,9 +234,9 @@ public static class ReportExporter
                 $"<rect x=\"{x - 0.5:0.#}\" y=\"{tren - 6}\" width=\"1\" height=\"{cao - tren + 6}\" fill=\"#E2E8F0\"/>" +
                 $"<text x=\"{x:0.#}\" y=\"{tren - 10}\" text-anchor=\"middle\" fill=\"#64748B\">{t0.AddSeconds(giay):HH:mm:ss}</text>");
         }
-        for (var i = 0; i < cases.Count; i++)
+        for (var i = 0; i < doan.Count; i++)
         {
-            var c = cases[i];
+            var c = doan[i];
             var y = tren + i * dong;
             var x = nhan + vung * (c.Run.BatDau - t0).TotalSeconds / tongGiay;
             var w = Math.Max(3, vung * c.Run.DurationSeconds / tongGiay);
@@ -664,6 +669,8 @@ public static class ReportExporter
 
     // ============================ PDF ============================
 
+    private const int SoCaMoiDoanThoiGian = 40;
+
     private static void WritePdf(List<CaBaoCao> cases, DateTimeOffset started, DateTimeOffset ketThuc, string path)
     {
         QuestPDF.Settings.License = LicenseType.Community;
@@ -723,7 +730,9 @@ public static class ReportExporter
                         }
                     });
                     col.Item().Text("Dòng thời gian chạy").Bold().FontSize(10).FontColor(MauChinh);
-                    col.Item().Svg(SvgDongThoiGian(cases, 1100));
+                    // Mỗi đoạn tối đa 40 ca: một hình SVG quá cao (hơn một trang A4) làm QuestPDF báo lỗi bố cục.
+                    for (var tu = 0; tu < cases.Count; tu += SoCaMoiDoanThoiGian)
+                        col.Item().Svg(SvgDongThoiGian(cases, 1100, tu, SoCaMoiDoanThoiGian));
 
                     // ---- Từng ca
                     col.Item().PageBreak();

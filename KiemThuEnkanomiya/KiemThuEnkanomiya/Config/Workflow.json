@@ -30,7 +30,7 @@
     "DieuKien": "Bàn đã xếp vẫn còn khách cũ",
     "ThongBao": "Bàn N vẫn còn khách đang phục vụ. Hãy xếp bàn khác cho khách.",
     "HanhDong": "Không mở order, phiếu giữ trạng thái Đã xếp bàn",
-    "TestCase": "TC_LT_019"
+    "TestCase": "TC_LT_011"
    },
    {
     "Ma": "W00-N2",
@@ -38,7 +38,7 @@
     "DieuKien": "Gọi món Bếp đã báo hết",
     "ThongBao": "Món hiện trạng thái hết. Nếu vẫn cất được thì báo \"Một món đã chọn không còn được phép bán.\"",
     "HanhDong": "Không gửi món đó",
-    "TestCase": "TC_PV_012"
+    "TestCase": "TC_PV_006"
    },
    {
     "Ma": "W00-N3",
@@ -46,7 +46,7 @@
     "DieuKien": "Hủy món đã gửi bếp quá thời gian cho phép",
     "ThongBao": "Đã quá N phút kể từ lúc gửi Bếp/Bar …, không được hủy món.",
     "HanhDong": "Nút Hủy món bị khóa, món vẫn Chờ chế biến",
-    "TestCase": "TC_PV_020"
+    "TestCase": "TC_PV_008"
    },
    {
     "Ma": "W00-N4",
@@ -54,7 +54,7 @@
     "DieuKien": "Thu ngân chưa mở ca",
     "ThongBao": "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca).",
     "HanhDong": "Order không đổi",
-    "TestCase": "TC_TN_004"
+    "TestCase": "TC_TN_013"
    },
    {
     "Ma": "W00-N5",
@@ -62,7 +62,7 @@
     "DieuKien": "Khách trả thiếu",
     "ThongBao": "Popup Thu tiền hiện \"Còn thiếu …đ.\", nút ĐÓNG bị khóa",
     "HanhDong": "Ở lại popup thu tiền, chưa đóng hóa đơn",
-    "TestCase": "TC_TN_011"
+    "TestCase": "TC_TN_010"
    }
   ]
  },
@@ -85,7 +85,7 @@
     "DieuKien": "Món đã tick Ngừng bán",
     "ThongBao": "(không có)",
     "HanhDong": "Món B không có trên trang Thực đơn",
-    "TestCase": "TC_WK_005"
+    "TestCase": "TC_TD_010"
    },
    {
     "Ma": "W01-N2",
@@ -93,7 +93,7 @@
     "DieuKien": "Mở trang nội bộ khi chưa đăng nhập (/QuanLy)",
     "ThongBao": "(không có)",
     "HanhDong": "Chuyển về /TaiKhoan/DangNhap?ReturnUrl=/QuanLy",
-    "TestCase": "TC_PQ_001"
+    "TestCase": "TC_DN_024"
    }
   ]
  },
@@ -116,7 +116,7 @@
     "DieuKien": "Giờ đến còn dưới 30 phút",
     "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
     "HanhDong": "Ở lại trang, không tạo phiếu",
-    "TestCase": "TC_WK_007"
+    "TestCase": "TC_LT_003"
    },
    {
     "Ma": "W02-N2",
@@ -124,7 +124,7 @@
     "DieuKien": "Email sai định dạng (hoa@gmail)",
     "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
     "HanhDong": "Ở lại trang, không tạo phiếu",
-    "TestCase": "TC_WK_008"
+    "TestCase": "TC_LT_003"
    },
    {
     "Ma": "W02-N3",
@@ -132,7 +132,7 @@
     "DieuKien": "Số khách vượt 50",
     "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
     "HanhDong": "Ở lại trang, không tạo phiếu",
-    "TestCase": "TC_WK_009"
+    "TestCase": "TC_LT_003"
    },
    {
     "Ma": "W02-N4",
@@ -140,7 +140,7 @@
     "DieuKien": "Họ tên 1 ký tự",
     "ThongBao": "Vui lòng nhập họ tên, email, số điện thoại, thời gian đặt trước ít nhất 30 phút và số khách hợp lệ.",
     "HanhDong": "Ở lại trang, không tạo phiếu",
-    "TestCase": "TC_WK_010"
+    "TestCase": "TC_LT_003"
    }
   ]
  },
@@ -163,7 +163,7 @@
     "DieuKien": "Sai mật khẩu",
     "ThongBao": "Tên đăng nhập hoặc mật khẩu không đúng.",
     "HanhDong": "Ở lại trang đăng nhập, ô tên giữ giá trị",
-    "TestCase": "TC_DN_007"
+    "TestCase": "TC_DN_003"
    },
    {
     "Ma": "W03-N2",
@@ -171,7 +171,7 @@
     "DieuKien": "Tài khoản không tồn tại",
     "ThongBao": "\"Tên đăng nhập hoặc mật khẩu không đúng.\" (không lộ tài khoản có hay không)",
     "HanhDong": "Ở lại trang",
-    "TestCase": "TC_DN_008"
+    "TestCase": "TC_DN_004"
    },
    {
     "Ma": "W03-N3",
@@ -179,7 +179,7 @@
     "DieuKien": "Bỏ trống tên đăng nhập",
     "ThongBao": "Trình duyệt nhắc nhập ô (required)",
     "HanhDong": "Không gửi form",
-    "TestCase": "TC_DN_009"
+    "TestCase": "TC_DN_006"
    },
    {
     "Ma": "W03-N4",
@@ -187,7 +187,7 @@
     "DieuKien": "Tài khoản đã Ngừng làm việc",
     "ThongBao": "Tên đăng nhập hoặc mật khẩu không đúng.",
     "HanhDong": "Ở lại trang",
-    "TestCase": "TC_DN_011"
+    "TestCase": "TC_DN_005"
    },
    {
     "Ma": "W03-N5",
@@ -195,7 +195,7 @@
     "DieuKien": "Bỏ trống mật khẩu",
     "ThongBao": "Trình duyệt nhắc nhập ô (required)",
     "HanhDong": "Không gửi form",
-    "TestCase": "TC_DN_010"
+    "TestCase": "TC_DN_006"
    }
   ]
  },
@@ -218,7 +218,7 @@
     "DieuKien": "Bỏ trống tên hoặc email",
     "ThongBao": "Hãy nhập tên đăng nhập và email đã khai trong hồ sơ nhân viên.",
     "HanhDong": "Ở lại trang",
-    "TestCase": "TC_DN_027"
+    "TestCase": "–"
    },
    {
     "Ma": "W04-N2",
@@ -226,7 +226,7 @@
     "DieuKien": "Nhập sai OTP",
     "ThongBao": "Mã OTP không đúng. Bạn còn 4 lần thử.",
     "HanhDong": "Ở lại trang OTP",
-    "TestCase": "TC_DN_032"
+    "TestCase": "TC_DN_015"
    },
    {
     "Ma": "W04-N3",
@@ -234,7 +234,7 @@
     "DieuKien": "Sai OTP lần thứ 5",
     "ThongBao": "Bạn đã nhập sai 5 lần, mã OTP này đã bị khóa. Hãy yêu cầu mã mới.",
     "HanhDong": "Mã bị khóa, nhập đúng cũng không nhận",
-    "TestCase": "TC_DN_033"
+    "TestCase": "TC_DN_015"
    },
    {
     "Ma": "W04-N4",
@@ -242,7 +242,7 @@
     "DieuKien": "Xin mã mới trong 60 giây",
     "ThongBao": "Mã OTP vừa được gửi. Vui lòng chờ N giây rồi thử lại.",
     "HanhDong": "Không gửi thư mới",
-    "TestCase": "TC_DN_035"
+    "TestCase": "TC_DN_016"
    }
   ]
  },
@@ -265,7 +265,7 @@
     "DieuKien": "Nhân viên (Bếp, Lễ tân, Chạy bàn) mở /QuanLy",
     "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
     "HanhDong": "Bị đưa về /Bep",
-    "TestCase": "TC_PQ_002"
+    "TestCase": "TC_DN_025"
    },
    {
     "Ma": "W05-N2",
@@ -273,7 +273,7 @@
     "DieuKien": "Nhân viên mở màn hình của vai trò khác (Phục vụ → /ThuNgan, Thu ngân → /Bep)",
     "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
     "HanhDong": "Bị đưa về /PhucVu",
-    "TestCase": "TC_PQ_003"
+    "TestCase": "TC_DN_025"
    },
    {
     "Ma": "W05-N3",
@@ -281,7 +281,7 @@
     "DieuKien": "Nhân viên mở trang quản lý (Nhóm món, Chức năng nhân viên, Mua hàng, Quỹ tiền…)",
     "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
     "HanhDong": "Bị đưa về /ThuNgan",
-    "TestCase": "TC_PQ_013"
+    "TestCase": "TC_DN_025"
    },
    {
     "Ma": "W05-N4",
@@ -289,7 +289,7 @@
     "DieuKien": "Thu ngân gửi lưu đặt chỗ",
     "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
     "HanhDong": "Không lưu, bị đưa về /ThuNgan",
-    "TestCase": "TC_PQ_010"
+    "TestCase": "–"
    }
   ]
  },
@@ -312,7 +312,7 @@
     "DieuKien": "Mật khẩu hiện tại sai",
     "ThongBao": "Mật khẩu hiện tại không đúng.",
     "HanhDong": "Ở lại popup, mật khẩu không đổi",
-    "TestCase": "TC_DN_021"
+    "TestCase": "TC_DN_020"
    },
    {
     "Ma": "W06-N2",
@@ -320,7 +320,7 @@
     "DieuKien": "Mật khẩu mới dưới 8 ký tự",
     "ThongBao": "Mật khẩu mới phải có ít nhất 8 ký tự.",
     "HanhDong": "Ở lại popup, mật khẩu không đổi",
-    "TestCase": "TC_DN_022"
+    "TestCase": "TC_DN_030"
    },
    {
     "Ma": "W06-N3",
@@ -328,7 +328,7 @@
     "DieuKien": "Nhập lại không khớp",
     "ThongBao": "Nhập lại mật khẩu mới không khớp.",
     "HanhDong": "Ở lại popup, mật khẩu không đổi",
-    "TestCase": "TC_DN_025"
+    "TestCase": "TC_DN_021"
    },
    {
     "Ma": "W06-N4",
@@ -336,7 +336,7 @@
     "DieuKien": "Mật khẩu mới trùng mật khẩu cũ",
     "ThongBao": "Mật khẩu mới phải khác mật khẩu hiện tại.",
     "HanhDong": "Ở lại popup, mật khẩu không đổi",
-    "TestCase": "TC_DN_026"
+    "TestCase": "TC_DN_022"
    }
   ]
  },
@@ -359,7 +359,7 @@
     "DieuKien": "Bỏ trống tên khách",
     "ThongBao": "Vui lòng nhập tên khách hàng.",
     "HanhDong": "Không lưu, ở lại popup, giữ dữ liệu đã nhập",
-    "TestCase": "TC_LT_002"
+    "TestCase": "TC_LT_018"
    },
    {
     "Ma": "W07-N2",
@@ -367,7 +367,7 @@
     "DieuKien": "SĐT sai độ dài",
     "ThongBao": "Số điện thoại phải có 9 đến 11 chữ số.",
     "HanhDong": "Không lưu, ở lại popup, giữ dữ liệu đã nhập",
-    "TestCase": "TC_LT_004"
+    "TestCase": "TC_LT_006"
    },
    {
     "Ma": "W07-N3",
@@ -383,7 +383,7 @@
     "DieuKien": "Xếp vào bàn đang có khách",
     "ThongBao": "Bàn N đang có khách phục vụ, chưa thể giữ cho giờ HH:mm.",
     "HanhDong": "Không xếp",
-    "TestCase": "TC_LT_010"
+    "TestCase": "–"
    },
    {
     "Ma": "W07-N5",
@@ -391,7 +391,7 @@
     "DieuKien": "Gửi bếp khi chưa xếp bàn",
     "ThongBao": "Cần xếp bàn trước khi gửi Bếp/Bar.",
     "HanhDong": "Món không vào Bếp",
-    "TestCase": "TC_LT_013"
+    "TestCase": "–"
    },
    {
     "Ma": "W07-N6",
@@ -399,7 +399,7 @@
     "DieuKien": "Hủy phiếu rồi thao tác tiếp",
     "ThongBao": "Phiếu đang ở trạng thái \"Đã hủy\", không thể …",
     "HanhDong": "Không đổi",
-    "TestCase": "TC_LT_022"
+    "TestCase": "–"
    }
   ]
  },
@@ -422,7 +422,7 @@
     "DieuKien": "Cất khi chưa chọn món",
     "ThongBao": "Hãy chọn ít nhất một món trước khi cất Order.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_PV_004"
+    "TestCase": "TC_PV_003"
    },
    {
     "Ma": "W08-N2",
@@ -430,7 +430,7 @@
     "DieuKien": "Không chọn bàn, không chọn mang về",
     "ThongBao": "Hãy chọn bàn hoặc đổi hình thức sang mang về.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_PV_005"
+    "TestCase": "TC_PV_003"
    },
    {
     "Ma": "W08-N3",
@@ -438,7 +438,7 @@
     "DieuKien": "Chọn bàn đang có order",
     "ThongBao": "Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_PV_008"
+    "TestCase": "TC_PV_004"
    },
    {
     "Ma": "W08-N4",
@@ -446,7 +446,7 @@
     "DieuKien": "Gửi bếp khi không có món mới",
     "ThongBao": "Không có món mới để gửi.",
     "HanhDong": "Không đổi",
-    "TestCase": "TC_PV_015"
+    "TestCase": "TC_PV_017"
    },
    {
     "Ma": "W08-N5",
@@ -454,7 +454,7 @@
     "DieuKien": "Chuyển sang bàn đang có order",
     "ThongBao": "Bàn đã có Order. Hãy dùng Ghép order.",
     "HanhDong": "Order vẫn ở bàn cũ",
-    "TestCase": "TC_PV_025"
+    "TestCase": "–"
    },
    {
     "Ma": "W08-N6",
@@ -462,7 +462,7 @@
     "DieuKien": "Bấm Hủy bỏ ở hộp xác nhận \"Cất và gửi bếp\"",
     "ThongBao": "(không có)",
     "HanhDong": "Ở lại màn hình gọi món, không lưu order, Bếp không nhận món",
-    "TestCase": "TC_PV_004 (tự động: OD_02)"
+    "TestCase": "TC_PV_002"
    }
   ]
  },
@@ -485,7 +485,7 @@
     "DieuKien": "Hủy món không có lý do",
     "ThongBao": "Hủy món phải nhập hoặc chọn lý do.",
     "HanhDong": "Món không bị hủy",
-    "TestCase": "TC_PV_018"
+    "TestCase": "–"
    },
    {
     "Ma": "W09-N2",
@@ -493,7 +493,7 @@
     "DieuKien": "Món đã gửi quá N phút",
     "ThongBao": "Đã quá N phút kể từ lúc gửi Bếp/Bar, không được hủy món.",
     "HanhDong": "Nút Hủy món tự khóa, popup đang mở tự đóng",
-    "TestCase": "TC_PV_020"
+    "TestCase": "TC_PV_008"
    },
    {
     "Ma": "W09-N3",
@@ -501,7 +501,7 @@
     "DieuKien": "Quản lý hủy món quá hạn",
     "ThongBao": "Đã quá N phút kể từ lúc gửi Bếp/Bar (gửi lúc HH:mm), không được hủy món.",
     "HanhDong": "Nút khóa; gửi thẳng lên máy chủ cũng bị từ chối",
-    "TestCase": "TC_PV_021"
+    "TestCase": "TC_PV_008"
    },
    {
     "Ma": "W09-N4",
@@ -509,7 +509,7 @@
     "DieuKien": "Món Bếp đã làm xong",
     "ThongBao": "Bếp/Bar đã làm xong món, không được hủy.",
     "HanhDong": "Nút khóa, Trả món không có nút Hủy",
-    "TestCase": "TC_PV_022"
+    "TestCase": "TC_PV_009"
    },
    {
     "Ma": "W09-N5",
@@ -517,7 +517,7 @@
     "DieuKien": "Hủy Order còn món đã gửi Bếp",
     "ThongBao": "Order còn N món đã gửi Bếp/Bar (đang nấu hoặc khách đang dùng), không được hủy cả Order. Hãy hủy từng món còn trong thời gian cho phép trước.",
     "HanhDong": "Nút Hủy bỏ khóa, order vẫn Đang phục vụ",
-    "TestCase": "TC_PV_037"
+    "TestCase": "TC_PV_014"
    },
    {
     "Ma": "W09-N6",
@@ -525,7 +525,7 @@
     "DieuKien": "Hủy Order đang Chờ thanh toán",
     "ThongBao": "Order đang chờ Thu ngân thanh toán. Hãy thu hồi yêu cầu thanh toán trước.",
     "HanhDong": "Nút Hủy khóa",
-    "TestCase": "TC_PV_039"
+    "TestCase": "TC_PV_023"
    }
   ]
  },
@@ -548,7 +548,7 @@
     "DieuKien": "Trả lại nhiều hơn đã gọi",
     "ThongBao": "Số lượng trả lại phải từ 0 đến số lượng đã gọi.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_PV_030"
+    "TestCase": "–"
    },
    {
     "Ma": "W10-N2",
@@ -556,7 +556,7 @@
     "DieuKien": "Gửi yêu cầu lần 2",
     "ThongBao": "Order này đã được gửi yêu cầu thanh toán trước đó.",
     "HanhDong": "Không đổi",
-    "TestCase": "TC_PV_032"
+    "TestCase": "–"
    },
    {
     "Ma": "W10-N3",
@@ -564,7 +564,7 @@
     "DieuKien": "Gửi món khi order Chờ thanh toán",
     "ThongBao": "Order đã chuyển sang thanh toán hoặc đã đóng, không thể gửi món.",
     "HanhDong": "Món không vào Bếp",
-    "TestCase": "TC_PV_033"
+    "TestCase": "–"
    },
    {
     "Ma": "W10-N4",
@@ -572,7 +572,7 @@
     "DieuKien": "Thu hồi khi Thu ngân đã nhận tiền",
     "ThongBao": "Thu ngân đã nhận tiền, không thể thu hồi yêu cầu.",
     "HanhDong": "Order giữ trạng thái",
-    "TestCase": "TC_PV_035"
+    "TestCase": "–"
    }
   ]
  },
@@ -595,7 +595,7 @@
     "DieuKien": "Hoàn thành món đã được xử lý ở máy khác",
     "ThongBao": "Món đã được xử lý hoặc không còn chờ chế biến.",
     "HanhDong": "Không đổi",
-    "TestCase": "TC_BEP_006"
+    "TestCase": "TC_BEP_003"
    },
    {
     "Ma": "W11-N2",
@@ -603,7 +603,7 @@
     "DieuKien": "Phục vụ gọi món A đang báo hết",
     "ThongBao": "Món A hiện trạng thái hết",
     "HanhDong": "Không chọn được món A",
-    "TestCase": "TC_BEP_007"
+    "TestCase": "TC_PV_006"
    },
    {
     "Ma": "W11-N3",
@@ -611,7 +611,7 @@
     "DieuKien": "Món đã bị Phục vụ hủy",
     "ThongBao": "(không có)",
     "HanhDong": "Món rời hàng chờ Bếp",
-    "TestCase": "TC_BEP_009"
+    "TestCase": "TC_PV_007"
    }
   ]
  },
@@ -634,7 +634,7 @@
     "DieuKien": "Món chưa được Bếp hoàn thành",
     "ThongBao": "(không có)",
     "HanhDong": "Món không hiện trên Chạy bàn và Trả món",
-    "TestCase": "TC_BEP_010"
+    "TestCase": "TC_BEP_007"
    },
    {
     "Ma": "W12-N2",
@@ -642,7 +642,7 @@
     "DieuKien": "Chạy bàn mở trang Quản lý",
     "ThongBao": "Tài khoản của bạn không có quyền truy cập chức năng này.",
     "HanhDong": "Bị đưa về /ChayBan",
-    "TestCase": "TC_PQ_006"
+    "TestCase": "TC_DN_025"
    }
   ]
  },
@@ -665,7 +665,7 @@
     "DieuKien": "Mở ca khi đã có ca mở",
     "ThongBao": "Bạn đã có ca đang mở.",
     "HanhDong": "Không tạo ca thứ 2",
-    "TestCase": "TC_TN_002"
+    "TestCase": "TC_TN_001"
    },
    {
     "Ma": "W13-N2",
@@ -673,7 +673,7 @@
     "DieuKien": "Tiền đầu ca âm",
     "ThongBao": "Trình duyệt chặn (min = 0)",
     "HanhDong": "Không mở ca",
-    "TestCase": "TC_TN_003"
+    "TestCase": "TC_TN_004"
    },
    {
     "Ma": "W13-N3",
@@ -681,7 +681,7 @@
     "DieuKien": "Thu tiền khi chưa mở ca",
     "ThongBao": "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca).",
     "HanhDong": "Order không đổi",
-    "TestCase": "TC_TN_004"
+    "TestCase": "TC_TN_013"
    }
   ]
  },
@@ -704,7 +704,7 @@
     "DieuKien": "Khách trả thiếu",
     "ThongBao": "Còn thiếu 50.000đ.",
     "HanhDong": "Ở lại popup, chưa đóng",
-    "TestCase": "TC_TN_011"
+    "TestCase": "TC_TN_010"
    },
    {
     "Ma": "W14-N2",
@@ -712,7 +712,7 @@
     "DieuKien": "Không chọn hình thức thanh toán",
     "ThongBao": "Hãy chọn ít nhất một hình thức thanh toán.",
     "HanhDong": "Ở lại popup, chưa đóng",
-    "TestCase": "TC_TN_012"
+    "TestCase": "–"
    },
    {
     "Ma": "W14-N3",
@@ -720,7 +720,7 @@
     "DieuKien": "Chuyển khoản chưa tick \"Đã kiểm tra giao dịch\"",
     "ThongBao": "Hãy tick \"Đã kiểm tra giao dịch\" sau khi xác nhận tiền thẻ / chuyển khoản đã về.",
     "HanhDong": "Ở lại popup, chưa đóng",
-    "TestCase": "TC_TN_014"
+    "TestCase": "TC_TN_012"
    },
    {
     "Ma": "W14-N4",
@@ -728,7 +728,7 @@
     "DieuKien": "Bớt tiền lẻ vượt mức",
     "ThongBao": "Bớt tiền lẻ tối đa 10.000đ.",
     "HanhDong": "Ở lại popup, chưa đóng",
-    "TestCase": "TC_TN_016"
+    "TestCase": "TC_TN_036"
    },
    {
     "Ma": "W14-N5",
@@ -736,7 +736,7 @@
     "DieuKien": "Tách hóa đơn sau khi đã thu một phần",
     "ThongBao": "Không thể tách sau khi đã nhận một phần tiền.",
     "HanhDong": "Không tách",
-    "TestCase": "TC_TN_024"
+    "TestCase": "–"
    }
   ]
  },
@@ -759,7 +759,7 @@
     "DieuKien": "Mã món trùng",
     "ThongBao": "Mã món đã tồn tại.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_TD_003"
+    "TestCase": "TC_TD_004"
    },
    {
     "Ma": "W15-N2",
@@ -767,7 +767,7 @@
     "DieuKien": "Mã vạch trùng",
     "ThongBao": "Mã vạch đã tồn tại.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_TD_004"
+    "TestCase": "TC_TD_005"
    },
    {
     "Ma": "W15-N3",
@@ -775,7 +775,7 @@
     "DieuKien": "Đồ uống chưa chọn pha chế / đóng chai",
     "ThongBao": "Vui lòng chọn đồ uống pha chế hoặc đóng chai.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_TD_005"
+    "TestCase": "–"
    },
    {
     "Ma": "W15-N4",
@@ -783,7 +783,7 @@
     "DieuKien": "Xóa nhóm đang có món",
     "ThongBao": "Không xóa được nhóm …",
     "HanhDong": "Nhóm còn nguyên",
-    "TestCase": "TC_TD_018"
+    "TestCase": "TC_TD_031"
    }
   ]
  },
@@ -806,7 +806,7 @@
     "DieuKien": "Số bàn trùng trong cùng tầng",
     "ThongBao": "Số bàn N bị trùng ở tầng T.",
     "HanhDong": "Không lưu bố cục",
-    "TestCase": "TC_TD_021"
+    "TestCase": "TC_TL_007"
    },
    {
     "Ma": "W16-N2",
@@ -822,7 +822,7 @@
     "DieuKien": "Xóa bàn đã có Order / đặt chỗ",
     "ThongBao": "Bàn N đã có Order hoặc đặt chỗ nên không xóa được (để giữ lịch sử).",
     "HanhDong": "Bàn còn nguyên",
-    "TestCase": "–"
+    "TestCase": "TC_TL_008"
    }
   ]
  },
@@ -845,7 +845,7 @@
     "DieuKien": "Bỏ trống ĐT di động",
     "ThongBao": "ĐT di động là bắt buộc.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_DT_002"
+    "TestCase": "TC_DT_003"
    },
    {
     "Ma": "W17-N2",
@@ -853,7 +853,7 @@
     "DieuKien": "ĐT trùng khách khác",
     "ThongBao": "ĐT … đã dùng cho khách … Có thể dùng Gộp khách hàng nếu là cùng một người.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_DT_003"
+    "TestCase": "TC_DT_002"
    },
    {
     "Ma": "W17-N3",
@@ -861,7 +861,7 @@
     "DieuKien": "Xóa NCC đã có phiếu nhập",
     "ThongBao": "Nhà cung cấp … đã phát sinh phiếu nhập hàng, không xóa được. Có thể chọn Ngừng theo dõi.",
     "HanhDong": "Không xóa",
-    "TestCase": "TC_DT_017"
+    "TestCase": "TC_DT_016"
    }
   ]
  },
@@ -884,7 +884,7 @@
     "DieuKien": "Mật khẩu dưới 10 ký tự",
     "ThongBao": "Mật khẩu tối thiểu 10 ký tự.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_NV_004"
+    "TestCase": "TC_NV_003"
    },
    {
     "Ma": "W18-N2",
@@ -892,7 +892,7 @@
     "DieuKien": "Không chọn vai trò",
     "ThongBao": "Chọn ít nhất một vai trò.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_NV_005"
+    "TestCase": "TC_NV_003"
    },
    {
     "Ma": "W18-N3",
@@ -900,7 +900,7 @@
     "DieuKien": "Ngừng tài khoản đang đăng nhập",
     "ThongBao": "Không được chuyển tài khoản đang đăng nhập sang Ngừng làm việc.",
     "HanhDong": "Không đổi",
-    "TestCase": "TC_NV_011"
+    "TestCase": "TC_NV_010"
    },
    {
     "Ma": "W18-N4",
@@ -908,7 +908,7 @@
     "DieuKien": "Xóa nhân viên đã có dữ liệu",
     "ThongBao": "Không xóa được … Hãy dùng Ngừng làm việc.",
     "HanhDong": "Không xóa",
-    "TestCase": "TC_NV_014"
+    "TestCase": "TC_NV_012"
    }
   ]
  },
@@ -931,7 +931,7 @@
     "DieuKien": "Tỷ lệ giảm bằng 0 hoặc trên 100",
     "ThongBao": "Tỷ lệ giảm phải lớn hơn 0 và không quá 100%.",
     "HanhDong": "Không lưu",
-    "TestCase": "–"
+    "TestCase": "TC_BH_013"
    },
    {
     "Ma": "W19-N2",
@@ -947,7 +947,7 @@
     "DieuKien": "Từ ngày sau đến ngày",
     "ThongBao": "Áp dụng từ ngày không được sau đến ngày.",
     "HanhDong": "Không lưu",
-    "TestCase": "–"
+    "TestCase": "TC_BH_013"
    },
    {
     "Ma": "W19-N4",
@@ -955,7 +955,7 @@
     "DieuKien": "Xóa khuyến mại đã dùng ở hóa đơn",
     "ThongBao": "Khuyến mại … đã dùng ở N hóa đơn nên không xóa được … Hãy bấm Tạm dừng để ngừng áp dụng.",
     "HanhDong": "Không xóa",
-    "TestCase": "–"
+    "TestCase": "TC_BH_015"
    }
   ]
  },
@@ -986,7 +986,7 @@
     "DieuKien": "Số tiền dòng bằng 0",
     "ThongBao": "Dòng 1: số tiền phải lớn hơn 0.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_QT_005"
+    "TestCase": "–"
    },
    {
     "Ma": "W20-N3",
@@ -994,7 +994,7 @@
     "DieuKien": "Số chứng từ trùng",
     "ThongBao": "Số chứng từ … đã tồn tại.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_QT_007"
+    "TestCase": "–"
    },
    {
     "Ma": "W20-N4",
@@ -1025,7 +1025,7 @@
     "DieuKien": "Bỏ trống ĐVT chính",
     "ThongBao": "Đơn vị tính là bắt buộc.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_KHO_002"
+    "TestCase": "–"
    },
    {
     "Ma": "W21-N2",
@@ -1033,7 +1033,7 @@
     "DieuKien": "Đơn vị chuyển đổi trùng ĐVT chính",
     "ThongBao": "Đơn vị chuyển đổi … trùng ĐVT chính.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_KHO_003"
+    "TestCase": "TC_TD_036"
    },
    {
     "Ma": "W21-N3",
@@ -1041,7 +1041,7 @@
     "DieuKien": "Xuất vượt tồn",
     "ThongBao": "Không đủ nguyên liệu để xuất. Kiểm tra tồn kho hiện tại.",
     "HanhDong": "Không lưu phiếu",
-    "TestCase": "TC_KHO_014"
+    "TestCase": "TC_KHO_004"
    },
    {
     "Ma": "W21-N4",
@@ -1049,7 +1049,7 @@
     "DieuKien": "Xóa kho đã có chứng từ",
     "ThongBao": "Kho … đã phát sinh chứng từ nhập/xuất, không xóa được. Có thể chọn Ngừng theo dõi.",
     "HanhDong": "Không xóa",
-    "TestCase": "TC_KHO_009"
+    "TestCase": "TC_TL_024"
    }
   ]
  },
@@ -1072,7 +1072,7 @@
     "DieuKien": "Ghi nợ nhưng không chọn NCC",
     "ThongBao": "Phiếu chưa thanh toán (ghi nợ) cần chọn Nhà cung cấp.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_MH_004"
+    "TestCase": "TC_MH_003"
    },
    {
     "Ma": "W22-N2",
@@ -1080,7 +1080,7 @@
     "DieuKien": "Phiếu không có dòng hàng",
     "ThongBao": "Phiếu nhập cần ít nhất một dòng hàng.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_MH_005"
+    "TestCase": "TC_MH_004"
    },
    {
     "Ma": "W22-N3",
@@ -1088,7 +1088,7 @@
     "DieuKien": "Ngày nhập ở tương lai",
     "ThongBao": "Ngày nhập không được ở tương lai.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_MH_007"
+    "TestCase": "TC_MH_005"
    },
    {
     "Ma": "W22-N4",
@@ -1096,7 +1096,7 @@
     "DieuKien": "Trả thừa",
     "ThongBao": "Số trả vượt tổng số chưa trả …đ.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_MH_032"
+    "TestCase": "TC_MH_019"
    },
    {
     "Ma": "W22-N5",
@@ -1104,7 +1104,7 @@
     "DieuKien": "Xóa phiếu đã trả nợ",
     "ThongBao": "Phiếu … đã trả nợ …đ, không xóa được. Hãy xóa phiếu trả nợ trước.",
     "HanhDong": "Không xóa",
-    "TestCase": "TC_MH_024"
+    "TestCase": "TC_MH_009"
    }
   ]
  },
@@ -1127,7 +1127,7 @@
     "DieuKien": "Xem hóa đơn quá 366 ngày",
     "ThongBao": "Chỉ xem tối đa 366 ngày mỗi lần để trang không quá nặng.",
     "HanhDong": "Không tải lưới",
-    "TestCase": "TC_BC_015"
+    "TestCase": "–"
    },
    {
     "Ma": "W23-N2",
@@ -1135,7 +1135,7 @@
     "DieuKien": "Lý do hủy dưới 5 ký tự",
     "ThongBao": "Vui lòng nhập lý do hủy (ít nhất 5 ký tự).",
     "HanhDong": "Không hủy",
-    "TestCase": "TC_BC_016"
+    "TestCase": "TC_BH_006"
    },
    {
     "Ma": "W23-N3",
@@ -1143,7 +1143,7 @@
     "DieuKien": "Hủy hóa đơn chưa thanh toán xong",
     "ThongBao": "Hóa đơn HD… chưa thanh toán xong. Hãy xử lý ở màn hình Thu ngân.",
     "HanhDong": "Không hủy",
-    "TestCase": "TC_BC_018"
+    "TestCase": "TC_BH_007"
    },
    {
     "Ma": "W23-N4",
@@ -1151,7 +1151,7 @@
     "DieuKien": "Hủy lại hóa đơn đã hủy",
     "ThongBao": "Hóa đơn HD… đã được hủy trước đó.",
     "HanhDong": "Không đổi",
-    "TestCase": "TC_BC_019"
+    "TestCase": "TC_BH_008"
    }
   ]
  },
@@ -1174,7 +1174,7 @@
     "DieuKien": "Bỏ trống tên nhà hàng",
     "ThongBao": "Tên nhà hàng là bắt buộc.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_HT_002"
+    "TestCase": "–"
    },
    {
     "Ma": "W24-N2",
@@ -1182,7 +1182,7 @@
     "DieuKien": "Cổng SMTP ngoài 1–65535",
     "ThongBao": "Cổng phải từ 1 đến 65535 (Gmail: 587).",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_HT_005"
+    "TestCase": "TC_TL_013"
    },
    {
     "Ma": "W24-N3",
@@ -1190,7 +1190,7 @@
     "DieuKien": "Số phút hủy món ngoài 1–120",
     "ThongBao": "Thời gian cho phép hủy món phải là số nguyên từ 1 đến 120 phút.",
     "HanhDong": "Không hiện hộp xác nhận, không lưu",
-    "TestCase": "TC_HT_019"
+    "TestCase": "TC_NV_018"
    },
    {
     "Ma": "W24-N4",
@@ -1198,7 +1198,7 @@
     "DieuKien": "Lời mở đầu website thiếu tiêu đề",
     "ThongBao": "Tiêu đề lời mở đầu là bắt buộc.",
     "HanhDong": "Không lưu",
-    "TestCase": "TC_HT_024"
+    "TestCase": "–"
    }
   ]
  }

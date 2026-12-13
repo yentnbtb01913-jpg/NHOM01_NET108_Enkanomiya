@@ -30,7 +30,7 @@ Ví dụ: mong đợi "Số điện thoại phải có 9 đến 11 chữ số." 
 2. Kéo **Swimlane** (làn) cho từng tác nhân ở cột "Làn" bên dưới, ví dụ Phục vụ | Hệ thống | Bếp.
 3. Đi từ **Initial Node** → các **Action** theo thứ tự bước của luồng Thuận → **Final Node** ghi "Thuận – Pass".
 4. Mỗi luồng Nghịch: tại bước rẽ, đặt một **Decision Node** có điều kiện trong ngoặc vuông, ví dụ `[món đã quá 15 phút]`. Nhánh đỏ đi tới một Action "Hệ thống báo: …", rồi tới **Activity Final** ghi mã luồng `W08-N1`.
-5. Ghi mã test case (TC_…) vào Note gắn ở Final Node để đối chiếu với file Excel.
+5. Ghi mã test case (TC_…) vào Note gắn ở Final Node để đối chiếu với file Excel Cột TC dùng mã trong KeHoachKiemThu_Enkanomiya_NHOM1_v2.xlsx; "–" là luồng chưa có test case Excel riêng.
 
 ---
 
@@ -58,11 +58,11 @@ Ví dụ: mong đợi "Số điện thoại phải có 9 đến 11 chữ số." 
 
 | Luồng | Rẽ ở bước | Điều kiện | KQ mong đợi – Thông báo | KQ mong đợi – Hành động | TC |
 |---|---|---|---|---|---|
-| W00-N1 | 3 | Bàn đã xếp vẫn còn khách cũ | "Bàn N vẫn còn khách đang phục vụ. Hãy xếp bàn khác cho khách." | Không mở order, phiếu giữ trạng thái Đã xếp bàn | TC_LT_019 |
-| W00-N2 | 4 | Gọi món Bếp đã báo hết | Món hiện trạng thái hết. Nếu vẫn cất được thì báo "Một món đã chọn không còn được phép bán." | Không gửi món đó | TC_PV_012 |
-| W00-N3 | 4 | Hủy món đã gửi bếp quá thời gian cho phép | "Đã quá N phút kể từ lúc gửi Bếp/Bar …, không được hủy món." | Nút Hủy món bị khóa, món vẫn Chờ chế biến | TC_PV_020 |
-| W00-N4 | 8 | Thu ngân chưa mở ca | "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)." | Order không đổi | TC_TN_004 |
-| W00-N5 | 8 | Khách trả thiếu | Popup Thu tiền hiện "Còn thiếu …đ.", nút ĐÓNG bị khóa | Ở lại popup thu tiền, chưa đóng hóa đơn | TC_TN_011 |
+| W00-N1 | 3 | Bàn đã xếp vẫn còn khách cũ | "Bàn N vẫn còn khách đang phục vụ. Hãy xếp bàn khác cho khách." | Không mở order, phiếu giữ trạng thái Đã xếp bàn | TC_LT_011 |
+| W00-N2 | 4 | Gọi món Bếp đã báo hết | Món hiện trạng thái hết. Nếu vẫn cất được thì báo "Một món đã chọn không còn được phép bán." | Không gửi món đó | TC_PV_006 |
+| W00-N3 | 4 | Hủy món đã gửi bếp quá thời gian cho phép | "Đã quá N phút kể từ lúc gửi Bếp/Bar …, không được hủy món." | Nút Hủy món bị khóa, món vẫn Chờ chế biến | TC_PV_008 |
+| W00-N4 | 8 | Thu ngân chưa mở ca | "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)." | Order không đổi | TC_TN_013 |
+| W00-N5 | 8 | Khách trả thiếu | Popup Thu tiền hiện "Còn thiếu …đ.", nút ĐÓNG bị khóa | Ở lại popup thu tiền, chưa đóng hóa đơn | TC_TN_010 |
 
 ---
 
@@ -75,8 +75,8 @@ Ví dụ: mong đợi "Số điện thoại phải có 9 đến 11 chữ số." 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W01-N1 | Món đã tick Ngừng bán | (không có) | Món B không có trên trang Thực đơn | TC_WK_005 |
-| W01-N2 | Mở trang nội bộ khi chưa đăng nhập (`/QuanLy`) | (không có) | Chuyển về `/TaiKhoan/DangNhap?ReturnUrl=/QuanLy` | TC_PQ_001 |
+| W01-N1 | Món đã tick Ngừng bán | (không có) | Món B không có trên trang Thực đơn | TC_TD_010 |
+| W01-N2 | Mở trang nội bộ khi chưa đăng nhập (`/QuanLy`) | (không có) | Chuyển về `/TaiKhoan/DangNhap?ReturnUrl=/QuanLy` | TC_DN_024 |
 
 ## W02 – Đặt bàn trực tuyến
 
@@ -89,10 +89,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | TC |
 |---|---|---|
-| W02-N1 | Giờ đến còn dưới 30 phút | TC_WK_007 |
-| W02-N2 | Email sai định dạng (`hoa@gmail`) | TC_WK_008 |
-| W02-N3 | Số khách vượt 50 | TC_WK_009 |
-| W02-N4 | Họ tên 1 ký tự | TC_WK_010 |
+| W02-N1 | Giờ đến còn dưới 30 phút | TC_LT_003 |
+| W02-N2 | Email sai định dạng (`hoa@gmail`) | TC_LT_003 |
+| W02-N3 | Số khách vượt 50 | TC_LT_003 |
+| W02-N4 | Họ tên 1 ký tự | TC_LT_003 |
 
 ## W03 – Đăng nhập theo vai trò, đăng xuất
 
@@ -103,11 +103,11 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W03-N1 | Sai mật khẩu | "Tên đăng nhập hoặc mật khẩu không đúng." | Ở lại trang đăng nhập, ô tên giữ giá trị | TC_DN_007 |
-| W03-N2 | Tài khoản không tồn tại | "Tên đăng nhập hoặc mật khẩu không đúng." (không lộ tài khoản có hay không) | Ở lại trang | TC_DN_008 |
-| W03-N3 | Bỏ trống tên đăng nhập | Trình duyệt nhắc nhập ô (required) | Không gửi form | TC_DN_009 |
-| W03-N4 | Tài khoản đã Ngừng làm việc | "Tên đăng nhập hoặc mật khẩu không đúng." | Ở lại trang | TC_DN_011 |
-| W03-N5 | Bỏ trống mật khẩu | Trình duyệt nhắc nhập ô (required) | Không gửi form | TC_DN_010 |
+| W03-N1 | Sai mật khẩu | "Tên đăng nhập hoặc mật khẩu không đúng." | Ở lại trang đăng nhập, ô tên giữ giá trị | TC_DN_003 |
+| W03-N2 | Tài khoản không tồn tại | "Tên đăng nhập hoặc mật khẩu không đúng." (không lộ tài khoản có hay không) | Ở lại trang | TC_DN_004 |
+| W03-N3 | Bỏ trống tên đăng nhập | Trình duyệt nhắc nhập ô (required) | Không gửi form | TC_DN_006 |
+| W03-N4 | Tài khoản đã Ngừng làm việc | "Tên đăng nhập hoặc mật khẩu không đúng." | Ở lại trang | TC_DN_005 |
+| W03-N5 | Bỏ trống mật khẩu | Trình duyệt nhắc nhập ô (required) | Không gửi form | TC_DN_006 |
 
 ## W04 – Quên mật khẩu (OTP qua email)
 
@@ -123,10 +123,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W04-N1 | Bỏ trống tên hoặc email | "Hãy nhập tên đăng nhập và email đã khai trong hồ sơ nhân viên." | Ở lại trang | TC_DN_027 |
-| W04-N2 | Nhập sai OTP | "Mã OTP không đúng. Bạn còn 4 lần thử." | Ở lại trang OTP | TC_DN_032 |
-| W04-N3 | Sai OTP lần thứ 5 | "Bạn đã nhập sai 5 lần, mã OTP này đã bị khóa. Hãy yêu cầu mã mới." | Mã bị khóa, nhập đúng cũng không nhận | TC_DN_033 |
-| W04-N4 | Xin mã mới trong 60 giây | "Mã OTP vừa được gửi. Vui lòng chờ N giây rồi thử lại." | Không gửi thư mới | TC_DN_035 |
+| W04-N1 | Bỏ trống tên hoặc email | "Hãy nhập tên đăng nhập và email đã khai trong hồ sơ nhân viên." | Ở lại trang | – |
+| W04-N2 | Nhập sai OTP | "Mã OTP không đúng. Bạn còn 4 lần thử." | Ở lại trang OTP | TC_DN_015 |
+| W04-N3 | Sai OTP lần thứ 5 | "Bạn đã nhập sai 5 lần, mã OTP này đã bị khóa. Hãy yêu cầu mã mới." | Mã bị khóa, nhập đúng cũng không nhận | TC_DN_015 |
+| W04-N4 | Xin mã mới trong 60 giây | "Mã OTP vừa được gửi. Vui lòng chờ N giây rồi thử lại." | Không gửi thư mới | TC_DN_016 |
 
 ## W05 – Phân quyền truy cập
 
@@ -136,10 +136,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W05-N1 | Nhân viên (Bếp, Lễ tân, Chạy bàn) mở `/QuanLy` | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/Bep` | TC_PQ_002 |
-| W05-N2 | Nhân viên mở màn hình của vai trò khác (Phục vụ → `/ThuNgan`, Thu ngân → `/Bep`) | Như trên | Bị đưa về `/PhucVu` | TC_PQ_003 |
-| W05-N3 | Nhân viên mở trang quản lý (Nhóm món, Chức năng nhân viên, Mua hàng, Quỹ tiền…) | Như trên | Bị đưa về `/ThuNgan` | TC_PQ_013 |
-| W05-N4 | Thu ngân gửi lưu đặt chỗ | Như trên | Không lưu, bị đưa về `/ThuNgan` | TC_PQ_010 |
+| W05-N1 | Nhân viên (Bếp, Lễ tân, Chạy bàn) mở `/QuanLy` | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/Bep` | TC_DN_025 |
+| W05-N2 | Nhân viên mở màn hình của vai trò khác (Phục vụ → `/ThuNgan`, Thu ngân → `/Bep`) | Như trên | Bị đưa về `/PhucVu` | TC_DN_025 |
+| W05-N3 | Nhân viên mở trang quản lý (Nhóm món, Chức năng nhân viên, Mua hàng, Quỹ tiền…) | Như trên | Bị đưa về `/ThuNgan` | TC_DN_025 |
+| W05-N4 | Thu ngân gửi lưu đặt chỗ | Như trên | Không lưu, bị đưa về `/ThuNgan` | – |
 
 ## W06 – Đổi mật khẩu
 
@@ -149,10 +149,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W06-N1 | Mật khẩu hiện tại sai | "Mật khẩu hiện tại không đúng." | Ở lại popup, mật khẩu không đổi | TC_DN_021 |
-| W06-N2 | Mật khẩu mới dưới 8 ký tự | "Mật khẩu mới phải có ít nhất 8 ký tự." | Như trên | TC_DN_022 |
-| W06-N3 | Nhập lại không khớp | "Nhập lại mật khẩu mới không khớp." | Như trên | TC_DN_025 |
-| W06-N4 | Mật khẩu mới trùng mật khẩu cũ | "Mật khẩu mới phải khác mật khẩu hiện tại." | Như trên | TC_DN_026 |
+| W06-N1 | Mật khẩu hiện tại sai | "Mật khẩu hiện tại không đúng." | Ở lại popup, mật khẩu không đổi | TC_DN_020 |
+| W06-N2 | Mật khẩu mới dưới 8 ký tự | "Mật khẩu mới phải có ít nhất 8 ký tự." | Như trên | TC_DN_030 |
+| W06-N3 | Nhập lại không khớp | "Nhập lại mật khẩu mới không khớp." | Như trên | TC_DN_021 |
+| W06-N4 | Mật khẩu mới trùng mật khẩu cũ | "Mật khẩu mới phải khác mật khẩu hiện tại." | Như trên | TC_DN_022 |
 
 ## W07 – Lễ tân: đặt chỗ → xếp bàn → nhận bàn / hủy
 
@@ -168,12 +168,12 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W07-N1 | Bỏ trống tên khách | "Vui lòng nhập tên khách hàng." | Không lưu, ở lại popup, giữ dữ liệu đã nhập | TC_LT_002 |
-| W07-N2 | SĐT sai độ dài | "Số điện thoại phải có 9 đến 11 chữ số." | Như trên | TC_LT_004 |
+| W07-N1 | Bỏ trống tên khách | "Vui lòng nhập tên khách hàng." | Không lưu, ở lại popup, giữ dữ liệu đã nhập | TC_LT_018 |
+| W07-N2 | SĐT sai độ dài | "Số điện thoại phải có 9 đến 11 chữ số." | Như trên | TC_LT_006 |
 | W07-N3 | Giờ đến đã qua | "Giờ đến đã qua. Vui lòng kiểm tra lại ngày và giờ." | Như trên | TC_LT_007 |
-| W07-N4 | Xếp vào bàn đang có khách | "Bàn N đang có khách phục vụ, chưa thể giữ cho giờ HH:mm." | Không xếp | TC_LT_010 |
-| W07-N5 | Gửi bếp khi chưa xếp bàn | "Cần xếp bàn trước khi gửi Bếp/Bar." | Món không vào Bếp | TC_LT_013 |
-| W07-N6 | Hủy phiếu rồi thao tác tiếp | "Phiếu đang ở trạng thái "Đã hủy", không thể …" | Không đổi | TC_LT_022 |
+| W07-N4 | Xếp vào bàn đang có khách | "Bàn N đang có khách phục vụ, chưa thể giữ cho giờ HH:mm." | Không xếp | – |
+| W07-N5 | Gửi bếp khi chưa xếp bàn | "Cần xếp bàn trước khi gửi Bếp/Bar." | Món không vào Bếp | – |
+| W07-N6 | Hủy phiếu rồi thao tác tiếp | "Phiếu đang ở trạng thái "Đã hủy", không thể …" | Không đổi | – |
 
 ## W08 – Lập order, gửi Bếp/Bar, gọi thêm, chuyển và ghép bàn
 
@@ -188,12 +188,12 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W08-N1 | Cất khi chưa chọn món | "Hãy chọn ít nhất một món trước khi cất Order." | Không lưu | TC_PV_004 |
-| W08-N2 | Không chọn bàn, không chọn mang về | "Hãy chọn bàn hoặc đổi hình thức sang mang về." | Không lưu | TC_PV_005 |
-| W08-N3 | Chọn bàn đang có order | "Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món." | Không lưu | TC_PV_008 |
-| W08-N4 | Gửi bếp khi không có món mới | "Không có món mới để gửi." | Không đổi | TC_PV_015 |
-| W08-N5 | Chuyển sang bàn đang có order | "Bàn đã có Order. Hãy dùng Ghép order." | Order vẫn ở bàn cũ | TC_PV_025 |
-| W08-N6 | Bấm Hủy bỏ ở hộp xác nhận "Cất và gửi bếp" | (không có) | Ở lại màn hình gọi món, không lưu order, Bếp không nhận món | TC_PV_004 (tự động: OD_02) |
+| W08-N1 | Cất khi chưa chọn món | "Hãy chọn ít nhất một món trước khi cất Order." | Không lưu | TC_PV_003 |
+| W08-N2 | Không chọn bàn, không chọn mang về | "Hãy chọn bàn hoặc đổi hình thức sang mang về." | Không lưu | TC_PV_003 |
+| W08-N3 | Chọn bàn đang có order | "Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món." | Không lưu | TC_PV_004 |
+| W08-N4 | Gửi bếp khi không có món mới | "Không có món mới để gửi." | Không đổi | TC_PV_017 |
+| W08-N5 | Chuyển sang bàn đang có order | "Bàn đã có Order. Hãy dùng Ghép order." | Order vẫn ở bàn cũ | – |
+| W08-N6 | Bấm Hủy bỏ ở hộp xác nhận "Cất và gửi bếp" | (không có) | Ở lại màn hình gọi món, không lưu order, Bếp không nhận món | TC_PV_002 |
 
 ## W09 – Hủy món và hủy Order (giới hạn thời gian)
 
@@ -208,12 +208,12 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W09-N1 | Hủy món không có lý do | "Hủy món phải nhập hoặc chọn lý do." | Món không bị hủy | TC_PV_018 |
-| W09-N2 | Món đã gửi quá N phút | "Đã quá N phút kể từ lúc gửi Bếp/Bar, không được hủy món." | Nút Hủy món tự khóa, popup đang mở tự đóng | TC_PV_020 |
-| W09-N3 | Quản lý hủy món quá hạn | "Đã quá N phút kể từ lúc gửi Bếp/Bar (gửi lúc HH:mm), không được hủy món." | Nút khóa; gửi thẳng lên máy chủ cũng bị từ chối | TC_PV_021 |
-| W09-N4 | Món Bếp đã làm xong | "Bếp/Bar đã làm xong món, không được hủy." | Nút khóa, Trả món không có nút Hủy | TC_PV_022 |
-| W09-N5 | Hủy Order còn món đã gửi Bếp | "Order còn N món đã gửi Bếp/Bar (đang nấu hoặc khách đang dùng), không được hủy cả Order. Hãy hủy từng món còn trong thời gian cho phép trước." | Nút Hủy bỏ khóa, order vẫn Đang phục vụ | TC_PV_037 |
-| W09-N6 | Hủy Order đang Chờ thanh toán | "Order đang chờ Thu ngân thanh toán. Hãy thu hồi yêu cầu thanh toán trước." | Nút Hủy khóa | TC_PV_039 |
+| W09-N1 | Hủy món không có lý do | "Hủy món phải nhập hoặc chọn lý do." | Món không bị hủy | – |
+| W09-N2 | Món đã gửi quá N phút | "Đã quá N phút kể từ lúc gửi Bếp/Bar, không được hủy món." | Nút Hủy món tự khóa, popup đang mở tự đóng | TC_PV_008 |
+| W09-N3 | Quản lý hủy món quá hạn | "Đã quá N phút kể từ lúc gửi Bếp/Bar (gửi lúc HH:mm), không được hủy món." | Nút khóa; gửi thẳng lên máy chủ cũng bị từ chối | TC_PV_008 |
+| W09-N4 | Món Bếp đã làm xong | "Bếp/Bar đã làm xong món, không được hủy." | Nút khóa, Trả món không có nút Hủy | TC_PV_009 |
+| W09-N5 | Hủy Order còn món đã gửi Bếp | "Order còn N món đã gửi Bếp/Bar (đang nấu hoặc khách đang dùng), không được hủy cả Order. Hãy hủy từng món còn trong thời gian cho phép trước." | Nút Hủy bỏ khóa, order vẫn Đang phục vụ | TC_PV_014 |
+| W09-N6 | Hủy Order đang Chờ thanh toán | "Order đang chờ Thu ngân thanh toán. Hãy thu hồi yêu cầu thanh toán trước." | Nút Hủy khóa | TC_PV_023 |
 
 ## W10 – Kiểm đồ và yêu cầu thanh toán
 
@@ -227,10 +227,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W10-N1 | Trả lại nhiều hơn đã gọi | "Số lượng trả lại phải từ 0 đến số lượng đã gọi." | Không lưu | TC_PV_030 |
-| W10-N2 | Gửi yêu cầu lần 2 | "Order này đã được gửi yêu cầu thanh toán trước đó." | Không đổi | TC_PV_032 |
-| W10-N3 | Gửi món khi order Chờ thanh toán | "Order đã chuyển sang thanh toán hoặc đã đóng, không thể gửi món." | Món không vào Bếp | TC_PV_033 |
-| W10-N4 | Thu hồi khi Thu ngân đã nhận tiền | "Thu ngân đã nhận tiền, không thể thu hồi yêu cầu." | Order giữ trạng thái | TC_PV_035 |
+| W10-N1 | Trả lại nhiều hơn đã gọi | "Số lượng trả lại phải từ 0 đến số lượng đã gọi." | Không lưu | – |
+| W10-N2 | Gửi yêu cầu lần 2 | "Order này đã được gửi yêu cầu thanh toán trước đó." | Không đổi | – |
+| W10-N3 | Gửi món khi order Chờ thanh toán | "Order đã chuyển sang thanh toán hoặc đã đóng, không thể gửi món." | Món không vào Bếp | – |
+| W10-N4 | Thu hồi khi Thu ngân đã nhận tiền | "Thu ngân đã nhận tiền, không thể thu hồi yêu cầu." | Order giữ trạng thái | – |
 
 ## W11 – Bếp chế biến, báo hết / báo còn món
 
@@ -245,9 +245,9 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W11-N1 | Hoàn thành món đã được xử lý ở máy khác | "Món đã được xử lý hoặc không còn chờ chế biến." | Không đổi | TC_BEP_006 |
-| W11-N2 | Phục vụ gọi món A đang báo hết | Món A hiện trạng thái hết | Không chọn được món A | TC_BEP_007 |
-| W11-N3 | Món đã bị Phục vụ hủy | (không có) | Món rời hàng chờ Bếp | TC_BEP_009 |
+| W11-N1 | Hoàn thành món đã được xử lý ở máy khác | "Món đã được xử lý hoặc không còn chờ chế biến." | Không đổi | TC_BEP_003 |
+| W11-N2 | Phục vụ gọi món A đang báo hết | Món A hiện trạng thái hết | Không chọn được món A | TC_PV_006 |
+| W11-N3 | Món đã bị Phục vụ hủy | (không có) | Món rời hàng chờ Bếp | TC_PV_007 |
 
 ## W12 – Chạy bàn giao món
 
@@ -261,8 +261,8 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W12-N1 | Món chưa được Bếp hoàn thành | (không có) | Món không hiện trên Chạy bàn và Trả món | TC_BEP_010 |
-| W12-N2 | Chạy bàn mở trang Quản lý | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/ChayBan` | TC_PQ_006 |
+| W12-N1 | Món chưa được Bếp hoàn thành | (không có) | Món không hiện trên Chạy bàn và Trả món | TC_BEP_007 |
+| W12-N2 | Chạy bàn mở trang Quản lý | "Tài khoản của bạn không có quyền truy cập chức năng này." | Bị đưa về `/ChayBan` | TC_DN_025 |
 
 ## W13 – Thu ngân mở / đóng ca
 
@@ -276,9 +276,9 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W13-N1 | Mở ca khi đã có ca mở | "Bạn đã có ca đang mở." | Không tạo ca thứ 2 | TC_TN_002 |
-| W13-N2 | Tiền đầu ca âm | Trình duyệt chặn (min = 0) | Không mở ca | TC_TN_003 |
-| W13-N3 | Thu tiền khi chưa mở ca | "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)." | Order không đổi | TC_TN_004 |
+| W13-N1 | Mở ca khi đã có ca mở | "Bạn đã có ca đang mở." | Không tạo ca thứ 2 | TC_TN_001 |
+| W13-N2 | Tiền đầu ca âm | Trình duyệt chặn (min = 0) | Không mở ca | TC_TN_004 |
+| W13-N3 | Thu tiền khi chưa mở ca | "Phải mở ca trước khi thu tiền (Thu ngân › Mở / đóng ca)." | Order không đổi | TC_TN_013 |
 
 ## W14 – Tính tiền và thanh toán
 
@@ -293,11 +293,11 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W14-N1 | Khách trả thiếu | "Còn thiếu 50.000đ." | Ở lại popup, chưa đóng | TC_TN_011 |
-| W14-N2 | Không chọn hình thức thanh toán | "Hãy chọn ít nhất một hình thức thanh toán." | Như trên | TC_TN_012 |
-| W14-N3 | Chuyển khoản chưa tick "Đã kiểm tra giao dịch" | "Hãy tick "Đã kiểm tra giao dịch" sau khi xác nhận tiền thẻ / chuyển khoản đã về." | Như trên | TC_TN_014 |
-| W14-N4 | Bớt tiền lẻ vượt mức | "Bớt tiền lẻ tối đa 10.000đ." (mức mặc định, Quản lý đổi được) | Như trên | TC_TN_016 |
-| W14-N5 | Tách hóa đơn sau khi đã thu một phần | "Không thể tách sau khi đã nhận một phần tiền." | Không tách | TC_TN_024 |
+| W14-N1 | Khách trả thiếu | "Còn thiếu 50.000đ." | Ở lại popup, chưa đóng | TC_TN_010 |
+| W14-N2 | Không chọn hình thức thanh toán | "Hãy chọn ít nhất một hình thức thanh toán." | Như trên | – |
+| W14-N3 | Chuyển khoản chưa tick "Đã kiểm tra giao dịch" | "Hãy tick "Đã kiểm tra giao dịch" sau khi xác nhận tiền thẻ / chuyển khoản đã về." | Như trên | TC_TN_012 |
+| W14-N4 | Bớt tiền lẻ vượt mức | "Bớt tiền lẻ tối đa 10.000đ." (mức mặc định, Quản lý đổi được) | Như trên | TC_TN_036 |
+| W14-N5 | Tách hóa đơn sau khi đã thu một phần | "Không thể tách sau khi đã nhận một phần tiền." | Không tách | – |
 
 ## W15 – Quản lý thực đơn
 
@@ -311,10 +311,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W15-N1 | Mã món trùng | "Mã món đã tồn tại." | Không lưu | TC_TD_003 |
-| W15-N2 | Mã vạch trùng | "Mã vạch đã tồn tại." | Không lưu | TC_TD_004 |
-| W15-N3 | Đồ uống chưa chọn pha chế / đóng chai | "Vui lòng chọn đồ uống pha chế hoặc đóng chai." | Không lưu | TC_TD_005 |
-| W15-N4 | Xóa nhóm đang có món | "Không xóa được nhóm …" | Nhóm còn nguyên | TC_TD_018 |
+| W15-N1 | Mã món trùng | "Mã món đã tồn tại." | Không lưu | TC_TD_004 |
+| W15-N2 | Mã vạch trùng | "Mã vạch đã tồn tại." | Không lưu | TC_TD_005 |
+| W15-N3 | Đồ uống chưa chọn pha chế / đóng chai | "Vui lòng chọn đồ uống pha chế hoặc đóng chai." | Không lưu | – |
+| W15-N4 | Xóa nhóm đang có món | "Không xóa được nhóm …" | Nhóm còn nguyên | TC_TD_031 |
 
 ## W16 – Sơ đồ nhà hàng (thiết kế bàn, khu vực)
 
@@ -325,9 +325,9 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W16-N1 | Số bàn trùng trong cùng tầng | "Số bàn N bị trùng ở tầng T." | Không lưu bố cục | TC_TD_021 |
+| W16-N1 | Số bàn trùng trong cùng tầng | "Số bàn N bị trùng ở tầng T." | Không lưu bố cục | TC_TL_007 |
 | W16-N2 | Lưu khi không có thay đổi | "Không có thay đổi để lưu." | Không đổi | – |
-| W16-N3 | Xóa bàn đã có Order / đặt chỗ | "Bàn N đã có Order hoặc đặt chỗ nên không xóa được (để giữ lịch sử)." | Bàn còn nguyên | – |
+| W16-N3 | Xóa bàn đã có Order / đặt chỗ | "Bàn N đã có Order hoặc đặt chỗ nên không xóa được (để giữ lịch sử)." | Bàn còn nguyên | TC_TL_008 |
 
 ## W17 – Khách hàng và nhà cung cấp
 
@@ -342,9 +342,9 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W17-N1 | Bỏ trống ĐT di động | "ĐT di động là bắt buộc." | Không lưu | TC_DT_002 |
-| W17-N2 | ĐT trùng khách khác | "ĐT … đã dùng cho khách … Có thể dùng Gộp khách hàng nếu là cùng một người." | Không lưu | TC_DT_003 |
-| W17-N3 | Xóa NCC đã có phiếu nhập | "Nhà cung cấp … đã phát sinh phiếu nhập hàng, không xóa được. Có thể chọn Ngừng theo dõi." | Không xóa | TC_DT_017 |
+| W17-N1 | Bỏ trống ĐT di động | "ĐT di động là bắt buộc." | Không lưu | TC_DT_003 |
+| W17-N2 | ĐT trùng khách khác | "ĐT … đã dùng cho khách … Có thể dùng Gộp khách hàng nếu là cùng một người." | Không lưu | TC_DT_002 |
+| W17-N3 | Xóa NCC đã có phiếu nhập | "Nhà cung cấp … đã phát sinh phiếu nhập hàng, không xóa được. Có thể chọn Ngừng theo dõi." | Không xóa | TC_DT_016 |
 
 ## W18 – Nhân viên và nhật ký tài khoản
 
@@ -359,10 +359,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W18-N1 | Mật khẩu dưới 10 ký tự | "Mật khẩu tối thiểu 10 ký tự." | Không lưu | TC_NV_004 |
-| W18-N2 | Không chọn vai trò | "Chọn ít nhất một vai trò." | Không lưu | TC_NV_005 |
-| W18-N3 | Ngừng tài khoản đang đăng nhập | "Không được chuyển tài khoản đang đăng nhập sang Ngừng làm việc." | Không đổi | TC_NV_011 |
-| W18-N4 | Xóa nhân viên đã có dữ liệu | "Không xóa được … Hãy dùng Ngừng làm việc." | Không xóa | TC_NV_014 |
+| W18-N1 | Mật khẩu dưới 10 ký tự | "Mật khẩu tối thiểu 10 ký tự." | Không lưu | TC_NV_003 |
+| W18-N2 | Không chọn vai trò | "Chọn ít nhất một vai trò." | Không lưu | TC_NV_003 |
+| W18-N3 | Ngừng tài khoản đang đăng nhập | "Không được chuyển tài khoản đang đăng nhập sang Ngừng làm việc." | Không đổi | TC_NV_010 |
+| W18-N4 | Xóa nhân viên đã có dữ liệu | "Không xóa được … Hãy dùng Ngừng làm việc." | Không xóa | TC_NV_012 |
 
 ## W19 – Khuyến mại
 
@@ -373,10 +373,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W19-N1 | Tỷ lệ giảm bằng 0 hoặc trên 100 | "Tỷ lệ giảm phải lớn hơn 0 và không quá 100%." | Không lưu | – |
+| W19-N1 | Tỷ lệ giảm bằng 0 hoặc trên 100 | "Tỷ lệ giảm phải lớn hơn 0 và không quá 100%." | Không lưu | TC_BH_013 |
 | W19-N2 | Bỏ trống tên chương trình | "Tên chương trình là bắt buộc." | Không lưu | – |
-| W19-N3 | Từ ngày sau đến ngày | "Áp dụng từ ngày không được sau đến ngày." | Không lưu | – |
-| W19-N4 | Xóa khuyến mại đã dùng ở hóa đơn | "Khuyến mại … đã dùng ở N hóa đơn nên không xóa được … Hãy bấm Tạm dừng để ngừng áp dụng." | Không xóa | – |
+| W19-N3 | Từ ngày sau đến ngày | "Áp dụng từ ngày không được sau đến ngày." | Không lưu | TC_BH_013 |
+| W19-N4 | Xóa khuyến mại đã dùng ở hóa đơn | "Khuyến mại … đã dùng ở N hóa đơn nên không xóa được … Hãy bấm Tạm dừng để ngừng áp dụng." | Không xóa | TC_BH_015 |
 
 ## W20 – Quỹ tiền và đối chiếu tiền gửi
 
@@ -391,8 +391,8 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
 | W20-N1 | Phiếu chi không chọn đối tượng | "Phiếu chi cần chọn Đối tượng (nhân viên nhận tiền)." | Không lưu | TC_QT_003 |
-| W20-N2 | Số tiền dòng bằng 0 | "Dòng 1: số tiền phải lớn hơn 0." | Không lưu | TC_QT_005 |
-| W20-N3 | Số chứng từ trùng | "Số chứng từ … đã tồn tại." | Không lưu | TC_QT_007 |
+| W20-N2 | Số tiền dòng bằng 0 | "Dòng 1: số tiền phải lớn hơn 0." | Không lưu | – |
+| W20-N3 | Số chứng từ trùng | "Số chứng từ … đã tồn tại." | Không lưu | – |
 | W20-N4 | Đối chiếu khi chưa tick giao dịch | "Hãy tick chọn ít nhất một giao dịch cần đối chiếu." | Không đổi | TC_QT_013 |
 
 ## W21 – Kho (nguyên vật liệu, phiếu kho, tồn đầu kỳ)
@@ -408,10 +408,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W21-N1 | Bỏ trống ĐVT chính | "Đơn vị tính là bắt buộc." | Không lưu | TC_KHO_002 |
-| W21-N2 | Đơn vị chuyển đổi trùng ĐVT chính | "Đơn vị chuyển đổi … trùng ĐVT chính." | Không lưu | TC_KHO_003 |
-| W21-N3 | Xuất vượt tồn | "Không đủ nguyên liệu để xuất. Kiểm tra tồn kho hiện tại." | Không lưu phiếu | TC_KHO_014 |
-| W21-N4 | Xóa kho đã có chứng từ | "Kho … đã phát sinh chứng từ nhập/xuất, không xóa được. Có thể chọn Ngừng theo dõi." | Không xóa | TC_KHO_009 |
+| W21-N1 | Bỏ trống ĐVT chính | "Đơn vị tính là bắt buộc." | Không lưu | – |
+| W21-N2 | Đơn vị chuyển đổi trùng ĐVT chính | "Đơn vị chuyển đổi … trùng ĐVT chính." | Không lưu | TC_TD_036 |
+| W21-N3 | Xuất vượt tồn | "Không đủ nguyên liệu để xuất. Kiểm tra tồn kho hiện tại." | Không lưu phiếu | TC_KHO_004 |
+| W21-N4 | Xóa kho đã có chứng từ | "Kho … đã phát sinh chứng từ nhập/xuất, không xóa được. Có thể chọn Ngừng theo dõi." | Không xóa | TC_TL_024 |
 
 ## W22 – Mua hàng và trả nợ nhà cung cấp
 
@@ -428,11 +428,11 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W22-N1 | Ghi nợ nhưng không chọn NCC | "Phiếu chưa thanh toán (ghi nợ) cần chọn Nhà cung cấp." | Không lưu | TC_MH_004 |
-| W22-N2 | Phiếu không có dòng hàng | "Phiếu nhập cần ít nhất một dòng hàng." | Không lưu | TC_MH_005 |
-| W22-N3 | Ngày nhập ở tương lai | "Ngày nhập không được ở tương lai." | Không lưu | TC_MH_007 |
-| W22-N4 | Trả thừa | "Số trả vượt tổng số chưa trả …đ." | Không lưu | TC_MH_032 |
-| W22-N5 | Xóa phiếu đã trả nợ | "Phiếu … đã trả nợ …đ, không xóa được. Hãy xóa phiếu trả nợ trước." | Không xóa | TC_MH_024 |
+| W22-N1 | Ghi nợ nhưng không chọn NCC | "Phiếu chưa thanh toán (ghi nợ) cần chọn Nhà cung cấp." | Không lưu | TC_MH_003 |
+| W22-N2 | Phiếu không có dòng hàng | "Phiếu nhập cần ít nhất một dòng hàng." | Không lưu | TC_MH_004 |
+| W22-N3 | Ngày nhập ở tương lai | "Ngày nhập không được ở tương lai." | Không lưu | TC_MH_005 |
+| W22-N4 | Trả thừa | "Số trả vượt tổng số chưa trả …đ." | Không lưu | TC_MH_019 |
+| W22-N5 | Xóa phiếu đã trả nợ | "Phiếu … đã trả nợ …đ, không xóa được. Hãy xóa phiếu trả nợ trước." | Không xóa | TC_MH_009 |
 
 ## W23 – Báo cáo và hóa đơn
 
@@ -446,10 +446,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W23-N1 | Xem hóa đơn quá 366 ngày | "Chỉ xem tối đa 366 ngày mỗi lần để trang không quá nặng." | Không tải lưới | TC_BC_015 |
-| W23-N2 | Lý do hủy dưới 5 ký tự | "Vui lòng nhập lý do hủy (ít nhất 5 ký tự)." | Không hủy | TC_BC_016 |
-| W23-N3 | Hủy hóa đơn chưa thanh toán xong | "Hóa đơn HD… chưa thanh toán xong. Hãy xử lý ở màn hình Thu ngân." | Không hủy | TC_BC_018 |
-| W23-N4 | Hủy lại hóa đơn đã hủy | "Hóa đơn HD… đã được hủy trước đó." | Không đổi | TC_BC_019 |
+| W23-N1 | Xem hóa đơn quá 366 ngày | "Chỉ xem tối đa 366 ngày mỗi lần để trang không quá nặng." | Không tải lưới | – |
+| W23-N2 | Lý do hủy dưới 5 ký tự | "Vui lòng nhập lý do hủy (ít nhất 5 ký tự)." | Không hủy | TC_BH_006 |
+| W23-N3 | Hủy hóa đơn chưa thanh toán xong | "Hóa đơn HD… chưa thanh toán xong. Hãy xử lý ở màn hình Thu ngân." | Không hủy | TC_BH_007 |
+| W23-N4 | Hủy lại hóa đơn đã hủy | "Hóa đơn HD… đã được hủy trước đó." | Không đổi | TC_BH_008 |
 
 ## W24 – Website khách và thiết lập hệ thống
 
@@ -464,10 +464,10 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W24-N1 | Bỏ trống tên nhà hàng | "Tên nhà hàng là bắt buộc." | Không lưu | TC_HT_002 |
-| W24-N2 | Cổng SMTP ngoài 1–65535 | "Cổng phải từ 1 đến 65535 (Gmail: 587)." | Không lưu | TC_HT_005 |
-| W24-N3 | Số phút hủy món ngoài 1–120 | "Thời gian cho phép hủy món phải là số nguyên từ 1 đến 120 phút." | Không hiện hộp xác nhận, không lưu | TC_HT_019 |
-| W24-N4 | Lời mở đầu website thiếu tiêu đề | "Tiêu đề lời mở đầu là bắt buộc." | Không lưu | TC_HT_024 |
+| W24-N1 | Bỏ trống tên nhà hàng | "Tên nhà hàng là bắt buộc." | Không lưu | – |
+| W24-N2 | Cổng SMTP ngoài 1–65535 | "Cổng phải từ 1 đến 65535 (Gmail: 587)." | Không lưu | TC_TL_013 |
+| W24-N3 | Số phút hủy món ngoài 1–120 | "Thời gian cho phép hủy món phải là số nguyên từ 1 đến 120 phút." | Không hiện hộp xác nhận, không lưu | TC_NV_018 |
+| W24-N4 | Lời mở đầu website thiếu tiêu đề | "Tiêu đề lời mở đầu là bắt buộc." | Không lưu | – |
 
 ---
 

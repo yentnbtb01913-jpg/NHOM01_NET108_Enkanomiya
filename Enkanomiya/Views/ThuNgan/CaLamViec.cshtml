@@ -19,7 +19,7 @@ else{
 <section class="panel">
     <h2>Ca @ca.TenCa · Mở lúc @ca.MoLuc.ToString("dd/MM/yyyy HH:mm")</h2>
     <p>Tiền đầu ca: @ca.TienDauCa.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</p><a asp-action="BaoCaoCa">Báo cáo hoạt động trong ca</a><form asp-action="DongCa" method="post" class="form-grid" data-confirm="Bạn đã kiểm đếm đủ tiền mặt và xác nhận đóng ca?">
-        @foreach(var menhGia in new[]{500000,200000,100000,50000,20000,10000,5000,2000,1000}){<label>Mệnh giá @menhGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ – số tờ<input type="number" name="so@menhGia" value="0" min="0" required></label>}
+        @foreach(var menhGia in new[]{500000,200000,100000,50000,20000,10000,5000,2000,1000}){<label>Mệnh giá @menhGia.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ – số tờ<input type="number" name="so@(menhGia)" value="0" min="0" required></label>}
         <button class="danger">Đóng ca & lập biên bản</button></form>
 </section>}
 <section class="panel">

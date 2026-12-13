@@ -168,7 +168,7 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W07-N1 | Bỏ trống tên khách | "Vui lòng nhập tên khách hàng." | Không lưu, ở lại popup | TC_LT_002 |
+| W07-N1 | Bỏ trống tên khách | "Vui lòng nhập tên khách hàng." | Không lưu, ở lại popup, giữ dữ liệu đã nhập | TC_LT_002 |
 | W07-N2 | SĐT sai độ dài | "Số điện thoại phải có 9 đến 11 chữ số." | Như trên | TC_LT_004 |
 | W07-N3 | Giờ đến đã qua | "Giờ đến đã qua. Vui lòng kiểm tra lại ngày và giờ." | Như trên | TC_LT_007 |
 | W07-N4 | Xếp vào bàn đang có khách | "Bàn N đang có khách phục vụ, chưa thể giữ cho giờ HH:mm." | Không xếp | TC_LT_010 |
@@ -188,8 +188,8 @@ Mọi luồng Nghịch dưới đây có chung thông báo: **"Vui lòng nhập 
 
 | Luồng | Điều kiện | Thông báo | Hành động | TC |
 |---|---|---|---|---|
-| W08-N1 | Cất khi chưa chọn món | "Cần chọn ít nhất một món trước khi cất Order." | Không lưu | TC_PV_004 |
-| W08-N2 | Không chọn bàn, không chọn mang về | "Phải chọn bàn hoặc chọn hình thức mang về." | Không lưu | TC_PV_005 |
+| W08-N1 | Cất khi chưa chọn món | "Hãy chọn ít nhất một món trước khi cất Order." | Không lưu | TC_PV_004 |
+| W08-N2 | Không chọn bàn, không chọn mang về | "Hãy chọn bàn hoặc đổi hình thức sang mang về." | Không lưu | TC_PV_005 |
 | W08-N3 | Chọn bàn đang có order | "Bàn đang có Order. Hãy mở Order hiện tại để gọi thêm món." | Không lưu | TC_PV_008 |
 | W08-N4 | Gửi bếp khi không có món mới | "Không có món mới để gửi." | Không đổi | TC_PV_015 |
 | W08-N5 | Chuyển sang bàn đang có order | "Bàn đã có Order. Hãy dùng Ghép order." | Order vẫn ở bàn cũ | TC_PV_025 |

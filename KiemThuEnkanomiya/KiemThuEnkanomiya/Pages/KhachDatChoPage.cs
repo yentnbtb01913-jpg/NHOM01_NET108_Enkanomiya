@@ -23,9 +23,18 @@ public sealed class KhachDatChoPage : BasePage
         return this;
     }
 
-    /// <summary>Điền form đặt bàn (ngày, giờ gán bằng JS cho không phụ thuộc ngôn ngữ Windows) rồi bấm Hoàn thành.</summary>
-    public void DatBan(string hoTen, string email, string dienThoai, DateTime gioDen, int soNguoi, string yeuCau)
+    /// <summary>
+    /// Điền form đặt bàn (ngày, giờ gán bằng JS cho không phụ thuộc ngôn ngữ Windows) rồi bấm Hoàn thành.
+    /// guiThangMayChu = true: gỡ giới hạn min/max của các ô (trình duyệt và JS của trang sẽ không chặn nữa)
+    /// để dữ liệu sai đi thẳng tới máy chủ,
+    /// dùng cho ca kiểm tra máy chủ có tự chặn hay không.
+    /// </summary>
+    public void DatBan(string hoTen, string email, string dienThoai, DateTime gioDen, int soNguoi, string yeuCau, bool guiThangMayChu = false)
     {
+        if (guiThangMayChu)
+            ((IJavaScriptExecutor)driver).ExecuteScript(
+                "arguments[0].form.querySelectorAll('[min],[max]').forEach(o => { o.removeAttribute('min'); o.removeAttribute('max'); });",
+                Tim(OSoNguoi));
         NhapChu(OHoTen, hoTen);
         NhapChu(OEmail, email);
         NhapChu(ODienThoai, dienThoai);

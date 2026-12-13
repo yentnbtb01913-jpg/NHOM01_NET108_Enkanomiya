@@ -26,24 +26,51 @@ public sealed class PhucVuPage : BasePage
         return this;
     }
 
-    /// <summary>Bấm món đầu tiên còn bán, trả về tên món (thuộc tính data-phuc-vu-ten).</summary>
-    public string ChonMonDauTien()
+    /// <summary>Bấm món đầu tiên còn bán (bấm <paramref name="soLan"/> lần = gọi số lượng đó), trả về tên món (thuộc tính data-phuc-vu-ten).</summary>
+    public string ChonMonDauTien(int soLan = 1)
     {
         var mon = TimCoTheClick(MonCoTheChon);
         var ten = mon.GetDomAttribute("data-phuc-vu-ten") ?? "";
-        mon.Click();
+        for (var i = 0; i < soLan; i++) TimCoTheClick(MonCoTheChon).Click();
         return ten.Trim();
     }
 
-    /// <summary>Mở popup hình thức, chọn bàn trống đầu tiên, nhập số khách, bấm lưu. Trả về tên bàn.</summary>
+    // Các test chạy song song (tối đa 3 luồng) cùng thấy một danh sách bàn trống: nếu cùng chọn một bàn
+    // thì 2 order / 2 phiếu đặt chỗ tranh 1 bàn. Bàn nào đã được một ca chọn thì giữ chỗ 3 phút cho ca đó.
+    private static readonly Dictionary<string, DateTime> BanDangGiu = new();
+    private static readonly TimeSpan ThoiGianGiuBan = TimeSpan.FromMinutes(3);
+
+    /// <summary>
+    /// Giữ chỗ bàn (theo mã bàn) cho ca đang chạy. Trả về false nếu bàn đang được ca khác giữ.
+    /// Dùng chung cho Phục vụ chọn bàn và Lễ tân xếp bàn (CoSoDuLieu.BanTrong).
+    /// </summary>
+    public static bool ThuGiuBan(string maBan)
+    {
+        lock (BanDangGiu)
+        {
+            var bayGio = DateTime.Now;
+            foreach (var cu in BanDangGiu.Where(x => bayGio - x.Value > ThoiGianGiuBan).Select(x => x.Key).ToList())
+                BanDangGiu.Remove(cu);
+            if (BanDangGiu.ContainsKey(maBan)) return false;
+            BanDangGiu[maBan] = bayGio;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Mở popup hình thức, chọn bàn trống đầu tiên chưa bị ca khác giữ, nhập số khách, bấm lưu. Trả về tên bàn.
+    /// </summary>
     public string ChonBanTrongDauTien(int soKhach)
     {
         ClickChoDenKhi(NutHinhThuc, d => d.FindElement(ChonBan).Displayed);
         var chon = new SelectElement(TimCoTheClick(ChonBan));
-        var ban = chon.Options.FirstOrDefault(o => o.Enabled && !string.IsNullOrEmpty(o.GetDomAttribute("value")))
-                  ?? throw new InvalidOperationException("Không còn bàn trống nào để tạo order.");
-        var tenBan = ban.Text.Trim();
-        chon.SelectByValue(ban.GetDomAttribute("value")!);
+        var cacBan = chon.Options.Where(o => o.Enabled && !string.IsNullOrEmpty(o.GetDomAttribute("value")))
+                     .Select(o => (Ma: o.GetDomAttribute("value")!, Ten: o.Text.Trim())).ToList();
+        if (cacBan.Count == 0) throw new InvalidOperationException("Không còn bàn trống nào để tạo order.");
+        var ban = cacBan.FirstOrDefault(b => ThuGiuBan(b.Ma));
+        if (ban.Ma is null) ban = cacBan[0];   // mọi bàn trống đều đang được giữ: đành dùng bàn đầu
+        var tenBan = ban.Ten;
+        chon.SelectByValue(ban.Ma);
         NhapChu(OSoKhach, soKhach.ToString());
         ClickChoDenKhi(NutLuuThongTin, d => d.FindElements(ChonBan).All(e => !e.Displayed));
         return tenBan;
@@ -55,6 +82,12 @@ public sealed class PhucVuPage : BasePage
         ClickChoDenKhi(NutCatGuiBep, d => d.FindElement(HopXacNhan).Displayed);
         return DocChu(NoiDungXacNhan);
     }
+
+    /// <summary>
+    /// Bấm "Cất" khi dữ liệu order chưa đủ (chưa chọn món / chưa chọn bàn): màn hình tự báo lỗi, không hỏi xác nhận.
+    /// Trả về thông báo góc phải xuất hiện sau khi bấm.
+    /// </summary>
+    public string BamCatVaDocThongBao() => ThongBaoSau(() => TimCoTheClick(By.CssSelector("[data-phuc-vu-luu='cat']")).Click());
 
     /// <summary>Bấm "Cất" (lưu order, CHƯA gửi bếp) rồi chờ hộp xác nhận; trả về câu hỏi trong hộp.</summary>
     public string BamCat() => BamVaDocXacNhan(By.CssSelector("[data-phuc-vu-luu='cat']"));
@@ -148,6 +181,65 @@ public sealed class PhucVuPage : BasePage
     {
         var nut = Tim(By.CssSelector($"button[data-toggle='huy-mon-{dongId}']"));
         return (nut.GetDomAttribute("disabled") != null, (nut.GetDomAttribute("title") ?? "").Trim());
+    }
+
+    /// <summary>
+    /// Mở menu ⋮ của dòng món, bấm Hủy món, chọn lý do rồi bấm nút Hủy món trong khung; trả về câu hỏi xác nhận.
+    /// </summary>
+    public string HuyMon(int dongId, string lyDo)
+    {
+        var nut = By.CssSelector($"button[data-toggle='huy-mon-{dongId}']");
+        var khung = By.CssSelector($"#huy-mon-{dongId}");
+        var menu = Tim(nut).FindElement(By.XPath("./ancestor::details[1]/summary"));
+        menu.Click();
+        ClickChoDenKhi(nut, d => d.FindElement(khung).Displayed);
+        new SelectElement(Tim(By.CssSelector($"#huy-mon-{dongId} select[name='lyDo']"))).SelectByText(lyDo);
+        return BamVaDocXacNhan(By.CssSelector($"#huy-mon-{dongId} button[type=submit]"));
+    }
+
+    /// <summary>
+    /// Kiểm đồ một dòng món trên màn order: mở menu ⋮ › Kiểm đồ, nhập số lượng khách trả lại, bấm Cất (trang tải lại).
+    /// </summary>
+    public void KiemDoDong(int dongId, int soLuongTraLai)
+    {
+        var nut = By.CssSelector($"button[data-toggle='kiem-do-{dongId}']");
+        Tim(nut).FindElement(By.XPath("./ancestor::details[1]/summary")).Click();
+        ClickChoDenKhi(nut, d => d.FindElement(By.Id($"kiem-do-{dongId}")).Displayed);
+        NhapChu(By.CssSelector($"#kiem-do-{dongId} input[name='soLuongTraLai']"), soLuongTraLai.ToString());
+        var trangCu = driver.FindElement(By.TagName("html"));
+        TimCoTheClick(By.CssSelector($"#kiem-do-{dongId} button[type=submit]")).Click();
+        wait.Until(_ => DaBiThay(trangCu));
+        ChoHtmlSanSang();
+    }
+
+    /// <summary>
+    /// Kiểm đồ từ danh sách Order (/PhucVu): bấm nút Kiểm đồ trên thẻ order, nhập số lượng khách trả lại của một dòng món,
+    /// bấm Cất; trả về câu hỏi xác nhận.
+    /// </summary>
+    public string KiemDoTuDanhSach(int donId, int dongId, int soLuongTraLai)
+    {
+        MoDuongDan("/PhucVu");
+        ClickChoDenKhi(By.CssSelector($".pv-the[data-pv-don='{donId}'] [data-pv-kiem-do]"),
+            d => d.FindElement(By.CssSelector("#pv-popup-kiem-do:not([hidden])")).Displayed);
+        NhapChu(By.CssSelector($"#pv-popup-kiem-do input[name='traLai[{dongId}]']"), soLuongTraLai.ToString());
+        return BamVaDocXacNhan(By.CssSelector("#pv-popup-kiem-do button[type=submit]"));
+    }
+
+    private static By NutHuyOrder(int donId) => By.CssSelector($"button.pv-nut-huy[data-toggle='huy-order-{donId}']");
+
+    /// <summary>Nút Hủy bỏ (hủy cả Order): (bị khóa, chữ gợi ý khi rê chuột = lý do không được hủy).</summary>
+    public (bool BiKhoa, string GoiY) TrangThaiNutHuyOrder(int donId)
+    {
+        var nut = Tim(NutHuyOrder(donId));
+        return (nut.GetDomAttribute("disabled") != null, (nut.GetDomAttribute("title") ?? "").Trim());
+    }
+
+    /// <summary>Bấm Hủy bỏ, chọn lý do, bấm Hủy Order; trả về câu hỏi xác nhận.</summary>
+    public string HuyOrder(int donId, string lyDo)
+    {
+        ClickChoDenKhi(NutHuyOrder(donId), d => d.FindElement(By.Id($"huy-order-{donId}")).Displayed);
+        new SelectElement(Tim(By.CssSelector($"#huy-order-{donId} select[name='lyDo']"))).SelectByText(lyDo);
+        return BamVaDocXacNhan(By.CssSelector($"#huy-order-{donId} button[type=submit]"));
     }
 
     // ===================== Màn hình Trả món (/PhucVu/TraMon) =====================

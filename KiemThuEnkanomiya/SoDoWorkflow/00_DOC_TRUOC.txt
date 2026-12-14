@@ -34,7 +34,7 @@ Các file này dùng để NHÌN THEO rồi tự vẽ lại trong StarUML, khôn
    g. Cuối luồng Thuận: Action tô xanh lá "Wxx-T: Thuận – Pass" rồi Activity Final Node.
    h. Thêm Note "Kiểm chứng SQL" ở cuối.
    i. Lưu file StarUML chung của nhóm. Xuất ảnh: File → Export Diagram As → PNG,
-      lưu vào thư mục SoDoWorkflow\HinhAnh, đặt tên theo mã: W00.png, W03.png… (Yên lấy ảnh ở đây dán vào Canva).
+      lưu vào thư mục SoDoWorkflow\HinhAnh, đặt tên theo mã: W00.png, W03.png… (lúc thuyết trình mở ảnh ở đây để chiếu).
 
 4. PHÂN CÔNG VẼ (theo phân công 5 người)
    - Yên  : W00, W15, W16, W21, W24
@@ -42,6 +42,6 @@ Các file này dùng để NHÌN THEO rồi tự vẽ lại trong StarUML, khôn
    - Khánh: W03, W04, W05, W06, W13, W14, W20
    - Minh : W01, W17, W18, W23
    - Phúc : W19, W22
-   Sơ đồ đưa lên slide (mỗi người có sơ đồ phần mình):
+   Sơ đồ chiếu lúc thuyết trình (slide Canva có khung "Chiếu sơ đồ Wxx", tới đó mở ảnh trong HinhAnh):
      Yên W00 · Minh W18 · Linh W07, W08, W12 · Khánh W03, W13, W14 · Phúc W22.
    Các sơ đồ còn lại nộp trong file StarUML chung của nhóm.

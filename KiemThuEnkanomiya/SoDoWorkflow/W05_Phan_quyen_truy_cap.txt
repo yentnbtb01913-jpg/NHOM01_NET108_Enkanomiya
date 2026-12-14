@@ -1,0 +1,39 @@
+@startuml W05
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W05
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W05 – Phân quyền truy cập\nUse case: UC04 (kiểm tra quyền)
+
+|Nhân viên|
+|Hệ thống|
+|Nhân viên|
+start
+|Nhân viên|
+:Mở một trang theo đường dẫn;
+|Hệ thống|
+if ([W05-N1] Nhân viên [Bếp, Lễ\ntân, Chạy bàn] mở /QuanLy?) then (có)
+  #FFD6D6:Thông báo: "Tài khoản của bạn không có quyền\ntruy cập chức năng này."\nHành động: Bị đưa về /Bep;
+  note right: W05-N1 · TC: TC_DN_025
+  end
+elseif ([W05-N2] Nhân viên mở màn hình\ncủa vai trò khác [Phục vụ →\n/ThuNgan, Thu ngân → /Bep]?) then (có)
+  #FFD6D6:Thông báo: Như trên\nHành động: Bị đưa về /PhucVu;
+  note right: W05-N2 · TC: TC_DN_025
+  end
+elseif ([W05-N3] Nhân viên mở trang\nquản lý [Nhóm món, Chức năng\nnhân viên, Mua hàng, Quỹ\ntiền…]?) then (có)
+  #FFD6D6:Thông báo: Như trên\nHành động: Bị đưa về /ThuNgan;
+  note right: W05-N3 · TC: TC_DN_025
+  end
+elseif ([W05-N4] Thu ngân gửi lưu đặt\nchỗ?) then (có)
+  #FFD6D6:Thông báo: Như trên\nHành động: Không lưu, bị đưa về /ThuNgan;
+  note right: W05-N4 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Cho vào: Quản lý mở được /Bep, /PhucVu,\n/ThuNgan, /LeTan. Phục vụ mở được /ChayBan.\nThu ngân xem được Sổ tay lễ tân;
+#C8F0C8:W05-T: Thuận – Pass;
+stop
+@enduml

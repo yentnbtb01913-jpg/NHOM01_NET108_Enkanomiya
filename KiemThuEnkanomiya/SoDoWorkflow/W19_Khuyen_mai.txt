@@ -1,0 +1,51 @@
+@startuml W19
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W19
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W19 – Khuyến mại\nUse case: UC17
+
+|Quản lý|
+|Hệ thống|
+|Thu ngân|
+|Quản lý|
+start
+|Quản lý|
+:Thêm khuyến mại (mã, tên, tỷ lệ 10%, thời gian\náp dụng), Cất;
+|Hệ thống|
+if ([W19-N1] Tỷ lệ giảm bằng 0\nhoặc trên 100?) then (có)
+  #FFD6D6:Thông báo: "Tỷ lệ giảm phải lớn hơn 0 và không\nquá 100%."\nHành động: Không lưu;
+  note right: W19-N1 · TC: TC_BH_013
+  end
+elseif ([W19-N2] Bỏ trống tên chương\ntrình?) then (có)
+  #FFD6D6:Thông báo: "Tên chương trình là bắt buộc."\nHành động: Không lưu;
+  note right: W19-N2 · TC: –
+  end
+elseif ([W19-N3] Từ ngày sau đến ngày?) then (có)
+  #FFD6D6:Thông báo: "Áp dụng từ ngày không được sau đến\nngày."\nHành động: Không lưu;
+  note right: W19-N3 · TC: TC_BH_013
+  end
+else (không)
+endif
+|Hệ thống|
+:Lưu chương trình, trạng thái Đang áp dụng;
+|Thu ngân|
+:Chọn chương trình khi tính tiền, tiền hàng\ngiảm 10%;
+|Quản lý|
+:Xóa khuyến mại;
+|Hệ thống|
+if ([W19-N4] Xóa khuyến mại đã\ndùng ở hóa đơn?) then (có)
+  #FFD6D6:Thông báo: "Khuyến mại … đã dùng ở N hóa đơn\nnên không xóa được … Hãy bấm Tạm dừng để ngừng\náp dụng."\nHành động: Không xóa;
+  note right: W19-N4 · TC: TC_BH_015
+  end
+else (không)
+endif
+#C8F0C8:W19-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  KhuyenMais có dòng mới, trạng thái Đang áp dụng.
+end note
+stop
+@enduml

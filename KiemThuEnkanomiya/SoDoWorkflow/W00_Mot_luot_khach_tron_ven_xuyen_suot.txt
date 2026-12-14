@@ -1,0 +1,97 @@
+@startuml W00
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W00
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W00 – Một lượt khách trọn vẹn (xuyên suốt)\nUse case: UC03, UC07, UC08, UC09, UC10, UC11, UC12, UC13, UC19
+
+|Khách|
+|Lễ tân|
+|Phục vụ|
+|Bếp|
+|Chạy bàn|
+|Thu ngân|
+|Quản lý|
+|Hệ thống|
+|Khách|
+start
+|Khách|
+:Gửi yêu cầu đặt bàn trên website;
+|Hệ thống|
+:Báo "Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên\nhệ xác nhận trong thời gian sớm nhất.";
+|Lễ tân|
+:Xác nhận phiếu, xếp bàn trống;
+|Hệ thống|
+:Báo "Đã xếp bàn N.";
+|Lễ tân|
+:Khách đến, bấm Nhận bàn;
+|Hệ thống|
+if ([W00-N1] Bàn đã xếp vẫn còn\nkhách cũ?) then (có)
+  #FFD6D6:Thông báo: "Bàn N vẫn còn khách đang phục vụ.\nHãy xếp bàn khác cho khách."\nHành động: Không mở order, phiếu giữ trạng\nthái Đã xếp bàn;
+  note right: W00-N1 · TC: TC_LT_011
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Khách … đã nhận bàn N lúc HH:mm. Order\nphục vụ đã mở.";
+|Phục vụ|
+:Mở order của bàn, gọi 2 món, bấm Gửi bếp/bar;
+|Hệ thống|
+if ([W00-N2] Gọi món Bếp đã báo\nhết?) then (có)
+  #FFD6D6:Thông báo: Món hiện trạng thái hết. Nếu vẫn\ncất được thì báo "Một món đã chọn không còn\nđược phép bán."\nHành động: Không gửi món đó;
+  note right: W00-N2 · TC: TC_PV_006
+  end
+elseif ([W00-N3] Hủy món đã gửi bếp\nquá thời gian cho phép?) then (có)
+  #FFD6D6:Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar …, không được hủy món."\nHành động: Nút Hủy món bị khóa, món vẫn Chờ\nchế biến;
+  note right: W00-N3 · TC: TC_PV_008
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã gửi 2 món đến Bếp/Bar.";
+note right: ⏸ AI hỏi: "Có thêm món mới không?"
+|Bếp|
+:Lọc theo bàn, bấm Xong từng món;
+|Hệ thống|
+:Báo "Đã xong 1 phần. Chạy bàn đã nhận thông\nbáo mang món ra.";
+|Chạy bàn|
+:Màn hình hiện món kèm tên bàn;
+|Phục vụ|
+:Ghi nhận món mang ra bàn;
+|Hệ thống|
+:Báo "Đã ghi nhận món mang ra bàn.";
+|Phục vụ|
+:Kiểm đồ, bấm Yêu cầu thanh toán;
+|Hệ thống|
+:Báo "Đã chuyển yêu cầu thanh toán tới Thu\nngân.";
+note right: ⏸ AI hỏi: "Tiếp tục luồng thanh toán không?"
+|Thu ngân|
+:Mở Tính tiền, nhập tiền khách đưa, bấm ĐÓNG\n(F8);
+|Hệ thống|
+if ([W00-N4] Thu ngân chưa mở ca?) then (có)
+  #FFD6D6:Thông báo: "Phải mở ca trước khi thu tiền (Thu\nngân › Mở / đóng ca)."\nHành động: Order không đổi;
+  note right: W00-N4 · TC: TC_TN_013
+  end
+elseif ([W00-N5] Khách trả thiếu?) then (có)
+  #FFD6D6:Thông báo: Popup Thu tiền hiện "Còn thiếu\n…đ.", nút ĐÓNG bị khóa\nHành động: Ở lại popup thu tiền, chưa đóng hóa\nđơn;
+  note right: W00-N5 · TC: TC_TN_010
+  end
+else (không)
+endif
+note right: ⏸ AI hỏi: "Có sửa đổi gì trước khi thanh toán không?"
+|Hệ thống|
+:Hóa đơn Đã thanh toán, bàn trở về trống;
+|Quản lý|
+:Mở Báo cáo doanh thu hôm nay: doanh thu tăng\nđúng số tiền hóa đơn;
+#C8F0C8:W00-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  DatChos có thêm 1 phiếu, trạng thái Đã nhận bàn. · DonHangs
+  có thêm 1 order, trạng thái Đã thanh toán. · ChiTietDons có
+  2 dòng Đã trả. · HoaDons và ThuTiens có 1 hóa đơn, tổng tiền
+  khớp.
+end note
+stop
+@enduml

@@ -1,0 +1,60 @@
+@startuml W10
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W10
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W10 – Kiểm đồ và yêu cầu thanh toán\nUse case: UC09
+
+|Phục vụ|
+|Hệ thống|
+|Thu ngân|
+|Phục vụ|
+start
+|Phục vụ|
+:Mở Kiểm đồ, nhập trả lại 2 (trên 5 đã gọi),\nLưu;
+|Hệ thống|
+if ([W10-N1] Trả lại nhiều hơn đã\ngọi?) then (có)
+  #FFD6D6:Thông báo: "Số lượng trả lại phải từ 0 đến số\nlượng đã gọi."\nHành động: Không lưu;
+  note right: W10-N1 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã kiểm đồ Order #…", số lượng tính tiền\ncòn 3;
+|Phục vụ|
+:Bấm Yêu cầu thanh toán, Xác nhận;
+|Hệ thống|
+if ([W10-N2] Gửi yêu cầu lần 2?) then (có)
+  #FFD6D6:Thông báo: "Order này đã được gửi yêu cầu\nthanh toán trước đó."\nHành động: Không đổi;
+  note right: W10-N2 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã chuyển yêu cầu thanh toán tới Thu\nngân.", order sang Chờ thanh toán;
+note right: ⏸ AI hỏi: "Tiếp tục thanh toán hay thu hồi?"
+|Phục vụ|
+:Gửi thêm món / thu hồi yêu cầu;
+|Hệ thống|
+if ([W10-N3] Gửi món khi order Chờ\nthanh toán?) then (có)
+  #FFD6D6:Thông báo: "Order đã chuyển sang thanh toán\nhoặc đã đóng, không thể gửi món."\nHành động: Món không vào Bếp;
+  note right: W10-N3 · TC: –
+  end
+elseif ([W10-N4] Thu hồi khi Thu ngân\nđã nhận tiền?) then (có)
+  #FFD6D6:Thông báo: "Thu ngân đã nhận tiền, không thể\nthu hồi yêu cầu."\nHành động: Order giữ trạng thái;
+  note right: W10-N4 · TC: –
+  end
+else (không)
+endif
+|Thu ngân|
+:Thấy order trong Danh sách Order;
+#C8F0C8:W10-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  ChiTietDons có số lượng trả lại = 2. DonHangs.TrangThai =
+  Chờ thanh toán.
+end note
+stop
+@enduml

@@ -1,0 +1,77 @@
+@startuml W07
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W07
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W07 – Lễ tân: đặt chỗ → xếp bàn → nhận bàn / hủy\nUse case: UC07
+
+|Lễ tân|
+|Hệ thống|
+|Phục vụ|
+|Thu ngân|
+|Lễ tân|
+start
+|Lễ tân|
+:Thêm đặt chỗ, bấm Cất;
+|Hệ thống|
+if ([W07-N1] Bỏ trống tên khách?) then (có)
+  #FFD6D6:Thông báo: "Vui lòng nhập tên khách hàng."\nHành động: Không lưu, ở lại popup, giữ dữ liệu\nđã nhập;
+  note right: W07-N1 · TC: TC_LT_018
+  end
+elseif ([W07-N2] SĐT sai độ dài?) then (có)
+  #FFD6D6:Thông báo: "Số điện thoại phải có 9 đến 11 chữ\nsố."\nHành động: Như trên;
+  note right: W07-N2 · TC: TC_LT_006
+  end
+elseif ([W07-N3] Giờ đến đã qua?) then (có)
+  #FFD6D6:Thông báo: "Giờ đến đã qua. Vui lòng kiểm tra\nlại ngày và giờ."\nHành động: Như trên;
+  note right: W07-N3 · TC: TC_LT_007
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã thêm đặt chỗ.";
+|Lễ tân|
+:Xếp bàn 3;
+|Hệ thống|
+if ([W07-N4] Xếp vào bàn đang có\nkhách?) then (có)
+  #FFD6D6:Thông báo: "Bàn N đang có khách phục vụ, chưa\nthể giữ cho giờ HH:mm."\nHành động: Không xếp;
+  note right: W07-N4 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã xếp bàn 3.", bàn 3 hiện vàng;
+|Lễ tân|
+:Đặt 2 món trước, bấm Gửi Bếp/Bar;
+|Hệ thống|
+if ([W07-N5] Gửi bếp khi chưa xếp\nbàn?) then (có)
+  #FFD6D6:Thông báo: "Cần xếp bàn trước khi gửi\nBếp/Bar."\nHành động: Món không vào Bếp;
+  note right: W07-N5 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã gửi món đặt trước vào hàng chờ chế\nbiến của Bếp/Bar.";
+|Lễ tân|
+:Khách đến, bấm Nhận bàn;
+|Hệ thống|
+if ([W07-N6] Hủy phiếu rồi thao\ntác tiếp?) then (có)
+  #FFD6D6:Thông báo: "Phiếu đang ở trạng thái "Đã hủy",\nkhông thể …"\nHành động: Không đổi;
+  note right: W07-N6 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Khách … đã nhận bàn 3 lúc HH:mm. Order\nphục vụ đã mở.";
+|Phục vụ|
+:Thấy order Đang phục vụ ở bàn 3;
+#C8F0C8:W07-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  DatChos trạng thái Đã nhận bàn. DonHangs có order Đang phục
+  vụ ở bàn 3.
+end note
+stop
+@enduml

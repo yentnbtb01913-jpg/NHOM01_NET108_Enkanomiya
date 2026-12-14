@@ -1,0 +1,51 @@
+@startuml W23
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W23
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W23 – Báo cáo và hóa đơn\nUse case: UC19, UC13
+
+|Quản lý|
+|Hệ thống|
+|Quản lý|
+start
+|Quản lý|
+:Mở Báo cáo doanh thu / Hóa đơn, chọn kỳ;
+|Hệ thống|
+if ([W23-N1] Xem hóa đơn quá 366\nngày?) then (có)
+  #FFD6D6:Thông báo: "Chỉ xem tối đa 366 ngày mỗi lần để\ntrang không quá nặng."\nHành động: Không tải lưới;
+  note right: W23-N1 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Tổng khớp hóa đơn đã thanh toán, xuất Excel\nđúng số liệu;
+|Quản lý|
+:Hủy một hóa đơn, nhập lý do;
+|Hệ thống|
+if ([W23-N2] Lý do hủy dưới 5 ký\ntự?) then (có)
+  #FFD6D6:Thông báo: "Vui lòng nhập lý do hủy (ít nhất 5\nký tự)."\nHành động: Không hủy;
+  note right: W23-N2 · TC: TC_BH_006
+  end
+elseif ([W23-N3] Hủy hóa đơn chưa\nthanh toán xong?) then (có)
+  #FFD6D6:Thông báo: "Hóa đơn HD… chưa thanh toán xong.\nHãy xử lý ở màn hình Thu ngân."\nHành động: Không hủy;
+  note right: W23-N3 · TC: TC_BH_007
+  end
+elseif ([W23-N4] Hủy lại hóa đơn đã\nhủy?) then (có)
+  #FFD6D6:Thông báo: "Hóa đơn HD… đã được hủy trước đó."\nHành động: Không đổi;
+  note right: W23-N4 · TC: TC_BH_008
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã hủy hóa đơn HD…. Hóa đơn không còn\ntính vào doanh thu và báo cáo.";
+#C8F0C8:W23-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  tổng HoaDons đã thanh toán trong kỳ = số trên báo cáo. Hóa
+  đơn đã hủy có lý do.
+end note
+stop
+@enduml

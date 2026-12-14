@@ -1,4 +1,5 @@
 @startuml W12
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W12
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -16,11 +17,11 @@ start
 :Hoàn thành món X của Bàn 2;
 |Bếp|
 if ([W12-N1] Món chưa được Bếp\nhoàn thành?) then (có)
-  #FFD6D6:Thông báo: Không có thông báo\nHành động: Món không hiện trên Chạy bàn và Trả\nmón;
+  :Thông báo: Không có thông báo\nHành động: Món không hiện trên Chạy bàn và Trả\nmón; <<#FFD6D6>>
   note right: W12-N1 · TC: TC_BEP_007
   end
 elseif ([W12-N2] Chạy bàn mở trang\nQuản lý?) then (có)
-  #FFD6D6:Thông báo: "Tài khoản của bạn không có quyền\ntruy cập chức năng này."\nHành động: Bị đưa về /ChayBan;
+  :Thông báo: "Tài khoản của bạn không có quyền\ntruy cập chức năng này."\nHành động: Bị đưa về /ChayBan; <<#FFD6D6>>
   note right: W12-N2 · TC: TC_DN_025
   end
 else (không)
@@ -33,7 +34,7 @@ endif
 :Hệ thống báo "Đã ghi nhận món mang ra bàn.";
 |Chạy bàn (màn hình TV)|
 :Món X rời màn hình;
-#C8F0C8:W12-T: Thuận – Pass;
+:W12-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   ChiTietDons.TrangThai = Đã trả.

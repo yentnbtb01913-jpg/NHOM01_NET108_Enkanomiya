@@ -1,4 +1,5 @@
 @startuml W03
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W03
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -15,23 +16,23 @@ start
 :Nhập tài khoản và mật khẩu, bấm Đăng nhập;
 |Hệ thống|
 if ([W03-N1] Sai mật khẩu?) then (có)
-  #FFD6D6:Thông báo: "Tên đăng nhập hoặc mật khẩu không\nđúng."\nHành động: Ở lại trang đăng nhập, ô tên giữ\ngiá trị;
+  :Thông báo: "Tên đăng nhập hoặc mật khẩu không\nđúng."\nHành động: Ở lại trang đăng nhập, ô tên giữ\ngiá trị; <<#FFD6D6>>
   note right: W03-N1 · TC: TC_DN_003
   end
 elseif ([W03-N2] Tài khoản không tồn\ntại?) then (có)
-  #FFD6D6:Thông báo: "Tên đăng nhập hoặc mật khẩu không\nđúng." (không lộ tài khoản có hay không)\nHành động: Ở lại trang;
+  :Thông báo: "Tên đăng nhập hoặc mật khẩu không\nđúng." (không lộ tài khoản có hay không)\nHành động: Ở lại trang; <<#FFD6D6>>
   note right: W03-N2 · TC: TC_DN_004
   end
 elseif ([W03-N3] Bỏ trống tên đăng\nnhập?) then (có)
-  #FFD6D6:Thông báo: Trình duyệt nhắc nhập ô (required)\nHành động: Không gửi form;
+  :Thông báo: Trình duyệt nhắc nhập ô (required)\nHành động: Không gửi form; <<#FFD6D6>>
   note right: W03-N3 · TC: TC_DN_006
   end
 elseif ([W03-N4] Tài khoản đã Ngừng\nlàm việc?) then (có)
-  #FFD6D6:Thông báo: "Tên đăng nhập hoặc mật khẩu không\nđúng."\nHành động: Ở lại trang;
+  :Thông báo: "Tên đăng nhập hoặc mật khẩu không\nđúng."\nHành động: Ở lại trang; <<#FFD6D6>>
   note right: W03-N4 · TC: TC_DN_005
   end
 elseif ([W03-N5] Bỏ trống mật khẩu?) then (có)
-  #FFD6D6:Thông báo: Trình duyệt nhắc nhập ô (required)\nHành động: Không gửi form;
+  :Thông báo: Trình duyệt nhắc nhập ô (required)\nHành động: Không gửi form; <<#FFD6D6>>
   note right: W03-N5 · TC: TC_DN_006
   end
 else (không)
@@ -42,7 +43,7 @@ endif
 :Bấm Đăng xuất;
 |Hệ thống|
 :Về trang đăng nhập. Mở lại /QuanLy thì bị đưa\nvề đăng nhập;
-#C8F0C8:W03-T: Thuận – Pass;
+:W03-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   NhatKyTaiKhoans có thêm 1 dòng đăng nhập thành công và 1

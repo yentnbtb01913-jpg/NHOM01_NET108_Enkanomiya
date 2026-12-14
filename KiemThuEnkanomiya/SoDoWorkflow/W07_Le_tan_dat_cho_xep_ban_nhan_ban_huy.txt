@@ -1,4 +1,5 @@
 @startuml W07
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W07
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -17,15 +18,15 @@ start
 :Thêm đặt chỗ, bấm Cất;
 |Hệ thống|
 if ([W07-N1] Bỏ trống tên khách?) then (có)
-  #FFD6D6:Thông báo: "Vui lòng nhập tên khách hàng."\nHành động: Không lưu, ở lại popup, giữ dữ liệu\nđã nhập;
+  :Thông báo: "Vui lòng nhập tên khách hàng."\nHành động: Không lưu, ở lại popup, giữ dữ liệu\nđã nhập; <<#FFD6D6>>
   note right: W07-N1 · TC: TC_LT_018
   end
 elseif ([W07-N2] SĐT sai độ dài?) then (có)
-  #FFD6D6:Thông báo: "Số điện thoại phải có 9 đến 11 chữ\nsố."\nHành động: Như trên;
+  :Thông báo: "Số điện thoại phải có 9 đến 11 chữ\nsố."\nHành động: Như trên; <<#FFD6D6>>
   note right: W07-N2 · TC: TC_LT_006
   end
 elseif ([W07-N3] Giờ đến đã qua?) then (có)
-  #FFD6D6:Thông báo: "Giờ đến đã qua. Vui lòng kiểm tra\nlại ngày và giờ."\nHành động: Như trên;
+  :Thông báo: "Giờ đến đã qua. Vui lòng kiểm tra\nlại ngày và giờ."\nHành động: Như trên; <<#FFD6D6>>
   note right: W07-N3 · TC: TC_LT_007
   end
 else (không)
@@ -36,7 +37,7 @@ endif
 :Xếp bàn 3;
 |Hệ thống|
 if ([W07-N4] Xếp vào bàn đang có\nkhách?) then (có)
-  #FFD6D6:Thông báo: "Bàn N đang có khách phục vụ, chưa\nthể giữ cho giờ HH:mm."\nHành động: Không xếp;
+  :Thông báo: "Bàn N đang có khách phục vụ, chưa\nthể giữ cho giờ HH:mm."\nHành động: Không xếp; <<#FFD6D6>>
   note right: W07-N4 · TC: –
   end
 else (không)
@@ -47,7 +48,7 @@ endif
 :Đặt 2 món trước, bấm Gửi Bếp/Bar;
 |Hệ thống|
 if ([W07-N5] Gửi bếp khi chưa xếp\nbàn?) then (có)
-  #FFD6D6:Thông báo: "Cần xếp bàn trước khi gửi\nBếp/Bar."\nHành động: Món không vào Bếp;
+  :Thông báo: "Cần xếp bàn trước khi gửi\nBếp/Bar."\nHành động: Món không vào Bếp; <<#FFD6D6>>
   note right: W07-N5 · TC: –
   end
 else (không)
@@ -58,7 +59,7 @@ endif
 :Khách đến, bấm Nhận bàn;
 |Hệ thống|
 if ([W07-N6] Hủy phiếu rồi thao\ntác tiếp?) then (có)
-  #FFD6D6:Thông báo: "Phiếu đang ở trạng thái "Đã hủy",\nkhông thể …"\nHành động: Không đổi;
+  :Thông báo: "Phiếu đang ở trạng thái "Đã hủy",\nkhông thể …"\nHành động: Không đổi; <<#FFD6D6>>
   note right: W07-N6 · TC: –
   end
 else (không)
@@ -67,7 +68,7 @@ endif
 :Báo "Khách … đã nhận bàn 3 lúc HH:mm. Order\nphục vụ đã mở.";
 |Phục vụ|
 :Thấy order Đang phục vụ ở bàn 3;
-#C8F0C8:W07-T: Thuận – Pass;
+:W07-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   DatChos trạng thái Đã nhận bàn. DonHangs có order Đang phục

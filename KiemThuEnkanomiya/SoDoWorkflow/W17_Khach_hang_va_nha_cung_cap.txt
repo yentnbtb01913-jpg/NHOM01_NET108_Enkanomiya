@@ -1,4 +1,5 @@
 @startuml W17
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W17
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -15,11 +16,11 @@ start
 :Thêm khách hàng, bấm Cất;
 |Hệ thống|
 if ([W17-N1] Bỏ trống ĐT di động?) then (có)
-  #FFD6D6:Thông báo: "ĐT di động là bắt buộc."\nHành động: Không lưu;
+  :Thông báo: "ĐT di động là bắt buộc."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W17-N1 · TC: TC_DT_003
   end
 elseif ([W17-N2] ĐT trùng khách khác?) then (có)
-  #FFD6D6:Thông báo: "ĐT … đã dùng cho khách … Có thể\ndùng Gộp khách hàng nếu là cùng một người."\nHành động: Không lưu;
+  :Thông báo: "ĐT … đã dùng cho khách … Có thể\ndùng Gộp khách hàng nếu là cùng một người."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W17-N2 · TC: TC_DT_002
   end
 else (không)
@@ -38,12 +39,12 @@ endif
 :Xóa nhà cung cấp;
 |Hệ thống|
 if ([W17-N3] Xóa NCC đã có phiếu\nnhập?) then (có)
-  #FFD6D6:Thông báo: "Nhà cung cấp … đã phát sinh phiếu\nnhập hàng, không xóa được. Có thể chọn Ngừng\ntheo dõi."\nHành động: Không xóa;
+  :Thông báo: "Nhà cung cấp … đã phát sinh phiếu\nnhập hàng, không xóa được. Có thể chọn Ngừng\ntheo dõi."\nHành động: Không xóa; <<#FFD6D6>>
   note right: W17-N3 · TC: TC_DT_016
   end
 else (không)
 endif
-#C8F0C8:W17-T: Thuận – Pass;
+:W17-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   KhachHangs và NhaCungCaps có dòng mới. Sau khi gộp, khách bị

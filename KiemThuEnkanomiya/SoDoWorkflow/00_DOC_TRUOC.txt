@@ -15,7 +15,7 @@ Các file này dùng để NHÌN THEO rồi tự vẽ lại trong StarUML, khôn
    - Các cột dọc (làn / swimlane) là người hoặc bộ phận làm việc: Khách, Lễ tân, Phục vụ, Bếp, Hệ thống…
    - Chấm đen = bắt đầu. Hình chữ nhật bo góc = một bước làm.
    - Hình thoi = chỗ hệ thống kiểm tra. Mỗi câu hỏi trong hình thoi là một luồng Nghịch (ví dụ [W08-N1]).
-     Trả lời "có" thì đi sang ô màu ĐỎ: thông báo và hành động mong đợi, rồi kết thúc (chấm có viền).
+     Trả lời "có" thì đi sang ô màu ĐỎ: thông báo và hành động mong đợi, rồi kết thúc (vòng tròn có dấu X). Luồng Thuận kết thúc ở chấm đen có viền.
      Ghi chú bên cạnh ô đỏ là mã luồng và mã test case trong file Excel (TC_…). Dấu "–" là chưa có ca Excel riêng.
    - Trả lời "không" thì đi tiếp luồng Thuận. Ô màu XANH LÁ cuối cùng = luồng Thuận Pass.
    - Ghi chú "⏸ AI hỏi" là chỗ Trợ lý AI dừng hỏi người kiểm thử.
@@ -29,15 +29,19 @@ Các file này dùng để NHÌN THEO rồi tự vẽ lại trong StarUML, khôn
    d. Mỗi ô chữ nhật bo góc → một Action trong đúng làn, gõ chữ giống mẫu. Nối các Action bằng Control Flow.
    e. Mỗi hình thoi → một Decision Node. Trên mũi tên đi ra, ghi điều kiện trong ngoặc vuông, ví dụ [chưa chọn món].
       Nhánh "có": nối tới Action ghi thông báo (tô đỏ: chọn Action → Format → Fill Color),
-      rồi tới Activity Final Node. Thêm Note ghi mã luồng và mã TC, nối Note vào Final Node.
+      rồi tới Flow Final Node (vòng tròn có dấu X). Thêm Note ghi mã luồng và mã TC, nối Note vào Final Node.
    f. Nhánh "không": đi tiếp xuống bước sau của luồng Thuận.
    g. Cuối luồng Thuận: Action tô xanh lá "Wxx-T: Thuận – Pass" rồi Activity Final Node.
    h. Thêm Note "Kiểm chứng SQL" ở cuối.
-   i. Lưu file StarUML chung của nhóm. Xuất ảnh: File → Export Diagram As → PNG (để đưa vào slide).
+   i. Lưu file StarUML chung của nhóm. Xuất ảnh: File → Export Diagram As → PNG,
+      lưu vào thư mục SoDoWorkflow\HinhAnh, đặt tên theo mã: W00.png, W03.png… (Yên lấy ảnh ở đây dán vào Canva).
 
-4. PHÂN CÔNG VẼ (theo phân công thuyết trình)
-   - Yên  : W00 (+ W15, W16, W21, W22, W24 nếu kịp)
+4. PHÂN CÔNG VẼ (theo phân công 5 người)
+   - Yên  : W00, W15, W16, W21, W24
    - Linh : W02, W07, W08, W09, W10, W11, W12
-   - Khánh: W03, W05, W06, W13, W14 (+ W04, W19, W20)
-   - Minh : W01, W17, W23 (+ W18)
-   Sơ đồ đưa lên slide: W00, W07, W08, W12, W13, W14. Các sơ đồ còn lại nộp trong file StarUML.
+   - Khánh: W03, W04, W05, W06, W13, W14, W20
+   - Minh : W01, W17, W18, W23
+   - Phúc : W19, W22
+   Sơ đồ đưa lên slide (mỗi người có sơ đồ phần mình):
+     Yên W00 · Minh W18 · Linh W07, W08, W12 · Khánh W03, W13, W14 · Phúc W22.
+   Các sơ đồ còn lại nộp trong file StarUML chung của nhóm.

@@ -1,4 +1,5 @@
 @startuml W01
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W01
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -15,18 +16,18 @@ start
 :Mở /Khach, /Khach/ThucDon, /Khach/VeChungToi\n(không đăng nhập);
 |Hệ thống|
 if ([W01-N1] Món đã tick Ngừng\nbán?) then (có)
-  #FFD6D6:Thông báo: Không có thông báo\nHành động: Món B không có trên trang Thực đơn;
+  :Thông báo: Không có thông báo\nHành động: Món B không có trên trang Thực đơn; <<#FFD6D6>>
   note right: W01-N1 · TC: TC_TD_010
   end
 elseif ([W01-N2] Mở trang nội bộ khi\nchưa đăng nhập [/QuanLy]?) then (có)
-  #FFD6D6:Thông báo: Không có thông báo\nHành động: Chuyển về\n/TaiKhoan/DangNhap?ReturnUrl=/QuanLy;
+  :Thông báo: Không có thông báo\nHành động: Chuyển về\n/TaiKhoan/DangNhap?ReturnUrl=/QuanLy; <<#FFD6D6>>
   note right: W01-N2 · TC: TC_DN_024
   end
 else (không)
 endif
 |Hệ thống|
 :Cả 3 trang mở được. Thực đơn đúng nhóm, đúng\nthứ tự, chỉ món được chọn lên web;
-#C8F0C8:W01-T: Thuận – Pass;
+:W01-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   số món hiện trên web = số món trong MonAns có cờ hiện trên

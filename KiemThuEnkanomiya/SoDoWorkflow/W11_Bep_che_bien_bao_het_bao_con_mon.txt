@@ -1,4 +1,5 @@
 @startuml W11
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W11
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -16,7 +17,7 @@ start
 :Món mới tự hiện trên màn hình Bếp, không cần\ntải lại;
 |Hệ thống|
 if ([W11-N3] Món đã bị Phục vụ\nhủy?) then (có)
-  #FFD6D6:Thông báo: Không có thông báo\nHành động: Món rời hàng chờ Bếp;
+  :Thông báo: Không có thông báo\nHành động: Món rời hàng chờ Bếp; <<#FFD6D6>>
   note right: W11-N3 · TC: TC_PV_007
   end
 else (không)
@@ -25,7 +26,7 @@ endif
 :Chọn 2 món, bấm Hoàn thành;
 |Hệ thống|
 if ([W11-N1] Hoàn thành món đã\nđược xử lý ở máy khác?) then (có)
-  #FFD6D6:Thông báo: "Món đã được xử lý hoặc không còn\nchờ chế biến."\nHành động: Không đổi;
+  :Thông báo: "Món đã được xử lý hoặc không còn\nchờ chế biến."\nHành động: Không đổi; <<#FFD6D6>>
   note right: W11-N1 · TC: TC_BEP_003
   end
 else (không)
@@ -40,7 +41,7 @@ endif
 :Gọi món A;
 |Hệ thống|
 if ([W11-N2] Phục vụ gọi món A\nđang báo hết?) then (có)
-  #FFD6D6:Thông báo: Món A hiện trạng thái hết\nHành động: Không chọn được món A;
+  :Thông báo: Món A hiện trạng thái hết\nHành động: Không chọn được món A; <<#FFD6D6>>
   note right: W11-N2 · TC: TC_PV_006
   end
 else (không)
@@ -49,7 +50,7 @@ endif
 :Báo còn món A;
 |Hệ thống|
 :Báo "Đã báo còn món.";
-#C8F0C8:W11-T: Thuận – Pass;
+:W11-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   ChiTietDons.TrangThai = Đã xong, có giờ hoàn thành. Cờ hết

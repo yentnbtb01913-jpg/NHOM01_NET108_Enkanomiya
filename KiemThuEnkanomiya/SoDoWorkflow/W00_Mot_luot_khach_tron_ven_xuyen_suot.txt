@@ -1,4 +1,5 @@
 @startuml W00
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W00
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -29,7 +30,7 @@ start
 :Khách đến, bấm Nhận bàn;
 |Hệ thống|
 if ([W00-N1] Bàn đã xếp vẫn còn\nkhách cũ?) then (có)
-  #FFD6D6:Thông báo: "Bàn N vẫn còn khách đang phục vụ.\nHãy xếp bàn khác cho khách."\nHành động: Không mở order, phiếu giữ trạng\nthái Đã xếp bàn;
+  :Thông báo: "Bàn N vẫn còn khách đang phục vụ.\nHãy xếp bàn khác cho khách."\nHành động: Không mở order, phiếu giữ trạng\nthái Đã xếp bàn; <<#FFD6D6>>
   note right: W00-N1 · TC: TC_LT_011
   end
 else (không)
@@ -40,11 +41,11 @@ endif
 :Mở order của bàn, gọi 2 món, bấm Gửi bếp/bar;
 |Hệ thống|
 if ([W00-N2] Gọi món Bếp đã báo\nhết?) then (có)
-  #FFD6D6:Thông báo: Món hiện trạng thái hết. Nếu vẫn\ncất được thì báo "Một món đã chọn không còn\nđược phép bán."\nHành động: Không gửi món đó;
+  :Thông báo: Món hiện trạng thái hết. Nếu vẫn\ncất được thì báo "Một món đã chọn không còn\nđược phép bán."\nHành động: Không gửi món đó; <<#FFD6D6>>
   note right: W00-N2 · TC: TC_PV_006
   end
 elseif ([W00-N3] Hủy món đã gửi bếp\nquá thời gian cho phép?) then (có)
-  #FFD6D6:Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar …, không được hủy món."\nHành động: Nút Hủy món bị khóa, món vẫn Chờ\nchế biến;
+  :Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar …, không được hủy món."\nHành động: Nút Hủy món bị khóa, món vẫn Chờ\nchế biến; <<#FFD6D6>>
   note right: W00-N3 · TC: TC_PV_008
   end
 else (không)
@@ -71,11 +72,11 @@ note right: ⏸ AI hỏi: "Tiếp tục luồng thanh toán không?"
 :Mở Tính tiền, nhập tiền khách đưa, bấm ĐÓNG\n(F8);
 |Hệ thống|
 if ([W00-N4] Thu ngân chưa mở ca?) then (có)
-  #FFD6D6:Thông báo: "Phải mở ca trước khi thu tiền (Thu\nngân › Mở / đóng ca)."\nHành động: Order không đổi;
+  :Thông báo: "Phải mở ca trước khi thu tiền (Thu\nngân › Mở / đóng ca)."\nHành động: Order không đổi; <<#FFD6D6>>
   note right: W00-N4 · TC: TC_TN_013
   end
 elseif ([W00-N5] Khách trả thiếu?) then (có)
-  #FFD6D6:Thông báo: Popup Thu tiền hiện "Còn thiếu\n…đ.", nút ĐÓNG bị khóa\nHành động: Ở lại popup thu tiền, chưa đóng hóa\nđơn;
+  :Thông báo: Popup Thu tiền hiện "Còn thiếu\n…đ.", nút ĐÓNG bị khóa\nHành động: Ở lại popup thu tiền, chưa đóng hóa\nđơn; <<#FFD6D6>>
   note right: W00-N5 · TC: TC_TN_010
   end
 else (không)
@@ -85,7 +86,7 @@ note right: ⏸ AI hỏi: "Có sửa đổi gì trước khi thanh toán không?
 :Hóa đơn Đã thanh toán, bàn trở về trống;
 |Quản lý|
 :Mở Báo cáo doanh thu hôm nay: doanh thu tăng\nđúng số tiền hóa đơn;
-#C8F0C8:W00-T: Thuận – Pass;
+:W00-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   DatChos có thêm 1 phiếu, trạng thái Đã nhận bàn. · DonHangs

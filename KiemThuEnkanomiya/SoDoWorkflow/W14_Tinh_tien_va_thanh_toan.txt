@@ -1,4 +1,5 @@
 @startuml W14
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W14
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -20,19 +21,19 @@ start
 :Chọn khuyến mại, nhập tiền khách đưa (dư\n250.000), bấm IN & ĐÓNG (F9);
 |Hệ thống|
 if ([W14-N1] Khách trả thiếu?) then (có)
-  #FFD6D6:Thông báo: "Còn thiếu 50.000đ."\nHành động: Ở lại popup, chưa đóng;
+  :Thông báo: "Còn thiếu 50.000đ."\nHành động: Ở lại popup, chưa đóng; <<#FFD6D6>>
   note right: W14-N1 · TC: TC_TN_010
   end
 elseif ([W14-N2] Không chọn hình thức\nthanh toán?) then (có)
-  #FFD6D6:Thông báo: "Hãy chọn ít nhất một hình thức\nthanh toán."\nHành động: Như trên;
+  :Thông báo: "Hãy chọn ít nhất một hình thức\nthanh toán."\nHành động: Như trên; <<#FFD6D6>>
   note right: W14-N2 · TC: –
   end
 elseif ([W14-N3] Chuyển khoản chưa\ntick "Đã kiểm tra giao dịch"?) then (có)
-  #FFD6D6:Thông báo: "Hãy tick "Đã kiểm tra giao dịch"\nsau khi xác nhận tiền thẻ / chuyển khoản đã\nvề."\nHành động: Như trên;
+  :Thông báo: "Hãy tick "Đã kiểm tra giao dịch"\nsau khi xác nhận tiền thẻ / chuyển khoản đã\nvề."\nHành động: Như trên; <<#FFD6D6>>
   note right: W14-N3 · TC: TC_TN_012
   end
 elseif ([W14-N4] Bớt tiền lẻ vượt mức?) then (có)
-  #FFD6D6:Thông báo: "Bớt tiền lẻ tối đa 10.000đ." (mức\nmặc định, Quản lý đổi được)\nHành động: Như trên;
+  :Thông báo: "Bớt tiền lẻ tối đa 10.000đ." (mức\nmặc định, Quản lý đổi được)\nHành động: Như trên; <<#FFD6D6>>
   note right: W14-N4 · TC: TC_TN_036
   end
 else (không)
@@ -50,12 +51,12 @@ note right: ⏸ AI hỏi: "Bạn có muốn thanh toán không?"
 :Tách hóa đơn (nếu khách muốn);
 |Hệ thống|
 if ([W14-N5] Tách hóa đơn sau khi\nđã thu một phần?) then (có)
-  #FFD6D6:Thông báo: "Không thể tách sau khi đã nhận một\nphần tiền."\nHành động: Không tách;
+  :Thông báo: "Không thể tách sau khi đã nhận một\nphần tiền."\nHành động: Không tách; <<#FFD6D6>>
   note right: W14-N5 · TC: –
   end
 else (không)
 endif
-#C8F0C8:W14-T: Thuận – Pass;
+:W14-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   HoaDons có 1 hóa đơn Đã thanh toán. ThuTiens có các dòng

@@ -1,4 +1,5 @@
 @startuml W09
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W09
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -18,19 +19,19 @@ start
 :Bấm Hủy món, chọn lý do, Xác nhận;
 |Hệ thống|
 if ([W09-N1] Hủy món không có lý\ndo?) then (có)
-  #FFD6D6:Thông báo: "Hủy món phải nhập hoặc chọn lý\ndo."\nHành động: Món không bị hủy;
+  :Thông báo: "Hủy món phải nhập hoặc chọn lý\ndo."\nHành động: Món không bị hủy; <<#FFD6D6>>
   note right: W09-N1 · TC: –
   end
 elseif ([W09-N2] Món đã gửi quá N\nphút?) then (có)
-  #FFD6D6:Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar, không được hủy món."\nHành động: Nút Hủy món tự khóa, popup đang mở\ntự đóng;
+  :Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar, không được hủy món."\nHành động: Nút Hủy món tự khóa, popup đang mở\ntự đóng; <<#FFD6D6>>
   note right: W09-N2 · TC: TC_PV_008
   end
 elseif ([W09-N3] Quản lý hủy món quá\nhạn?) then (có)
-  #FFD6D6:Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar (gửi lúc HH:mm), không được hủy món."\nHành động: Nút khóa, gửi thẳng lên máy chủ\ncũng bị từ chối;
+  :Thông báo: "Đã quá N phút kể từ lúc gửi\nBếp/Bar (gửi lúc HH:mm), không được hủy món."\nHành động: Nút khóa, gửi thẳng lên máy chủ\ncũng bị từ chối; <<#FFD6D6>>
   note right: W09-N3 · TC: TC_PV_008
   end
 elseif ([W09-N4] Món Bếp đã làm xong?) then (có)
-  #FFD6D6:Thông báo: "Bếp/Bar đã làm xong món, không\nđược hủy."\nHành động: Nút khóa, Trả món không có nút Hủy;
+  :Thông báo: "Bếp/Bar đã làm xong món, không\nđược hủy."\nHành động: Nút khóa, Trả món không có nút Hủy; <<#FFD6D6>>
   note right: W09-N4 · TC: TC_PV_009
   end
 else (không)
@@ -43,18 +44,18 @@ endif
 :Bấm Hủy bỏ (hủy cả order), nhập lý do, Xác\nnhận;
 |Hệ thống|
 if ([W09-N5] Hủy Order còn món đã\ngửi Bếp?) then (có)
-  #FFD6D6:Thông báo: "Order còn N món đã gửi Bếp/Bar\n(đang nấu hoặc khách đang dùng), không được\nhủy cả Order. Hãy hủy từng món còn trong thời\ngian cho phép trước."\nHành động: Nút Hủy bỏ khóa, order vẫn Đang\nphục vụ;
+  :Thông báo: "Order còn N món đã gửi Bếp/Bar\n(đang nấu hoặc khách đang dùng), không được\nhủy cả Order. Hãy hủy từng món còn trong thời\ngian cho phép trước."\nHành động: Nút Hủy bỏ khóa, order vẫn Đang\nphục vụ; <<#FFD6D6>>
   note right: W09-N5 · TC: TC_PV_014
   end
 elseif ([W09-N6] Hủy Order đang Chờ\nthanh toán?) then (có)
-  #FFD6D6:Thông báo: "Order đang chờ Thu ngân thanh\ntoán. Hãy thu hồi yêu cầu thanh toán trước."\nHành động: Nút Hủy khóa;
+  :Thông báo: "Order đang chờ Thu ngân thanh\ntoán. Hãy thu hồi yêu cầu thanh toán trước."\nHành động: Nút Hủy khóa; <<#FFD6D6>>
   note right: W09-N6 · TC: TC_PV_023
   end
 else (không)
 endif
 |Hệ thống|
 :Báo "Đã hủy Order và lưu lý do.", bàn trở về\ntrống;
-#C8F0C8:W09-T: Thuận – Pass;
+:W09-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   ChiTietDons.TrangThai = Đã hủy, có lý do. DonHangs.TrangThai

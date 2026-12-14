@@ -1,0 +1,51 @@
+@startuml W20
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W20
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W20 – Quỹ tiền và đối chiếu tiền gửi\nUse case: UC18
+
+|Quản lý|
+|Hệ thống|
+|Quản lý|
+start
+|Quản lý|
+:Thêm phiếu thu / phiếu chi, bấm Cất;
+|Hệ thống|
+if ([W20-N1] Phiếu chi không chọn\nđối tượng?) then (có)
+  #FFD6D6:Thông báo: "Phiếu chi cần chọn Đối tượng (nhân\nviên nhận tiền)."\nHành động: Không lưu;
+  note right: W20-N1 · TC: TC_QT_003
+  end
+elseif ([W20-N2] Số tiền dòng bằng 0?) then (có)
+  #FFD6D6:Thông báo: "Dòng 1: số tiền phải lớn hơn 0."\nHành động: Không lưu;
+  note right: W20-N2 · TC: –
+  end
+elseif ([W20-N3] Số chứng từ trùng?) then (có)
+  #FFD6D6:Thông báo: "Số chứng từ … đã tồn tại."\nHành động: Không lưu;
+  note right: W20-N3 · TC: –
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã lưu phiếu thu PT…", tồn quỹ tăng\n200.000;
+|Quản lý|
+:Tick 2 giao dịch chuyển khoản, bấm Xác nhận\nđối chiếu;
+|Hệ thống|
+if ([W20-N4] Đối chiếu khi chưa\ntick giao dịch?) then (có)
+  #FFD6D6:Thông báo: "Hãy tick chọn ít nhất một giao\ndịch cần đối chiếu."\nHành động: Không đổi;
+  note right: W20-N4 · TC: TC_QT_013
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã xác nhận đối chiếu 2 giao dịch.";
+#C8F0C8:W20-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  GiaoDichQuys và ChiTietGiaoDichQuys có phiếu mới. Tồn quỹ
+  tính lại khớp.
+end note
+stop
+@enduml

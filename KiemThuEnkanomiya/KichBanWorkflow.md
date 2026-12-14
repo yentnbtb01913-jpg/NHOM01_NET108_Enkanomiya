@@ -30,7 +30,7 @@ Ví dụ: mong đợi "Số điện thoại phải có 9 đến 11 chữ số." 
 2. Kéo **Swimlane** (làn) cho từng tác nhân ở cột "Làn" bên dưới, ví dụ Phục vụ | Hệ thống | Bếp.
 3. Đi từ **Initial Node** → các **Action** theo thứ tự bước của luồng Thuận → **Final Node** ghi "Thuận – Pass".
 4. Mỗi luồng Nghịch: tại bước rẽ, đặt một **Decision Node** có điều kiện trong ngoặc vuông, ví dụ `[món đã quá 15 phút]`. Nhánh đỏ đi tới một Action "Hệ thống báo: …", rồi tới **Activity Final** ghi mã luồng `W08-N1`.
-5. Ghi mã test case (TC_…) vào Note gắn ở Final Node để đối chiếu với file Excel Cột TC dùng mã trong KeHoachKiemThu_Enkanomiya_NHOM1_v2.xlsx; "–" là luồng chưa có test case Excel riêng.
+5. Ghi mã test case (TC_…) vào Note gắn ở Final Node để đối chiếu với file Excel. Cột TC dùng mã trong KeHoachKiemThu_Enkanomiya_NHOM1_v2.xlsx; "–" là luồng chưa có test case Excel riêng.
 
 ---
 

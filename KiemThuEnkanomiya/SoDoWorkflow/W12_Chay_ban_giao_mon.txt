@@ -1,0 +1,42 @@
+@startuml W12
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W12
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W12 – Chạy bàn giao món\nUse case: UC11
+
+|Bếp|
+|Chạy bàn (màn hình TV)|
+|Phục vụ|
+|Bếp|
+start
+|Bếp|
+:Hoàn thành món X của Bàn 2;
+|Bếp|
+if ([W12-N1] Món chưa được Bếp\nhoàn thành?) then (có)
+  #FFD6D6:Thông báo: Không có thông báo\nHành động: Món không hiện trên Chạy bàn và Trả\nmón;
+  note right: W12-N1 · TC: TC_BEP_007
+  end
+elseif ([W12-N2] Chạy bàn mở trang\nQuản lý?) then (có)
+  #FFD6D6:Thông báo: "Tài khoản của bạn không có quyền\ntruy cập chức năng này."\nHành động: Bị đưa về /ChayBan;
+  note right: W12-N2 · TC: TC_DN_025
+  end
+else (không)
+endif
+|Chạy bàn (màn hình TV)|
+:Tự hiện món X kèm tên bàn và số phần;
+|Phục vụ|
+:Mở Trả món, ghi nhận mang ra;
+|Phục vụ|
+:Hệ thống báo "Đã ghi nhận món mang ra bàn.";
+|Chạy bàn (màn hình TV)|
+:Món X rời màn hình;
+#C8F0C8:W12-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  ChiTietDons.TrangThai = Đã trả.
+end note
+stop
+@enduml

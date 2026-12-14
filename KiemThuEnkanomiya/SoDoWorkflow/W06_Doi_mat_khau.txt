@@ -1,0 +1,41 @@
+@startuml W06
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W06
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W06 – Đổi mật khẩu\nUse case: UC04
+
+|Nhân viên|
+|Hệ thống|
+|Nhân viên|
+start
+|Nhân viên|
+:Menu tài khoản › Đổi mật khẩu. Nhập mật khẩu\nhiện tại, mật khẩu mới, nhập lại, Lưu, Xác\nnhận;
+|Hệ thống|
+if ([W06-N1] Mật khẩu hiện tại\nsai?) then (có)
+  #FFD6D6:Thông báo: "Mật khẩu hiện tại không đúng."\nHành động: Ở lại popup, mật khẩu không đổi;
+  note right: W06-N1 · TC: TC_DN_020
+  end
+elseif ([W06-N2] Mật khẩu mới dưới 8\nký tự?) then (có)
+  #FFD6D6:Thông báo: "Mật khẩu mới phải có ít nhất 8 ký\ntự."\nHành động: Như trên;
+  note right: W06-N2 · TC: TC_DN_030
+  end
+elseif ([W06-N3] Nhập lại không khớp?) then (có)
+  #FFD6D6:Thông báo: "Nhập lại mật khẩu mới không khớp."\nHành động: Như trên;
+  note right: W06-N3 · TC: TC_DN_021
+  end
+elseif ([W06-N4] Mật khẩu mới trùng\nmật khẩu cũ?) then (có)
+  #FFD6D6:Thông báo: "Mật khẩu mới phải khác mật khẩu\nhiện tại."\nHành động: Như trên;
+  note right: W06-N4 · TC: TC_DN_022
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã đổi mật khẩu thành công. Lần đăng nhập\nsau dùng mật khẩu mới.";
+|Nhân viên|
+:Đăng nhập lại: mật khẩu mới vào được, mật khẩu\ncũ bị từ chối;
+#C8F0C8:W06-T: Thuận – Pass;
+stop
+@enduml

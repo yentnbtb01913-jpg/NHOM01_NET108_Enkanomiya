@@ -1,0 +1,39 @@
+@startuml W16
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W16
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W16 – Sơ đồ nhà hàng (thiết kế bàn, khu vực)\nUse case: UC21
+
+|Quản lý|
+|Hệ thống|
+|Quản lý|
+start
+|Quản lý|
+:Mở thiết kế sơ đồ, thêm bàn, kéo đổi vị trí,\nxóa bàn thừa, bấm Lưu;
+|Hệ thống|
+if ([W16-N1] Số bàn trùng trong\ncùng tầng?) then (có)
+  #FFD6D6:Thông báo: "Số bàn N bị trùng ở tầng T."\nHành động: Không lưu bố cục;
+  note right: W16-N1 · TC: TC_TL_007
+  end
+elseif ([W16-N2] Lưu khi không có thay\nđổi?) then (có)
+  #FFD6D6:Thông báo: "Không có thay đổi để lưu."\nHành động: Không đổi;
+  note right: W16-N2 · TC: –
+  end
+elseif ([W16-N3] Xóa bàn đã có Order /\nđặt chỗ?) then (có)
+  #FFD6D6:Thông báo: "Bàn N đã có Order hoặc đặt chỗ nên\nkhông xóa được (để giữ lịch sử)."\nHành động: Bàn còn nguyên;
+  note right: W16-N3 · TC: TC_TL_008
+  end
+else (không)
+endif
+|Hệ thống|
+:Lưu bố cục. Tải lại trang thì bàn ở đúng vị\ntrí mới;
+#C8F0C8:W16-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  BanAns có bàn mới. VatTheSoDos cập nhật vị trí.
+end note
+stop
+@enduml

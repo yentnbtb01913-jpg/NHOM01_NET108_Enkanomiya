@@ -1,0 +1,54 @@
+@startuml W18
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W18
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W18 – Nhân viên và nhật ký tài khoản\nUse case: UC16
+
+|Quản lý|
+|Hệ thống|
+|Nhân viên mới|
+|Quản lý|
+start
+|Quản lý|
+:Thêm nhân viên vai trò Phục vụ, bấm Cất;
+|Hệ thống|
+if ([W18-N1] Mật khẩu dưới 10 ký\ntự?) then (có)
+  #FFD6D6:Thông báo: "Mật khẩu tối thiểu 10 ký tự."\nHành động: Không lưu;
+  note right: W18-N1 · TC: TC_NV_003
+  end
+elseif ([W18-N2] Không chọn vai trò?) then (có)
+  #FFD6D6:Thông báo: "Chọn ít nhất một vai trò."\nHành động: Không lưu;
+  note right: W18-N2 · TC: TC_NV_003
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã lưu nhân viên NV… - …";
+|Nhân viên mới|
+:Đăng nhập, vào /PhucVu;
+|Quản lý|
+:Xem Nhật ký tài khoản: có dòng đăng nhập của\nnhân viên đó;
+|Quản lý|
+:Ngừng / xóa nhân viên;
+|Hệ thống|
+if ([W18-N3] Ngừng tài khoản đang\nđăng nhập?) then (có)
+  #FFD6D6:Thông báo: "Không được chuyển tài khoản đang\nđăng nhập sang Ngừng làm việc."\nHành động: Không đổi;
+  note right: W18-N3 · TC: TC_NV_010
+  end
+elseif ([W18-N4] Xóa nhân viên đã có\ndữ liệu?) then (có)
+  #FFD6D6:Thông báo: "Không xóa được … Hãy dùng Ngừng\nlàm việc."\nHành động: Không xóa;
+  note right: W18-N4 · TC: TC_NV_012
+  end
+else (không)
+endif
+#C8F0C8:W18-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  NhanViens và NhanVienVaiTros có dòng mới. NhatKyTaiKhoans có
+  lần đăng nhập.
+end note
+stop
+@enduml

@@ -1,0 +1,65 @@
+@startuml W22
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W22
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W22 – Mua hàng và trả nợ nhà cung cấp\nUse case: UC23 (mới)
+
+|Quản lý|
+|Hệ thống|
+|Kho|
+|Quỹ tiền|
+|Quản lý|
+start
+|Quản lý|
+:Lập phiếu nhập ghi nợ, Cất;
+|Hệ thống|
+if ([W22-N1] Ghi nợ nhưng không\nchọn NCC?) then (có)
+  #FFD6D6:Thông báo: "Phiếu chưa thanh toán (ghi nợ) cần\nchọn Nhà cung cấp."\nHành động: Không lưu;
+  note right: W22-N1 · TC: TC_MH_003
+  end
+elseif ([W22-N2] Phiếu không có dòng\nhàng?) then (có)
+  #FFD6D6:Thông báo: "Phiếu nhập cần ít nhất một dòng\nhàng."\nHành động: Không lưu;
+  note right: W22-N2 · TC: TC_MH_004
+  end
+elseif ([W22-N3] Ngày nhập ở tương\nlai?) then (có)
+  #FFD6D6:Thông báo: "Ngày nhập không được ở tương lai."\nHành động: Không lưu;
+  note right: W22-N3 · TC: TC_MH_005
+  end
+else (không)
+endif
+|Kho|
+:Tự có phiếu nhập kho;
+|Hệ thống|
+:Công nợ nhà cung cấp tăng;
+|Quản lý|
+:Trả nợ: gõ số trả, lập phiếu chi, Cất;
+|Hệ thống|
+if ([W22-N4] Trả thừa?) then (có)
+  #FFD6D6:Thông báo: "Số trả vượt tổng số chưa trả …đ."\nHành động: Không lưu;
+  note right: W22-N4 · TC: TC_MH_019
+  end
+else (không)
+endif
+|Quỹ tiền|
+:Có phiếu chi trả nợ, công nợ giảm đúng số;
+|Quản lý|
+:Xóa phiếu nhập;
+|Hệ thống|
+if ([W22-N5] Xóa phiếu đã trả nợ?) then (có)
+  #FFD6D6:Thông báo: "Phiếu … đã trả nợ …đ, không xóa\nđược. Hãy xóa phiếu trả nợ trước."\nHành động: Không xóa;
+  note right: W22-N5 · TC: TC_MH_009
+  end
+else (không)
+endif
+#C8F0C8:W22-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  PhieuNhapHangs và PhieuKhos (nguồn Mua hàng) có dòng mới. ·
+  PhanBoTraNoNhaCungCaps có phân bổ. · GiaoDichQuys có phiếu
+  chi trả nợ.
+end note
+stop
+@enduml

@@ -1,0 +1,59 @@
+@startuml W24
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W24
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W24 – Website khách và thiết lập hệ thống\nUse case: UC20, UC21
+
+|Quản lý|
+|Hệ thống|
+|Khách|
+|Quản lý|
+start
+|Quản lý|
+:Lưu thông tin chung;
+|Hệ thống|
+if ([W24-N1] Bỏ trống tên nhà\nhàng?) then (có)
+  #FFD6D6:Thông báo: "Tên nhà hàng là bắt buộc."\nHành động: Không lưu;
+  note right: W24-N1 · TC: –
+  end
+elseif ([W24-N2] Cổng SMTP ngoài\n1–65535?) then (có)
+  #FFD6D6:Thông báo: "Cổng phải từ 1 đến 65535 (Gmail:\n587)."\nHành động: Không lưu;
+  note right: W24-N2 · TC: TC_TL_013
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã lưu thông tin chung.";
+|Quản lý|
+:Lưu chân trang và lời mở đầu website;
+|Hệ thống|
+if ([W24-N4] Lời mở đầu website\nthiếu tiêu đề?) then (có)
+  #FFD6D6:Thông báo: "Tiêu đề lời mở đầu là bắt buộc."\nHành động: Không lưu;
+  note right: W24-N4 · TC: –
+  end
+else (không)
+endif
+|Khách|
+:Trang khách hiện thông tin mới;
+|Quản lý|
+:Chức năng nhân viên › Phục vụ: đặt 10 phút,\nCất;
+|Hệ thống|
+if ([W24-N3] Số phút hủy món ngoài\n1–120?) then (có)
+  #FFD6D6:Thông báo: "Thời gian cho phép hủy món phải là\nsố nguyên từ 1 đến 120 phút."\nHành động: Không hiện hộp xác nhận, không lưu;
+  note right: W24-N3 · TC: TC_NV_018
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã lưu: món đã gửi Bếp/Bar chỉ được hủy\ntrong 10 phút.";
+#C8F0C8:W24-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  CauHinhNhaHangs và ThietLapHeThongs (khóa PV.PhutHuyMon =
+  10) đã đổi.
+end note
+stop
+@enduml

@@ -1,0 +1,59 @@
+@startuml W11
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W11
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W11 – Bếp chế biến, báo hết / báo còn món\nUse case: UC10
+
+|Bếp|
+|Hệ thống|
+|Phục vụ|
+|Bếp|
+start
+|Hệ thống|
+:Món mới tự hiện trên màn hình Bếp, không cần\ntải lại;
+|Hệ thống|
+if ([W11-N3] Món đã bị Phục vụ\nhủy?) then (có)
+  #FFD6D6:Thông báo: Không có thông báo\nHành động: Món rời hàng chờ Bếp;
+  note right: W11-N3 · TC: TC_PV_007
+  end
+else (không)
+endif
+|Bếp|
+:Chọn 2 món, bấm Hoàn thành;
+|Hệ thống|
+if ([W11-N1] Hoàn thành món đã\nđược xử lý ở máy khác?) then (có)
+  #FFD6D6:Thông báo: "Món đã được xử lý hoặc không còn\nchờ chế biến."\nHành động: Không đổi;
+  note right: W11-N1 · TC: TC_BEP_003
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã xong 2 phần. Chạy bàn đã nhận thông\nbáo mang món ra.";
+|Bếp|
+:Báo hết món A;
+|Hệ thống|
+:Báo "Đã báo hết món.";
+|Phục vụ|
+:Gọi món A;
+|Hệ thống|
+if ([W11-N2] Phục vụ gọi món A\nđang báo hết?) then (có)
+  #FFD6D6:Thông báo: Món A hiện trạng thái hết\nHành động: Không chọn được món A;
+  note right: W11-N2 · TC: TC_PV_006
+  end
+else (không)
+endif
+|Bếp|
+:Báo còn món A;
+|Hệ thống|
+:Báo "Đã báo còn món.";
+#C8F0C8:W11-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  ChiTietDons.TrangThai = Đã xong, có giờ hoàn thành. Cờ hết
+  món của MonAns A bật rồi tắt.
+end note
+stop
+@enduml

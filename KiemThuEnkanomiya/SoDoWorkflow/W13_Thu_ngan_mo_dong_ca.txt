@@ -1,0 +1,49 @@
+@startuml W13
+' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W13
+' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
+' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
+skinparam defaultFontName Arial
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #555555
+title W13 – Thu ngân mở / đóng ca\nUse case: UC12
+
+|Thu ngân|
+|Hệ thống|
+|Thu ngân|
+start
+|Thu ngân|
+:Nhập tiền quỹ đầu ca, bấm Mở ca;
+|Hệ thống|
+if ([W13-N1] Mở ca khi đã có ca\nmở?) then (có)
+  #FFD6D6:Thông báo: "Bạn đã có ca đang mở."\nHành động: Không tạo ca thứ 2;
+  note right: W13-N1 · TC: TC_TN_001
+  end
+elseif ([W13-N2] Tiền đầu ca âm?) then (có)
+  #FFD6D6:Thông báo: Trình duyệt chặn (min = 0)\nHành động: Không mở ca;
+  note right: W13-N2 · TC: TC_TN_004
+  end
+else (không)
+endif
+|Hệ thống|
+:Báo "Đã mở ca làm việc.";
+|Thu ngân|
+:Thu tiền các order trong ca;
+|Hệ thống|
+if ([W13-N3] Thu tiền khi chưa mở\nca?) then (có)
+  #FFD6D6:Thông báo: "Phải mở ca trước khi thu tiền (Thu\nngân › Mở / đóng ca)."\nHành động: Order không đổi;
+  note right: W13-N3 · TC: TC_TN_013
+  end
+else (không)
+endif
+|Thu ngân|
+:Cuối ca: kiểm đếm theo mệnh giá, Đóng ca;
+|Hệ thống|
+:Báo "Đã kiểm đếm và đóng ca.", có biên bản bàn\ngiao;
+#C8F0C8:W13-T: Thuận – Pass;
+note right
+  Kiểm chứng SQL:
+  CaLamViecs có 1 ca, giờ mở, giờ đóng, tiền thực đếm, chênh
+  lệch.
+end note
+stop
+@enduml

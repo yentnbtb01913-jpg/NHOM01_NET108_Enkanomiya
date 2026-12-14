@@ -1,4 +1,5 @@
 @startuml W15
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W15
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -20,15 +21,15 @@ start
 :Bấm Cất;
 |Hệ thống|
 if ([W15-N1] Mã món trùng?) then (có)
-  #FFD6D6:Thông báo: "Mã món đã tồn tại."\nHành động: Không lưu;
+  :Thông báo: "Mã món đã tồn tại."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W15-N1 · TC: TC_TD_004
   end
 elseif ([W15-N2] Mã vạch trùng?) then (có)
-  #FFD6D6:Thông báo: "Mã vạch đã tồn tại."\nHành động: Không lưu;
+  :Thông báo: "Mã vạch đã tồn tại."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W15-N2 · TC: TC_TD_005
   end
 elseif ([W15-N3] Đồ uống chưa chọn pha\nchế / đóng chai?) then (có)
-  #FFD6D6:Thông báo: "Vui lòng chọn đồ uống pha chế hoặc\nđóng chai."\nHành động: Không lưu;
+  :Thông báo: "Vui lòng chọn đồ uống pha chế hoặc\nđóng chai."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W15-N3 · TC: –
   end
 else (không)
@@ -39,12 +40,12 @@ endif
 :Xóa nhóm món;
 |Hệ thống|
 if ([W15-N4] Xóa nhóm đang có món?) then (có)
-  #FFD6D6:Thông báo: "Không xóa được nhóm …"\nHành động: Nhóm còn nguyên;
+  :Thông báo: "Không xóa được nhóm …"\nHành động: Nhóm còn nguyên; <<#FFD6D6>>
   note right: W15-N4 · TC: TC_TD_031
   end
 else (không)
 endif
-#C8F0C8:W15-T: Thuận – Pass;
+:W15-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   MonAns có thêm 1 dòng đúng mã, giá, nhóm.

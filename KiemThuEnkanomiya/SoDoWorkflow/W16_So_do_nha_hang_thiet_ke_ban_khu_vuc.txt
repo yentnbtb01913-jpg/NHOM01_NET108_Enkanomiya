@@ -1,4 +1,5 @@
 @startuml W16
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W16
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -15,22 +16,22 @@ start
 :Mở thiết kế sơ đồ, thêm bàn, kéo đổi vị trí,\nxóa bàn thừa, bấm Lưu;
 |Hệ thống|
 if ([W16-N1] Số bàn trùng trong\ncùng tầng?) then (có)
-  #FFD6D6:Thông báo: "Số bàn N bị trùng ở tầng T."\nHành động: Không lưu bố cục;
+  :Thông báo: "Số bàn N bị trùng ở tầng T."\nHành động: Không lưu bố cục; <<#FFD6D6>>
   note right: W16-N1 · TC: TC_TL_007
   end
 elseif ([W16-N2] Lưu khi không có thay\nđổi?) then (có)
-  #FFD6D6:Thông báo: "Không có thay đổi để lưu."\nHành động: Không đổi;
+  :Thông báo: "Không có thay đổi để lưu."\nHành động: Không đổi; <<#FFD6D6>>
   note right: W16-N2 · TC: –
   end
 elseif ([W16-N3] Xóa bàn đã có Order /\nđặt chỗ?) then (có)
-  #FFD6D6:Thông báo: "Bàn N đã có Order hoặc đặt chỗ nên\nkhông xóa được (để giữ lịch sử)."\nHành động: Bàn còn nguyên;
+  :Thông báo: "Bàn N đã có Order hoặc đặt chỗ nên\nkhông xóa được (để giữ lịch sử)."\nHành động: Bàn còn nguyên; <<#FFD6D6>>
   note right: W16-N3 · TC: TC_TL_008
   end
 else (không)
 endif
 |Hệ thống|
 :Lưu bố cục. Tải lại trang thì bàn ở đúng vị\ntrí mới;
-#C8F0C8:W16-T: Thuận – Pass;
+:W16-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   BanAns có bàn mới. VatTheSoDos cập nhật vị trí.

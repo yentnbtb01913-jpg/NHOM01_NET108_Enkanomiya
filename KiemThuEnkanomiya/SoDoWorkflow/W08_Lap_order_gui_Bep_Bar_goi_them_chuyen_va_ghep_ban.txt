@@ -1,4 +1,5 @@
 @startuml W08
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W08
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -16,19 +17,19 @@ start
 :Tạo order, chọn món, chọn bàn trống, bấm Cất\nvà gửi bếp;
 |Hệ thống|
 if ([W08-N1] Cất khi chưa chọn\nmón?) then (có)
-  #FFD6D6:Thông báo: "Hãy chọn ít nhất một món trước khi\ncất Order."\nHành động: Không lưu;
+  :Thông báo: "Hãy chọn ít nhất một món trước khi\ncất Order."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W08-N1 · TC: TC_PV_003
   end
 elseif ([W08-N2] Không chọn bàn, không\nchọn mang về?) then (có)
-  #FFD6D6:Thông báo: "Hãy chọn bàn hoặc đổi hình thức\nsang mang về."\nHành động: Không lưu;
+  :Thông báo: "Hãy chọn bàn hoặc đổi hình thức\nsang mang về."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W08-N2 · TC: TC_PV_003
   end
 elseif ([W08-N3] Chọn bàn đang có\norder?) then (có)
-  #FFD6D6:Thông báo: "Bàn đang có Order. Hãy mở Order\nhiện tại để gọi thêm món."\nHành động: Không lưu;
+  :Thông báo: "Bàn đang có Order. Hãy mở Order\nhiện tại để gọi thêm món."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W08-N3 · TC: TC_PV_004
   end
 elseif ([W08-N6] Bấm Hủy bỏ ở hộp xác\nnhận "Cất và gửi bếp"?) then (có)
-  #FFD6D6:Thông báo: Không có thông báo\nHành động: Ở lại màn hình gọi món, không lưu\norder, Bếp không nhận món;
+  :Thông báo: Không có thông báo\nHành động: Ở lại màn hình gọi món, không lưu\norder, Bếp không nhận món; <<#FFD6D6>>
   note right: W08-N6 · TC: TC_PV_002
   end
 else (không)
@@ -42,7 +43,7 @@ note right: ⏸ AI hỏi: "Có thêm món mới không?"
 :Thêm món, bấm Gửi bếp;
 |Hệ thống|
 if ([W08-N4] Gửi bếp khi không có\nmón mới?) then (có)
-  #FFD6D6:Thông báo: "Không có món mới để gửi."\nHành động: Không đổi;
+  :Thông báo: "Không có món mới để gửi."\nHành động: Không đổi; <<#FFD6D6>>
   note right: W08-N4 · TC: TC_PV_017
   end
 else (không)
@@ -53,14 +54,14 @@ endif
 :Chuyển sang bàn trống;
 |Hệ thống|
 if ([W08-N5] Chuyển sang bàn đang\ncó order?) then (có)
-  #FFD6D6:Thông báo: "Bàn đã có Order. Hãy dùng Ghép\norder."\nHành động: Order vẫn ở bàn cũ;
+  :Thông báo: "Bàn đã có Order. Hãy dùng Ghép\norder."\nHành động: Order vẫn ở bàn cũ; <<#FFD6D6>>
   note right: W08-N5 · TC: –
   end
 else (không)
 endif
 |Hệ thống|
 :Báo "Đã chuyển bàn cho Order.";
-#C8F0C8:W08-T: Thuận – Pass;
+:W08-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   DonHangs có thêm 1 dòng. ChiTietDons có các dòng Chờ chế

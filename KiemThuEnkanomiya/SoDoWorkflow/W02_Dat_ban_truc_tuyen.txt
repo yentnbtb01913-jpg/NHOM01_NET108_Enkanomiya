@@ -1,4 +1,5 @@
 @startuml W02
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W02
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -16,19 +17,19 @@ start
 :Mở Đặt chỗ, nhập họ tên, email, SĐT, giờ đến,\nsố khách, bấm Gửi;
 |Hệ thống|
 if ([W02-N1] Giờ đến còn dưới 30\nphút?) then (có)
-  #FFD6D6:Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi;
+  :Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi; <<#FFD6D6>>
   note right: W02-N1 · TC: TC_LT_003
   end
 elseif ([W02-N2] Email sai định dạng\n[hoa@gmail]?) then (có)
-  #FFD6D6:Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi;
+  :Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi; <<#FFD6D6>>
   note right: W02-N2 · TC: TC_LT_003
   end
 elseif ([W02-N3] Số khách vượt 50?) then (có)
-  #FFD6D6:Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi;
+  :Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi; <<#FFD6D6>>
   note right: W02-N3 · TC: TC_LT_003
   end
 elseif ([W02-N4] Họ tên 1 ký tự?) then (có)
-  #FFD6D6:Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi;
+  :Thông báo: "Vui lòng nhập họ tên, email, số\nđiện thoại, thời gian đặt trước ít nhất 30\nphút và số khách hợp lệ."\nHành động: ở lại trang, không tạo phiếu,\nDatChos không đổi; <<#FFD6D6>>
   note right: W02-N4 · TC: TC_LT_003
   end
 else (không)
@@ -37,7 +38,7 @@ endif
 :Báo "Đã nhận yêu cầu đặt bàn. Lễ tân sẽ liên\nhệ xác nhận trong thời gian sớm nhất.";
 |Lễ tân|
 :Thấy yêu cầu chờ xác nhận;
-#C8F0C8:W02-T: Thuận – Pass;
+:W02-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   DatChos có thêm 1 dòng, nguồn website, chờ xác nhận.

@@ -1,4 +1,5 @@
 @startuml W04
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W04
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -16,7 +17,7 @@ start
 :Bấm Quên mật khẩu, nhập tên đăng nhập và email;
 |Hệ thống|
 if ([W04-N1] Bỏ trống tên hoặc\nemail?) then (có)
-  #FFD6D6:Thông báo: "Hãy nhập tên đăng nhập và email đã\nkhai trong hồ sơ nhân viên."\nHành động: Ở lại trang;
+  :Thông báo: "Hãy nhập tên đăng nhập và email đã\nkhai trong hồ sơ nhân viên."\nHành động: Ở lại trang; <<#FFD6D6>>
   note right: W04-N1 · TC: –
   end
 else (không)
@@ -29,15 +30,15 @@ endif
 :Nhập OTP;
 |Hệ thống|
 if ([W04-N2] Nhập sai OTP?) then (có)
-  #FFD6D6:Thông báo: "Mã OTP không đúng. Bạn còn 4 lần\nthử."\nHành động: Ở lại trang OTP;
+  :Thông báo: "Mã OTP không đúng. Bạn còn 4 lần\nthử."\nHành động: Ở lại trang OTP; <<#FFD6D6>>
   note right: W04-N2 · TC: TC_DN_015
   end
 elseif ([W04-N3] Sai OTP lần thứ 5?) then (có)
-  #FFD6D6:Thông báo: "Bạn đã nhập sai 5 lần, mã OTP này\nđã bị khóa. Hãy yêu cầu mã mới."\nHành động: Mã bị khóa, nhập đúng cũng không\nnhận;
+  :Thông báo: "Bạn đã nhập sai 5 lần, mã OTP này\nđã bị khóa. Hãy yêu cầu mã mới."\nHành động: Mã bị khóa, nhập đúng cũng không\nnhận; <<#FFD6D6>>
   note right: W04-N3 · TC: TC_DN_015
   end
 elseif ([W04-N4] Xin mã mới trong 60\ngiây?) then (có)
-  #FFD6D6:Thông báo: "Mã OTP vừa được gửi. Vui lòng chờ\nN giây rồi thử lại."\nHành động: Không gửi thư mới;
+  :Thông báo: "Mã OTP vừa được gửi. Vui lòng chờ\nN giây rồi thử lại."\nHành động: Không gửi thư mới; <<#FFD6D6>>
   note right: W04-N4 · TC: TC_DN_016
   end
 else (không)
@@ -48,7 +49,7 @@ endif
 :Đăng nhập bằng mật khẩu mới;
 |Hệ thống|
 :Chuyển tới Đổi mật khẩu;
-#C8F0C8:W04-T: Thuận – Pass;
+:W04-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   MaXacThucs có 1 mã đã dùng. NhanViens.MatKhau (hash) đã đổi.

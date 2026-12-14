@@ -1,4 +1,5 @@
 @startuml W21
+!pragma useVerticalIf on
 ' Nhóm 01 – NET108 · Enkanomiya · Sơ đồ hoạt động W21
 ' Nguồn: KiemThuEnkanomiya/KichBanWorkflow.md. Xanh lá = luồng Thuận, đỏ = luồng Nghịch.
 ' Xem trước: dán toàn bộ nội dung vào https://www.plantuml.com/plantuml rồi vẽ lại trong StarUML.
@@ -15,11 +16,11 @@ start
 :Thêm nguyên vật liệu có đơn vị chuyển đổi, Cất;
 |Hệ thống|
 if ([W21-N1] Bỏ trống ĐVT chính?) then (có)
-  #FFD6D6:Thông báo: "Đơn vị tính là bắt buộc."\nHành động: Không lưu;
+  :Thông báo: "Đơn vị tính là bắt buộc."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W21-N1 · TC: –
   end
 elseif ([W21-N2] Đơn vị chuyển đổi\ntrùng ĐVT chính?) then (có)
-  #FFD6D6:Thông báo: "Đơn vị chuyển đổi … trùng ĐVT\nchính."\nHành động: Không lưu;
+  :Thông báo: "Đơn vị chuyển đổi … trùng ĐVT\nchính."\nHành động: Không lưu; <<#FFD6D6>>
   note right: W21-N2 · TC: TC_TD_036
   end
 else (không)
@@ -30,7 +31,7 @@ endif
 :Cất tồn đầu kỳ / lập phiếu xuất kho;
 |Hệ thống|
 if ([W21-N3] Xuất vượt tồn?) then (có)
-  #FFD6D6:Thông báo: "Không đủ nguyên liệu để xuất. Kiểm\ntra tồn kho hiện tại."\nHành động: Không lưu phiếu;
+  :Thông báo: "Không đủ nguyên liệu để xuất. Kiểm\ntra tồn kho hiện tại."\nHành động: Không lưu phiếu; <<#FFD6D6>>
   note right: W21-N3 · TC: TC_KHO_004
   end
 else (không)
@@ -41,12 +42,12 @@ endif
 :Xóa kho;
 |Hệ thống|
 if ([W21-N4] Xóa kho đã có chứng\ntừ?) then (có)
-  #FFD6D6:Thông báo: "Kho … đã phát sinh chứng từ\nnhập/xuất, không xóa được. Có thể chọn Ngừng\ntheo dõi."\nHành động: Không xóa;
+  :Thông báo: "Kho … đã phát sinh chứng từ\nnhập/xuất, không xóa được. Có thể chọn Ngừng\ntheo dõi."\nHành động: Không xóa; <<#FFD6D6>>
   note right: W21-N4 · TC: TC_TL_024
   end
 else (không)
 endif
-#C8F0C8:W21-T: Thuận – Pass;
+:W21-T: Thuận – Pass; <<#C8F0C8>>
 note right
   Kiểm chứng SQL:
   NguyenVatLieux có dòng mới. PhieuKhos có phiếu tồn đầu kỳ.

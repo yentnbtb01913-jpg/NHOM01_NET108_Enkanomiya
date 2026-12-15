@@ -1,0 +1,76 @@
+# Chạy bộ kiểm thử tự động Enkanomiya trên GitHub Actions (CI).
+# Mỗi lần push / mở Pull request vào nhánh kiem-thu: dựng SQL Server tạm, bật web, chạy NUnit + Selenium (Chrome headless).
+# Có thể bấm chạy tay ở tab Actions (workflow_dispatch) khi demo.
+name: Kiem thu tu dong Enkanomiya
+
+on:
+  push:
+    branches: [kiem-thu]
+  pull_request:
+    branches: [kiem-thu]
+  workflow_dispatch:
+
+jobs:
+  kiem-thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    services:
+      # SQL Server tạm, chỉ sống trong lượt chạy này; mật khẩu sa chỉ dùng cho container tạm, không phải khóa thật.
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Enka@KiemThu2026"
+        ports:
+          - 1433:1433
+
+    env:
+      CHUOI_KET_NOI: "Server=localhost,1433;Database=Enkanomiya_KiemThu;User Id=sa;Password=Enka@KiemThu2026;TrustServerCertificate=True;"
+
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Chờ SQL Server sẵn sàng
+        run: |
+          for i in $(seq 1 60); do (echo > /dev/tcp/localhost/1433) 2>/dev/null && break; sleep 2; done
+          sleep 15
+
+      - name: Build web và bộ test
+        run: |
+          dotnet build Enkanomiya/QuanLyNhaHangMVC.csproj -c Debug
+          dotnet build KiemThuEnkanomiya/KiemThuEnkanomiya/KiemThuEnkanomiya.csproj -c Debug
+
+      - name: Bật web Enkanomiya (tạo database + dữ liệu mẫu)
+        env:
+          ConnectionStrings__DefaultConnection: ${{ env.CHUOI_KET_NOI }}
+        run: |
+          nohup dotnet run --no-build --project Enkanomiya/QuanLyNhaHangMVC.csproj -- --khoi-tao > web.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:5088/TaiKhoan/DangNhap > /dev/null && echo "Web đã chạy" && exit 0
+            sleep 2
+          done
+          echo "Web không lên sau 180 giây"; tail -n 80 web.log; exit 1
+
+      - name: Chạy bộ kiểm thử NUnit + Selenium
+        env:
+          TEST_SqlServer: ${{ env.CHUOI_KET_NOI }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: dotnet test KiemThuEnkanomiya/KiemThuEnkanomiya/KiemThuEnkanomiya.csproj --no-build --logger "trx;LogFileName=KetQua.trx" --logger "console;verbosity=normal"
+
+      - name: Lưu báo cáo, nhật ký, ảnh chụp
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BaoCaoKiemThu
+          path: |
+            **/TestReport/**
+            **/TestResults/*.trx
+            web.log
+          if-no-files-found: warn
